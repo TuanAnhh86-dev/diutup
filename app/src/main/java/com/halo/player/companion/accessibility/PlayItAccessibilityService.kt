@@ -64,7 +64,7 @@ class PlayItAccessibilityService : AccessibilityService() {
         if (pkg == "com.google.android.youtube") {
             if (!wasInYouTube) {
                 wasInYouTube = true
-                YouTubeBackgroundEngine.onUserEnteredYouTube()
+                YouTubeBackgroundEngine.onUserEnteredYouTube(this)
             }
 
             val rootNode = rootInActiveWindow ?: return
@@ -72,7 +72,8 @@ class PlayItAccessibilityService : AccessibilityService() {
                 if (YouTubeBackgroundEngine.isAutoSkipAds.value) {
                     scanAndSkipAds(rootNode)
                 }
-                detectPlayingVideoTitle(rootNode)
+                detectPlayingVideoTitleAndPlaylist(rootNode)
+                detectPlaybackTime(rootNode)
             } catch (e: Exception) {
                 e.printStackTrace()
             } finally {
@@ -228,7 +229,7 @@ class PlayItAccessibilityService : AccessibilityService() {
         YouTubeBackgroundEngine.incrementSkippedAds()
     }
 
-    private fun detectPlayingVideoTitle(node: AccessibilityNodeInfo) {
+    private fun detectPlayingVideoTitleAndPlaylist(node: AccessibilityNodeInfo) {
         val titleNodeIds = listOf(
             "com.google.android.youtube:id/title",
             "com.google.android.youtube:id/video_title",
@@ -238,19 +239,63 @@ class PlayItAccessibilityService : AccessibilityService() {
         for (id in titleNodeIds) {
             val nodes = node.findAccessibilityNodeInfosByViewId(id)
             if (!nodes.isNullOrEmpty()) {
+                val validTitles = mutableListOf<String>()
                 for (target in nodes) {
-                    val title = target.text?.toString()
+                    val title = target.text?.toString()?.trim()
                     if (!title.isNullOrBlank() && title.length > 2 &&
                         !title.lowercase().contains("quảng cáo") &&
                         !title.lowercase().contains("ad")
                     ) {
-                        _lastDetectedTitle.value = title
-                        YouTubeBackgroundEngine.updateMetadata(title = title)
+                        validTitles.add(title)
+                    }
+                }
+                if (validTitles.isNotEmpty()) {
+                    val mainTitle = validTitles[0]
+                    _lastDetectedTitle.value = mainTitle
+                    YouTubeBackgroundEngine.updateMetadata(title = mainTitle)
+                    if (validTitles.size > 1) {
+                        YouTubeBackgroundEngine.enqueueDetectedTitles(validTitles.drop(1))
+                    }
+                    return
+                }
+            }
+        }
+    }
+
+    private fun detectPlaybackTime(node: AccessibilityNodeInfo) {
+        val timeIds = listOf(
+            "com.google.android.youtube:id/time_current",
+            "com.google.android.youtube:id/player_current_time",
+            "com.google.android.youtube:id/current_time"
+        )
+        for (id in timeIds) {
+            val nodes = node.findAccessibilityNodeInfosByViewId(id)
+            if (!nodes.isNullOrEmpty()) {
+                for (target in nodes) {
+                    val timeText = target.text?.toString()?.trim() ?: ""
+                    val seconds = parseTimeToSeconds(timeText)
+                    if (seconds > 0) {
+                        YouTubeBackgroundEngine.setDetectedCurrentTime(seconds)
                         return
                     }
                 }
             }
         }
+    }
+
+    private fun parseTimeToSeconds(text: String): Int {
+        val parts = text.split(":")
+        if (parts.size == 2) {
+            val m = parts[0].toIntOrNull() ?: return 0
+            val s = parts[1].toIntOrNull() ?: return 0
+            return m * 60 + s
+        } else if (parts.size == 3) {
+            val h = parts[0].toIntOrNull() ?: return 0
+            val m = parts[1].toIntOrNull() ?: return 0
+            val s = parts[2].toIntOrNull() ?: return 0
+            return h * 3600 + m * 60 + s
+        }
+        return 0
     }
 
     override fun onInterrupt() {

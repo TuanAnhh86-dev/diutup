@@ -25,7 +25,6 @@ Marking id:notification_main_column_container:2131165313 reachable: referenced f
 Marking drawable:ic_skip_previous:2131034205 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
 Marking drawable:ic_pause:2131034202 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
 Marking drawable:ic_skip_next:2131034204 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
-Marking drawable:ic_favorite:2131034201 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
 Marking id:tag_window_insets_animation_callback:2131165335 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
 Marking id:tag_on_apply_window_listener:2131165327 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
 Marking drawable:ic_close:2131034200 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
@@ -507,10 +506,12 @@ TLSv1.2
 TLSv1.1
 androidx.content.action.LOAD_EMOJI_FONT
 ghostwhite
+glowAlpha
 SubfileType
 center
 EXTRA_SKIP_FILE_OPERATION
 start
+titles
 pair
 Paragraph
 data_calling_pkg
@@ -536,6 +537,7 @@ POISONED
 LOCAL
 enter
 orangered
+com.google.android.youtube:id/time_cu...
 ACTION_SHOW_ON_SCREEN
 android.media.metadata.ARTIST
 ERROR_CODE_BAD_VALUE
@@ -632,6 +634,7 @@ artworkUri
 %s%d:%02d:%02d
 artworkUrl
 ITUNESGAPLESS
+com.google.android.youtube:id/current...
 Date
 .avi
 build
@@ -802,8 +805,8 @@ Primus
 READY
 V_MPEG4/ISO/ASP
 LocalFontFamilyResolver
-Rounded.DarkMode
 cookie
+Rounded.DarkMode
 primary.prof
 dns
 TLS_AES_256_GCM_SHA384
@@ -1028,6 +1031,7 @@ middle
 metricsBuilder
 INEXACT
 :method
+EXTRA_START_SECONDS
 STRING
 uTexture
 android.media.browse.extra.MEDIA_ID
@@ -1073,8 +1077,8 @@ EGL_EXT_gl_colorspace_bt2020_pq
 TLS_ECDH_ECDSA_WITH_3DES_EDE_CBC_SHA
 pokeByte
 Rounded.Headphones
-Rounded.RepeatOne
 registry
+Rounded.RepeatOne
 Rounded.Home
 audio/iamf
 coil.intercept.EngineInterceptor$inte...
@@ -1726,9 +1730,9 @@ SSL_RSA_WITH_RC4_128_SHA
 SO
 outBundle
 TLS_ECDH_RSA_WITH_RC4_128_SHA
-Rounded.Speed
 SR
 AFTEU014
+Rounded.Speed
 SS
 ST
 SV
@@ -2551,7 +2555,6 @@ androidx.media3.datasource.rtmp.RtmpD...
 navDeepLink
 dash
 send
-Favorite
 android.service.media.extra.OFFLINE
 image/jpeg
 kotlin.collections.Map.Entry
@@ -2831,8 +2834,8 @@ intrface
 KFSOWI
 Rounded.Policy
 TLS_ECDHE_RSA_WITH_AES_256_CBC_SHA
-initialExtras
 historyRepository
+initialExtras
 DstOut
 isReversed
 sleepTimerManager
@@ -3618,6 +3621,7 @@ data_custom_action_extras
 ind
 REUSABLE_CLAIMED
 0x%08x
+com.google.android.youtube:id/player_...
 TestTag
 unrated
 SsaStyle
@@ -4460,6 +4464,7 @@ DefaultCropSize
 F3213
 _LifecycleAdapter
 F3211
+pulse
 CLEAN
 ENABLED
 F3215
@@ -4690,6 +4695,7 @@ S_HDMV/PGS
 ready
 ERROR_SESSION_DISCONNECTED
 android.intent.action.SEND
+pulseScale
 displaySurface
 OMX.Exynos.AVC.Decoder
 player
@@ -5426,7 +5432,7 @@ Marking attr:player_layout_id:2130837560 used because it matches string pool con
 @drawable/ic_call_decline : reachable=true
 @drawable/ic_call_decline_low : reachable=false
 @drawable/ic_close : reachable=true
-@drawable/ic_favorite : reachable=true
+@drawable/ic_favorite : reachable=false
 @drawable/ic_pause : reachable=true
 @drawable/ic_play : reachable=true
 @drawable/ic_skip_next : reachable=true
@@ -6352,7 +6358,6 @@ The root reachable resources are:
  drawable:ic_call_answer_video:2131034196
  drawable:ic_call_decline:2131034198
  drawable:ic_close:2131034200
- drawable:ic_favorite:2131034201
  drawable:ic_pause:2131034202
  drawable:ic_play:2131034203
  drawable:ic_skip_next:2131034204
@@ -6753,6 +6758,7 @@ Unused resources are:
  drawable:ic_call_answer_low:2131034195
  drawable:ic_call_answer_video_low:2131034197
  drawable:ic_call_decline_low:2131034199
+ drawable:ic_favorite:2131034201
  id:always:2131165224
  id:async:2131165226
  id:cancel_action:2131165229

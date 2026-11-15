@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.halo.player.e2e.tier2.Tier2SyncBoundaryTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-11-15T16:47:41.659Z" hostname="TUANANHHH" time="0.003">
+<testsuite name="com.halo.player.e2e.tier2.Tier2SyncBoundaryTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-11-15T17:51:54.900Z" hostname="TUANANHHH" time="0.004">
   <properties/>
-  <testcase name="testHighFrequencyPositionSyncStress" classname="com.halo.player.e2e.tier2.Tier2SyncBoundaryTest" time="0.0"/>
+  <testcase name="testHighFrequencyPositionSyncStress" classname="com.halo.player.e2e.tier2.Tier2SyncBoundaryTest" time="0.001"/>
   <testcase name="testPositionDriftBoundariesZeroNegativeHuge" classname="com.halo.player.e2e.tier2.Tier2SyncBoundaryTest" time="0.002"/>
-  <testcase name="testRapidLockScreenStateChangesSync" classname="com.halo.player.e2e.tier2.Tier2SyncBoundaryTest" time="0.001"/>
-  <testcase name="testPausedNotificationStateSync" classname="com.halo.player.e2e.tier2.Tier2SyncBoundaryTest" time="0.0"/>
+  <testcase name="testRapidLockScreenStateChangesSync" classname="com.halo.player.e2e.tier2.Tier2SyncBoundaryTest" time="0.0"/>
+  <testcase name="testPausedNotificationStateSync" classname="com.halo.player.e2e.tier2.Tier2SyncBoundaryTest" time="0.001"/>
   <testcase name="testMetadataUpdatesDuringActiveScrub" classname="com.halo.player.e2e.tier2.Tier2SyncBoundaryTest" time="0.0"/>
   <testcase name="testNotificationRemovalWhilePlayingSynchronizesToUnavailable" classname="com.halo.player.e2e.tier2.Tier2SyncBoundaryTest" time="0.0"/>
   <system-out><![CDATA[]]></system-out>

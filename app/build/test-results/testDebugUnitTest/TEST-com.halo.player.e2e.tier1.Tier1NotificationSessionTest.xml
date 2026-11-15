@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.halo.player.e2e.tier1.Tier1NotificationSessionTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-11-15T16:47:41.602Z" hostname="TUANANHHH" time="0.001">
+<testsuite name="com.halo.player.e2e.tier1.Tier1NotificationSessionTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-11-15T17:51:54.835Z" hostname="TUANANHHH" time="0.001">
   <properties/>
   <testcase name="testMultipleSessionsRegisteredTrackedSeparately" classname="com.halo.player.e2e.tier1.Tier1NotificationSessionTest" time="0.0"/>
   <testcase name="testSessionReplacedWhenNewTokenPublished" classname="com.halo.player.e2e.tier1.Tier1NotificationSessionTest" time="0.0"/>

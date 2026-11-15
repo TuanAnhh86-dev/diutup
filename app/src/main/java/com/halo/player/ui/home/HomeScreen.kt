@@ -11,7 +11,13 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,6 +42,8 @@ import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Security
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -44,6 +52,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Divider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -60,6 +69,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -104,6 +114,28 @@ fun HomeScreen(
     val currentArtist by YouTubeBackgroundEngine.currentArtist.collectAsState()
     val currentArtworkUri by YouTubeBackgroundEngine.currentArtworkUri.collectAsState()
     val isBackgroundPlaying by YouTubeBackgroundEngine.isBackgroundPlaying.collectAsState()
+    val currentTimeSeconds by YouTubeBackgroundEngine.currentTimeSeconds.collectAsState()
+    val durationSeconds by YouTubeBackgroundEngine.durationSeconds.collectAsState()
+
+    val infiniteTransition = rememberInfiniteTransition(label = "pulse")
+    val pulseScale by infiniteTransition.animateFloat(
+        initialValue = 1f,
+        targetValue = if (isBackgroundPlaying) 1.06f else 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(900),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "pulseScale"
+    )
+    val glowAlpha by infiniteTransition.animateFloat(
+        initialValue = 0.25f,
+        targetValue = if (isBackgroundPlaying) 0.85f else 0.25f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(900),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "glowAlpha"
+    )
 
     // Trạng thái các quyền hệ thống
     var isAccessibilityGranted by remember { mutableStateOf(false) }
@@ -322,11 +354,16 @@ fun HomeScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    // Thumbnail
+                    // Thumbnail với hiệu ứng viền phát sáng nhịp thở khi đang phát
                     Box(
                         modifier = Modifier
                             .size(56.dp)
                             .clip(RoundedCornerShape(12.dp))
+                            .border(
+                                2.dp,
+                                if (isBackgroundPlaying) AccentPrimary.copy(alpha = glowAlpha) else Color.Transparent,
+                                RoundedCornerShape(12.dp)
+                            )
                             .background(DarkSurfaceVariant),
                         contentAlignment = Alignment.Center
                     ) {
@@ -366,22 +403,97 @@ fun HomeScreen(
                         )
                     }
 
-                    // Nút điều khiển phát thử / tạm dừng
-                    IconButton(
-                        onClick = {
-                            YouTubeBackgroundEngine.togglePlayPause(context)
-                        },
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clip(CircleShape)
-                            .background(AccentPrimary)
+                    // Cụm nút điều khiển: Lùi bài (Prev), Play/Pause (Animated Scale), Tiến bài (Next)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
-                        Icon(
-                            imageVector = if (isBackgroundPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                            contentDescription = "Play/Pause",
-                            tint = Color.White,
-                            modifier = Modifier.size(24.dp)
+                        IconButton(
+                            onClick = { YouTubeBackgroundEngine.playPrevious() },
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Icon(
+                                Icons.Rounded.SkipPrevious,
+                                contentDescription = "Previous",
+                                tint = TextPrimary,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+
+                        IconButton(
+                            onClick = {
+                                YouTubeBackgroundEngine.togglePlayPause(context)
+                            },
+                            modifier = Modifier
+                                .size(44.dp)
+                                .scale(if (isBackgroundPlaying) pulseScale else 1f)
+                                .clip(CircleShape)
+                                .background(AccentPrimary)
+                        ) {
+                            Icon(
+                                imageVector = if (isBackgroundPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                                contentDescription = "Play/Pause",
+                                tint = Color.White,
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+
+                        IconButton(
+                            onClick = { YouTubeBackgroundEngine.playNext() },
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Icon(
+                                Icons.Rounded.SkipNext,
+                                contentDescription = "Next",
+                                tint = TextPrimary,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                    }
+                }
+
+                // Thanh tiến trình phát trực tiếp đồng bộ thời gian thực
+                if (durationSeconds > 0 || currentTimeSeconds > 0) {
+                    val progressRatio = if (durationSeconds > 0) {
+                        (currentTimeSeconds.toFloat() / durationSeconds.toFloat()).coerceIn(0f, 1f)
+                    } else 0f
+
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        LinearProgressIndicator(
+                            progress = { progressRatio },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(4.dp)
+                                .clip(RoundedCornerShape(2.dp)),
+                            color = AccentPrimary,
+                            trackColor = DarkSurfaceVariant
                         )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            val curM = currentTimeSeconds / 60
+                            val curS = currentTimeSeconds % 60
+                            val durM = durationSeconds / 60
+                            val durS = durationSeconds % 60
+                            Text(
+                                text = String.format("%02d:%02d", curM, curS),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = TextSecondary,
+                                fontSize = 11.sp
+                            )
+                            if (durationSeconds > 0) {
+                                Text(
+                                    text = String.format("%02d:%02d", durM, durS),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = TextSecondary,
+                                    fontSize = 11.sp
+                                )
+                            }
+                        }
                     }
                 }
             }

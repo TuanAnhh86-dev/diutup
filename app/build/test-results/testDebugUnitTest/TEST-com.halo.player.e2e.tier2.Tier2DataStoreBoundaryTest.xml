@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.halo.player.e2e.tier2.Tier2DataStoreBoundaryTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-11-15T16:47:41.626Z" hostname="TUANANHHH" time="0.014">
+<testsuite name="com.halo.player.e2e.tier2.Tier2DataStoreBoundaryTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-11-15T17:51:54.862Z" hostname="TUANANHHH" time="0.018">
   <properties/>
-  <testcase name="testResetPreferencesRestoresDefaults" classname="com.halo.player.e2e.tier2.Tier2DataStoreBoundaryTest" time="0.002"/>
+  <testcase name="testResetPreferencesRestoresDefaults" classname="com.halo.player.e2e.tier2.Tier2DataStoreBoundaryTest" time="0.003"/>
   <testcase name="testNegativeCoordinatesPersistenceSafeBoundary" classname="com.halo.player.e2e.tier2.Tier2DataStoreBoundaryTest" time="0.002"/>
   <testcase name="testBoundaryScaleValuesPersistence" classname="com.halo.player.e2e.tier2.Tier2DataStoreBoundaryTest" time="0.001"/>
   <testcase name="testRapidConcurrentPreferenceUpdates" classname="com.halo.player.e2e.tier2.Tier2DataStoreBoundaryTest" time="0.008"/>
-  <testcase name="testBoundaryAlphaValuesPersistence" classname="com.halo.player.e2e.tier2.Tier2DataStoreBoundaryTest" time="0.001"/>
-  <testcase name="testCorruptedOrNanPreferenceValuesFallback" classname="com.halo.player.e2e.tier2.Tier2DataStoreBoundaryTest" time="0.0"/>
+  <testcase name="testBoundaryAlphaValuesPersistence" classname="com.halo.player.e2e.tier2.Tier2DataStoreBoundaryTest" time="0.002"/>
+  <testcase name="testCorruptedOrNanPreferenceValuesFallback" classname="com.halo.player.e2e.tier2.Tier2DataStoreBoundaryTest" time="0.002"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

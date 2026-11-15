@@ -12,6 +12,7 @@ import android.graphics.PorterDuffXfermode
 import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.drawable.BitmapDrawable
+import android.net.Uri
 import android.util.LruCache
 import androidx.annotation.OptIn
 import androidx.core.app.NotificationCompat
@@ -23,6 +24,8 @@ import coil.request.ImageRequest
 import coil.request.SuccessResult
 import com.halo.player.MainActivity
 import com.halo.player.R
+import com.halo.player.companion.youtube.YouTubeBackgroundEngine
+import com.halo.player.domain.model.AudioSourceType
 import com.halo.player.domain.model.Track
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -99,26 +102,41 @@ object PlayItNotificationHelper {
         isPlaying: Boolean,
         largeIcon: Bitmap? = null
     ): Notification {
-        // Nhấn vào thân thông báo để mở app
-        val contentPendingIntent = PendingIntent.getActivity(
-            context,
-            0,
-            Intent(context, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_SINGLE_TOP
-            },
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-        )
+        // Nhấn vào thân thông báo: Nếu đang phát YouTube thì mở thẳng YouTube đúng video & mốc thời gian không độ trễ
+        val contentPendingIntent = if (track?.sourceType == AudioSourceType.YOUTUBE) {
+            val vid = track.id
+            val curSec = YouTubeBackgroundEngine.currentTimeSeconds.value
+            val targetUri = Uri.parse("https://www.youtube.com/watch?v=$vid&t=${curSec}s")
+            val ytIntent = Intent(Intent.ACTION_VIEW, targetUri).apply {
+                setPackage("com.google.android.youtube")
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            }
+            PendingIntent.getActivity(
+                context,
+                0,
+                ytIntent,
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            )
+        } else {
+            PendingIntent.getActivity(
+                context,
+                0,
+                Intent(context, MainActivity::class.java).apply {
+                    flags = Intent.FLAG_ACTIVITY_SINGLE_TOP
+                },
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            )
+        }
 
         val prevPendingIntent = createActionPendingIntent(context, ACTION_PREVIOUS, 1)
         val playPausePendingIntent = createActionPendingIntent(context, ACTION_PLAY_PAUSE, 2)
         val nextPendingIntent = createActionPendingIntent(context, ACTION_NEXT, 3)
-        val favPendingIntent = createActionPendingIntent(context, ACTION_FAVORITE, 4)
 
         // Tiêu đề được làm sạch tinh tế, dễ đọc
         val displayTitle = cleanDisplayTitle(track?.title)
         val artist = formatArtist(track?.artist)
 
-        // MediaStyle chuẩn Android hiện đại
+        // MediaStyle chuẩn Android hiện đại (3 nút: Prev, Play/Pause, Next)
         val mediaStyle = MediaStyleNotificationHelper.MediaStyle(mediaSession)
             .setShowActionsInCompactView(0, 1, 2)
 
@@ -143,7 +161,6 @@ object PlayItNotificationHelper {
                 playPausePendingIntent
             )
             .addAction(R.drawable.ic_skip_next, "Next", nextPendingIntent)
-            .addAction(R.drawable.ic_favorite, "Favorite", favPendingIntent)
 
         // Ảnh bìa thumbnail YouTube sắc nét với góc bo Squircle sang trọng
         if (largeIcon != null) {

@@ -2261,10 +2261,8 @@ androidx.compose.animation.EnterExitTransitionKt$shrinkHorizontally$1
 androidx.compose.animation.EnterExitTransitionKt$shrinkHorizontally$2
 androidx.compose.animation.EnterExitTransitionKt$shrinkOut$1
 androidx.compose.animation.EnterExitTransitionKt$slideInHorizontally$1
-androidx.compose.animation.EnterExitTransitionKt$slideInHorizontally$2
 androidx.compose.animation.EnterExitTransitionKt$slideInVertically$1
 androidx.compose.animation.EnterExitTransitionKt$slideOutHorizontally$1
-androidx.compose.animation.EnterExitTransitionKt$slideOutHorizontally$2
 androidx.compose.animation.EnterExitTransitionKt$slideOutVertically$1
 androidx.compose.animation.EnterExitTransitionKt:
     public static final androidx.compose.animation.EnterTransition expandHorizontally(androidx.compose.animation.core.FiniteAnimationSpec,androidx.compose.ui.Alignment$Horizontal,boolean,kotlin.jvm.functions.Function1)
@@ -2276,11 +2274,9 @@ androidx.compose.animation.EnterExitTransitionKt:
     public static synthetic androidx.compose.animation.ExitTransition shrinkHorizontally$default(androidx.compose.animation.core.FiniteAnimationSpec,androidx.compose.ui.Alignment$Horizontal,boolean,kotlin.jvm.functions.Function1,int,java.lang.Object)
     public static synthetic androidx.compose.animation.ExitTransition shrinkOut$default(androidx.compose.animation.core.FiniteAnimationSpec,androidx.compose.ui.Alignment,boolean,kotlin.jvm.functions.Function1,int,java.lang.Object)
     public static synthetic androidx.compose.animation.EnterTransition slideIn$default(androidx.compose.animation.core.FiniteAnimationSpec,kotlin.jvm.functions.Function1,int,java.lang.Object)
-    public static final androidx.compose.animation.EnterTransition slideInHorizontally(androidx.compose.animation.core.FiniteAnimationSpec,kotlin.jvm.functions.Function1)
     public static synthetic androidx.compose.animation.EnterTransition slideInHorizontally$default(androidx.compose.animation.core.FiniteAnimationSpec,kotlin.jvm.functions.Function1,int,java.lang.Object)
     public static synthetic androidx.compose.animation.EnterTransition slideInVertically$default(androidx.compose.animation.core.FiniteAnimationSpec,kotlin.jvm.functions.Function1,int,java.lang.Object)
     public static synthetic androidx.compose.animation.ExitTransition slideOut$default(androidx.compose.animation.core.FiniteAnimationSpec,kotlin.jvm.functions.Function1,int,java.lang.Object)
-    public static final androidx.compose.animation.ExitTransition slideOutHorizontally(androidx.compose.animation.core.FiniteAnimationSpec,kotlin.jvm.functions.Function1)
     public static synthetic androidx.compose.animation.ExitTransition slideOutHorizontally$default(androidx.compose.animation.core.FiniteAnimationSpec,kotlin.jvm.functions.Function1,int,java.lang.Object)
     public static synthetic androidx.compose.animation.ExitTransition slideOutVertically$default(androidx.compose.animation.core.FiniteAnimationSpec,kotlin.jvm.functions.Function1,int,java.lang.Object)
     private static final androidx.compose.ui.Alignment toAlignment(androidx.compose.ui.Alignment$Horizontal)
@@ -21531,7 +21527,6 @@ androidx.compose.ui.draw.PainterNode:
     public final float getAlpha()
     public final androidx.compose.ui.graphics.ColorFilter getColorFilter()
     public final androidx.compose.ui.layout.ContentScale getContentScale()
-androidx.compose.ui.draw.ScaleKt
 androidx.compose.ui.draw.ShadowGraphicsLayerElement$createBlock$1
 androidx.compose.ui.draw.ShadowGraphicsLayerElement
 androidx.compose.ui.draw.ShadowKt
@@ -38946,6 +38941,7 @@ com.google.thirdparty.publicsuffix.PublicSuffixPatterns
 com.google.thirdparty.publicsuffix.PublicSuffixType
 com.google.thirdparty.publicsuffix.TrieParser
 com.halo.player.R$drawable:
+    public static int ic_favorite
     private void <init>()
 com.halo.player.R$string:
     public static int accessibility_service_description
@@ -49892,11 +49888,19 @@ androidx.compose.animation.EnterExitTransitionKt$expandVertically$1
 androidx.compose.animation.EnterExitTransitionKt$expandVertically$2
 androidx.compose.animation.EnterExitTransitionKt$shrinkVertically$1
 androidx.compose.animation.EnterExitTransitionKt$shrinkVertically$2
+androidx.compose.animation.EnterExitTransitionKt$slideInHorizontally$2:
+    public final long invoke-mHKZG7I()
 androidx.compose.animation.EnterExitTransitionKt$slideInVertically$2:
+    public final long invoke-mHKZG7I()
+androidx.compose.animation.EnterExitTransitionKt$slideOutHorizontally$2:
     public final long invoke-mHKZG7I()
 androidx.compose.animation.EnterExitTransitionKt$slideOutVertically$2:
     public final long invoke-mHKZG7I()
 androidx.compose.animation.EnterExitTransitionKt:
+    public static final androidx.compose.animation.EnterTransitionImpl slideIn(androidx.compose.animation.core.FiniteAnimationSpec,kotlin.jvm.functions.Function1)
+    public static final androidx.compose.animation.EnterTransitionImpl slideInHorizontally(androidx.compose.animation.core.TweenSpec,kotlin.jvm.functions.Function1)
+    public static final androidx.compose.animation.ExitTransitionImpl slideOut(androidx.compose.animation.core.FiniteAnimationSpec,kotlin.jvm.functions.Function1)
+    public static final androidx.compose.animation.ExitTransitionImpl slideOutHorizontally(androidx.compose.animation.core.TweenSpec,kotlin.jvm.functions.Function1)
     public static final androidx.compose.ui.BiasAlignment toAlignment(androidx.compose.ui.Alignment$Vertical)
 androidx.compose.animation.EnterExitTransitionModifierNode$WhenMappings
 androidx.compose.animation.EnterExitTransitionModifierNode$measure$1:
@@ -50615,6 +50619,7 @@ androidx.compose.foundation.BorderKt$drawContentWithoutBorder$1:
 androidx.compose.foundation.BorderKt$drawRectBorder$1:
     public final void invoke$11()
 androidx.compose.foundation.BorderKt:
+    public static final androidx.compose.ui.Modifier border-xT4_qwU(androidx.compose.ui.Modifier,float,long,androidx.compose.ui.graphics.Shape)
     public static final androidx.compose.ui.Modifier border-ziNgDLE(androidx.compose.ui.Modifier,float,androidx.compose.ui.graphics.SolidColor,androidx.compose.ui.graphics.Shape)
 androidx.compose.foundation.BorderModifierNode$drawGenericBorder$1:
     public final void invoke$11()
@@ -51562,6 +51567,8 @@ androidx.compose.foundation.shape.RoundedCornerShape:
     public final androidx.compose.foundation.shape.CornerBasedShape copy()
     public static androidx.compose.foundation.shape.RoundedCornerShape copy()
     public final androidx.compose.ui.graphics.Outline createOutline-LjSzlW0()
+androidx.compose.foundation.shape.RoundedCornerShapeKt:
+    public static final androidx.compose.foundation.shape.RoundedCornerShape getCircleShape()
 androidx.compose.foundation.text.BasicTextKt$$InternalSyntheticThrowCCEIfNotNull$160$acc2cacd4ea2a218657d54aa42c2574787ccfa6ccac7a54bf5ec0516e0c9b354$0
 androidx.compose.foundation.text.BasicTextKt$BasicText$1:
     public final synthetic int $$default
@@ -52470,7 +52477,7 @@ androidx.compose.material3.Typography:
     static void <clinit>()
     public static androidx.compose.ui.text.TextStyle getBodyLarge()
     public final androidx.compose.ui.text.TextStyle getBodyMedium()
-    public static androidx.compose.ui.text.TextStyle getBodySmall()
+    public final androidx.compose.ui.text.TextStyle getBodySmall()
     public static androidx.compose.ui.text.TextStyle getDisplayLarge()
     public static androidx.compose.ui.text.TextStyle getDisplayMedium()
     public static androidx.compose.ui.text.TextStyle getDisplaySmall()
@@ -52480,9 +52487,9 @@ androidx.compose.material3.Typography:
     public static androidx.compose.ui.text.TextStyle getLabelLarge()
     public static androidx.compose.ui.text.TextStyle getLabelMedium()
     public final androidx.compose.ui.text.TextStyle getLabelSmall()
-    public static androidx.compose.ui.text.TextStyle getTitleLarge()
+    public final androidx.compose.ui.text.TextStyle getTitleLarge()
     public final androidx.compose.ui.text.TextStyle getTitleMedium()
-    public static androidx.compose.ui.text.TextStyle getTitleSmall()
+    public final androidx.compose.ui.text.TextStyle getTitleSmall()
 androidx.compose.material3.TypographyKt$LocalTypography$1:
     public static androidx.compose.material3.Typography invoke()
 androidx.compose.material3.TypographyKt$WhenMappings
@@ -54960,6 +54967,7 @@ androidx.compose.ui.draw.PainterNode:
     public final void setPainter(androidx.compose.ui.graphics.painter.Painter)
     public static void setSizeToIntrinsics()
 androidx.compose.ui.draw.RotateKt
+androidx.compose.ui.draw.ScaleKt
 androidx.compose.ui.draw.ScopedGraphicsContext
 androidx.compose.ui.focus.CustomDestinationResult$EnumUnboxingLocalUtility
 androidx.compose.ui.focus.CustomDestinationResult
@@ -62989,10 +62997,8 @@ androidx.navigation.compose.NavHostKt$NavHost$33$1:
 androidx.navigation.compose.NavHostKt$NavHost$34:
     public final synthetic int $$default
     public final void invoke$2()
-androidx.navigation.compose.NavHostKt$NavHost$7:
-    public final androidx.compose.animation.EnterTransitionImpl invoke()
-androidx.navigation.compose.NavHostKt$NavHost$8:
-    public final androidx.compose.animation.ExitTransitionImpl invoke()
+androidx.navigation.compose.NavHostKt$NavHost$7
+androidx.navigation.compose.NavHostKt$NavHost$8
 androidx.navigation.compose.NavHostKt$NavHost$composeNavigator$1:
     public final synthetic int $$default
     public final void invoke$2()
@@ -65152,18 +65158,24 @@ com.halo.player.ui.home.ComposableSingletons$HomeScreenKt$lambda-1$1:
 com.halo.player.ui.home.ComposableSingletons$HomeScreenKt$lambda-2$1:
     public final void invoke$2()
 com.halo.player.ui.home.ComposableSingletons$HomeScreenKt$lambda-3$1:
-    public final void invoke$69()
+    public final void invoke$2()
 com.halo.player.ui.home.ComposableSingletons$HomeScreenKt$lambda-4$1:
-    public final void invoke$71()
+    public final void invoke$2()
 com.halo.player.ui.home.ComposableSingletons$HomeScreenKt$lambda-5$1:
+    public final void invoke$69()
+com.halo.player.ui.home.ComposableSingletons$HomeScreenKt$lambda-6$1:
+    public final void invoke$71()
+com.halo.player.ui.home.ComposableSingletons$HomeScreenKt$lambda-7$1:
     public final void invoke$2()
 com.halo.player.ui.home.ComposableSingletons$HomeScreenKt:
     public static final com.halo.player.ui.home.ComposableSingletons$HomeScreenKt INSTANCE
     public static kotlin.jvm.functions.Function3 getLambda-1$app_release()
     public static kotlin.jvm.functions.Function2 getLambda-2$app_release()
-    public static kotlin.jvm.functions.Function3 getLambda-3$app_release()
-    public static kotlin.jvm.functions.Function3 getLambda-4$app_release()
-    public static kotlin.jvm.functions.Function2 getLambda-5$app_release()
+    public static kotlin.jvm.functions.Function2 getLambda-3$app_release()
+    public static kotlin.jvm.functions.Function2 getLambda-4$app_release()
+    public static kotlin.jvm.functions.Function3 getLambda-5$app_release()
+    public static kotlin.jvm.functions.Function3 getLambda-6$app_release()
+    public static kotlin.jvm.functions.Function2 getLambda-7$app_release()
 com.halo.player.ui.home.HomeScreenKt$$InternalSyntheticLambda$4$27ee3468c798b4f2c269e9b31ec35570705ab2eb41bb554fd96b76fbc0d9b8e1$0
 com.halo.player.ui.home.HomeScreenKt$$InternalSyntheticLambda$4$27ee3468c798b4f2c269e9b31ec35570705ab2eb41bb554fd96b76fbc0d9b8e1$1
 com.halo.player.ui.home.HomeScreenKt$$InternalSyntheticLambda$4$27ee3468c798b4f2c269e9b31ec35570705ab2eb41bb554fd96b76fbc0d9b8e1$6:
@@ -65177,7 +65189,7 @@ com.halo.player.ui.home.HomeScreenKt$HomeScreen$4$1$2:
     public final void invoke$2()
 com.halo.player.ui.home.HomeScreenKt$HomeScreen$4$2:
     public final void invoke$69()
-com.halo.player.ui.home.HomeScreenKt$HomeScreen$4$3$1$2$4:
+com.halo.player.ui.home.HomeScreenKt$HomeScreen$4$3$1$2$3$3:
     public final void invoke$2()
 com.halo.player.ui.home.HomeScreenKt$HomeScreen$4$3:
     public final void invoke$69()
@@ -65189,7 +65201,11 @@ com.halo.player.ui.home.HomeScreenKt:
     public static synthetic kotlin.Unit $r8$lambda$J_HNFVmWPbIlKuVgfLxcfYvVK6w()
     public static synthetic kotlin.Unit $r8$lambda$YYu3KW-SI3Y4aOpGNOHUQydpyck()
     public static final kotlin.Unit HomeScreen$lambda$1$lambda$0()
+    public static final boolean HomeScreen$lambda$12(androidx.compose.runtime.MutableState)
     public static final kotlin.Unit HomeScreen$lambda$3$lambda$2()
+    public static final java.lang.String access$HomeScreen$lambda$11(androidx.compose.runtime.MutableState)
+    public static final boolean access$HomeScreen$lambda$12(androidx.compose.runtime.MutableState)
+    public static final int access$HomeScreen$lambda$13(androidx.compose.runtime.MutableState)
 com.halo.player.ui.home.HomeViewModel:
     public static final int $stable
     public final kotlinx.coroutines.flow.StateFlowImpl _isScanning
@@ -65218,16 +65234,24 @@ com.halo.player.ui.navigation.NavGraphKt$MainAppNavHost$1$1$3:
     public final void invoke$4()
 com.halo.player.ui.navigation.NavGraphKt$MainAppNavHost$1:
     public final void invoke$2()
-com.halo.player.ui.navigation.NavGraphKt$MainAppNavHost$2$1$1$1$1:
+com.halo.player.ui.navigation.NavGraphKt$MainAppNavHost$2$1$5$1$1:
     public final void invoke$66()
-com.halo.player.ui.navigation.NavGraphKt$MainAppNavHost$2$1$1$1$2:
+com.halo.player.ui.navigation.NavGraphKt$MainAppNavHost$2$1$5$1$2:
     public final void invoke$66()
-com.halo.player.ui.navigation.NavGraphKt$MainAppNavHost$2$1$1$1$3:
+com.halo.player.ui.navigation.NavGraphKt$MainAppNavHost$2$1$5$1$3:
     public final void invoke$66()
-com.halo.player.ui.navigation.NavGraphKt$MainAppNavHost$2$1$1$1$4:
+com.halo.player.ui.navigation.NavGraphKt$MainAppNavHost$2$1$5$1$4:
     public final void invoke$66()
 com.halo.player.ui.navigation.NavGraphKt$MainAppNavHost$2:
+    public static synthetic int $r8$lambda$0GxDekMWMpnX7wzJwDHMjMFgxgo()
+    public static synthetic int $r8$lambda$TkuKwbgh_ABYtHGnV6lqciUa6zU()
+    public static synthetic int $r8$lambda$_B3gWdHZ_lmgGNe9vdMbjA9b3Dw()
+    public static synthetic int $r8$lambda$vJsXuK9Ip1OoOFiyQfFnz4iZre4()
     public static void invoke$72()
+    public static final int invoke$lambda$14$lambda$11$lambda$10$lambda$9()
+    public static final int invoke$lambda$14$lambda$2$lambda$1$lambda$0()
+    public static final int invoke$lambda$14$lambda$5$lambda$4$lambda$3()
+    public static final int invoke$lambda$14$lambda$8$lambda$7$lambda$6()
 com.halo.player.ui.navigation.Screen$About:
     public static final com.halo.player.ui.navigation.Screen$About INSTANCE
     static void <clinit>()
@@ -65372,7 +65396,8 @@ com.halo.player.ui.settings.SettingsViewModel:
     public final kotlinx.coroutines.flow.StateFlow sleepTimerFading
     static void <clinit>()
 com.halo.player.ui.theme.ColorKt:
-    public static final long getTextSecondary()
+    public static final long getDarkSurfaceVariant()
+    public static final long getTextPrimary()
 com.halo.player.ui.theme.ThemeKt$$InternalSyntheticLambda$1$00e46e27168c737daed0c1907d58d830718390ed7ceae72a44683021433c45a7$1:
     public final synthetic int f$3
 kotlin.DeprecationLevel:
@@ -65497,7 +65522,6 @@ kotlin.collections.CollectionsKt__CollectionsJVMKt:
     public static void terminateCollectionToArray(int,java.lang.Object[])
 kotlin.collections.CollectionsKt__CollectionsKt:
     public static java.util.List emptyList()
-    public static final java.util.List optimizeReadOnlyList(java.util.List)
 kotlin.collections.CollectionsKt___CollectionsKt
 kotlin.collections.EmptyIterator:
     public static java.lang.Void next()

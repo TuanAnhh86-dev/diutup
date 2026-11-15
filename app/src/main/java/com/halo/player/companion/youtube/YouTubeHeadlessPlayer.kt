@@ -13,9 +13,6 @@ import android.webkit.WebChromeClient
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 
 class YouTubeHeadlessPlayer(
     private val context: Context,
@@ -108,7 +105,7 @@ class YouTubeHeadlessPlayer(
                         YouTubeBackgroundEngine.setBackgroundPlayingState(false)
                         onPlaybackStateChanged(false)
                     }
-                    0 -> { // Ended - Tự động phát bài tiếp theo!
+                    0 -> { // Ended - Tự động phát bài tiếp theo trong danh sách phát!
                         YouTubeBackgroundEngine.setBackgroundPlayingState(false)
                         onPlaybackStateChanged(false)
                         YouTubeBackgroundEngine.playNext()
@@ -116,9 +113,16 @@ class YouTubeHeadlessPlayer(
                 }
             }
         }
+
+        @JavascriptInterface
+        fun onTimeUpdate(currentTime: Int, duration: Int, state: Int) {
+            mainHandler.post {
+                YouTubeBackgroundEngine.updateProgress(currentTime, duration)
+            }
+        }
     }
 
-    fun playVideo(videoId: String) {
+    fun playVideo(videoId: String, startSeconds: Int = 0) {
         mainHandler.post {
             if (webView == null) initWebView()
             currentLoadedVideoId = videoId
@@ -137,7 +141,7 @@ class YouTubeHeadlessPlayer(
                 </head>
                 <body>
                   <iframe id="player"
-                          src="https://www.youtube-nocookie.com/embed/$videoId?autoplay=1&enablejsapi=1&playsinline=1&controls=0&fs=0"
+                          src="https://www.youtube-nocookie.com/embed/$videoId?autoplay=1&enablejsapi=1&playsinline=1&controls=0&fs=0&start=$startSeconds"
                           allow="autoplay; encrypted-media">
                   </iframe>
                   <script>
@@ -150,6 +154,9 @@ class YouTubeHeadlessPlayer(
                       ytPlayer = new YT.Player('player', {
                         events: {
                           'onReady': function(e) {
+                            if ($startSeconds > 0) {
+                              e.target.seekTo($startSeconds, true);
+                            }
                             e.target.playVideo();
                             if (window.AndroidBridge) window.AndroidBridge.onPlayerReady();
                           },
@@ -159,6 +166,20 @@ class YouTubeHeadlessPlayer(
                         }
                       });
                     }
+
+                    // Đồng bộ tiến trình phát theo thời gian thực (1 giây/lần)
+                    setInterval(function() {
+                      if (ytPlayer && ytPlayer.getCurrentTime) {
+                        try {
+                          var cur = Math.floor(ytPlayer.getCurrentTime() || 0);
+                          var dur = Math.floor(ytPlayer.getDuration() || 0);
+                          var st = ytPlayer.getPlayerState ? ytPlayer.getPlayerState() : -1;
+                          if (window.AndroidBridge && cur >= 0) {
+                            window.AndroidBridge.onTimeUpdate(cur, dur, st);
+                          }
+                        } catch(err) {}
+                      }
+                    }, 1000);
 
                     function triggerPlay() {
                       if (ytPlayer && ytPlayer.playVideo) {
@@ -179,12 +200,61 @@ class YouTubeHeadlessPlayer(
                         iframe.contentWindow.postMessage('{"event":"command","func":"pauseVideo","args":""}', '*');
                       }
                     }
+
+                    function triggerSeek(sec) {
+                      if (ytPlayer && ytPlayer.seekTo) {
+                        ytPlayer.seekTo(sec, true);
+                      }
+                    }
+
+                    function triggerLoadVideo(vId, startSec) {
+                      if (ytPlayer && ytPlayer.loadVideoById) {
+                        ytPlayer.loadVideoById({videoId: vId, startSeconds: startSec || 0});
+                      } else {
+                        var iframe = document.getElementById('player');
+                        if (iframe) {
+                          iframe.src = "https://www.youtube-nocookie.com/embed/" + vId + "?autoplay=1&enablejsapi=1&playsinline=1&controls=0&fs=0&start=" + (startSec || 0);
+                        }
+                      }
+                    }
                   </script>
                 </body>
                 </html>
             """.trimIndent()
 
             webView?.loadDataWithBaseURL("https://www.youtube-nocookie.com", html, "text/html", "UTF-8", null)
+        }
+    }
+
+    fun loadVideoById(videoId: String, startSeconds: Int = 0) {
+        mainHandler.post {
+            currentLoadedVideoId = videoId
+            if (webView == null || !isPlayerReady) {
+                playVideo(videoId, startSeconds)
+                return@post
+            }
+            val js = """
+                javascript:(function() {
+                    try {
+                        triggerLoadVideo('$videoId', $startSeconds);
+                    } catch(e) {}
+                })();
+            """.trimIndent()
+            webView?.evaluateJavascript(js, null)
+            YouTubeBackgroundEngine.setBackgroundPlayingState(true)
+        }
+    }
+
+    fun seekTo(seconds: Int) {
+        mainHandler.post {
+            val js = """
+                javascript:(function() {
+                    try {
+                        triggerSeek($seconds);
+                    } catch(e) {}
+                })();
+            """.trimIndent()
+            webView?.evaluateJavascript(js, null)
         }
     }
 
@@ -207,8 +277,9 @@ class YouTubeHeadlessPlayer(
         mainHandler.post {
             if (currentLoadedVideoId == null) {
                 val videoId = YouTubeBackgroundEngine.currentVideoId.value
+                val startSec = YouTubeBackgroundEngine.currentTimeSeconds.value
                 if (!videoId.isNullOrBlank()) {
-                    playVideo(videoId)
+                    playVideo(videoId, startSec)
                     return@post
                 }
             }

@@ -11,6 +11,8 @@ import android.media.AudioManager
 import android.os.Build
 import androidx.annotation.OptIn
 import androidx.core.app.ServiceCompat
+import androidx.media3.common.ForwardingPlayer
+import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
@@ -76,7 +78,109 @@ class HaloPlaybackService : MediaSessionService() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
-        mediaSession = MediaSession.Builder(this, playerManager.exoPlayer)
+        val forwardingPlayer = object : ForwardingPlayer(playerManager.exoPlayer) {
+            override fun play() {
+                if (isYouTubeModeActive) {
+                    YouTubeBackgroundEngine.resume()
+                } else {
+                    super.play()
+                }
+            }
+
+            override fun pause() {
+                if (isYouTubeModeActive) {
+                    YouTubeBackgroundEngine.pause()
+                } else {
+                    super.pause()
+                }
+            }
+
+            override fun seekToNext() {
+                if (isYouTubeModeActive) {
+                    YouTubeBackgroundEngine.playNext()
+                } else {
+                    super.seekToNext()
+                }
+            }
+
+            override fun seekToNextMediaItem() {
+                if (isYouTubeModeActive) {
+                    YouTubeBackgroundEngine.playNext()
+                } else {
+                    super.seekToNextMediaItem()
+                }
+            }
+
+            override fun seekToPrevious() {
+                if (isYouTubeModeActive) {
+                    YouTubeBackgroundEngine.playPrevious()
+                } else {
+                    super.seekToPrevious()
+                }
+            }
+
+            override fun seekToPreviousMediaItem() {
+                if (isYouTubeModeActive) {
+                    YouTubeBackgroundEngine.playPrevious()
+                } else {
+                    super.seekToPreviousMediaItem()
+                }
+            }
+
+            override fun seekTo(positionMs: Long) {
+                if (isYouTubeModeActive) {
+                    YouTubeBackgroundEngine.seekTo(positionMs)
+                } else {
+                    super.seekTo(positionMs)
+                }
+            }
+
+            override fun seekTo(mediaItemIndex: Int, positionMs: Long) {
+                if (isYouTubeModeActive) {
+                    YouTubeBackgroundEngine.seekTo(positionMs)
+                } else {
+                    super.seekTo(mediaItemIndex, positionMs)
+                }
+            }
+
+            override fun isPlaying(): Boolean {
+                return if (isYouTubeModeActive) {
+                    YouTubeBackgroundEngine.isBackgroundPlaying.value
+                } else {
+                    super.isPlaying()
+                }
+            }
+
+            override fun getCurrentPosition(): Long {
+                return if (isYouTubeModeActive) {
+                    YouTubeBackgroundEngine.currentTimeSeconds.value * 1000L
+                } else {
+                    super.getCurrentPosition()
+                }
+            }
+
+            override fun getDuration(): Long {
+                return if (isYouTubeModeActive) {
+                    val sec = YouTubeBackgroundEngine.durationSeconds.value
+                    if (sec > 0) sec * 1000L else androidx.media3.common.C.TIME_UNSET
+                } else {
+                    super.getDuration()
+                }
+            }
+
+            override fun getAvailableCommands(): Player.Commands {
+                return super.getAvailableCommands().buildUpon()
+                    .add(Player.COMMAND_PLAY_PAUSE)
+                    .add(Player.COMMAND_SEEK_TO_NEXT)
+                    .add(Player.COMMAND_SEEK_TO_PREVIOUS)
+                    .add(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM)
+                    .add(Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM)
+                    .add(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM)
+                    .build()
+            }
+        }
+
+        mediaSession = MediaSession.Builder(this, forwardingPlayer)
             .setSessionActivity(sessionActivityPendingIntent)
             .build()
 
@@ -91,6 +195,7 @@ class HaloPlaybackService : MediaSessionService() {
                 val title = intent.getStringExtra("EXTRA_TITLE") ?: "YouTube Audio"
                 val artist = intent.getStringExtra("EXTRA_ARTIST") ?: "YouTube"
                 val artworkUri = intent.getStringExtra("EXTRA_ARTWORK_URI")
+                val startSeconds = intent.getIntExtra("EXTRA_START_SECONDS", 0)
 
                 isYouTubeModeActive = true
                 if (playerManager.exoPlayer.isPlaying) {
@@ -103,11 +208,11 @@ class HaloPlaybackService : MediaSessionService() {
                 audioManager?.requestAudioFocus(null, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN)
 
                 if (!videoId.isNullOrBlank()) {
-                    youTubeHeadlessPlayer?.playVideo(videoId)
+                    youTubeHeadlessPlayer?.playVideo(videoId, startSeconds)
                 } else {
                     val resolvedId = YouTubeBackgroundEngine.currentVideoId.value
                     if (!resolvedId.isNullOrBlank()) {
-                        youTubeHeadlessPlayer?.playVideo(resolvedId)
+                        youTubeHeadlessPlayer?.playVideo(resolvedId, startSeconds)
                     } else {
                         youTubeHeadlessPlayer?.play()
                     }
@@ -155,19 +260,24 @@ class HaloPlaybackService : MediaSessionService() {
         return mediaSession
     }
 
+    fun notifyProgressChanged(posMs: Long, durMs: Long) {
+        // ForwardingPlayer tự động đồng bộ thời gian và thanh tiến trình cho SystemUI
+    }
+
     fun updateYouTubeNotification() {
         val session = mediaSession ?: return
         val title = YouTubeBackgroundEngine.currentTitle.value ?: "YouTube Audio"
         val artist = YouTubeBackgroundEngine.currentArtist.value ?: "YouTube"
         val artworkUri = YouTubeBackgroundEngine.currentArtworkUri.value
         val isPlaying = YouTubeBackgroundEngine.isBackgroundPlaying.value
+        val durSec = YouTubeBackgroundEngine.durationSeconds.value
 
         val virtualTrack = Track(
             id = YouTubeBackgroundEngine.currentVideoId.value ?: "yt_bg",
             title = title,
             artist = artist,
             album = "YouTube Background",
-            durationMs = 0L,
+            durationMs = if (durSec > 0) durSec * 1000L else 0L,
             mediaUri = "https://youtube.com",
             artworkUri = artworkUri,
             sourceType = AudioSourceType.YOUTUBE

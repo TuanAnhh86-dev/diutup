@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.halo.player.e2e.tier3.Tier3PairwiseCombinationsTest" tests="15" skipped="0" failures="0" errors="0" timestamp="2026-11-15T16:47:41.667Z" hostname="TUANANHHH" time="0.005">
+<testsuite name="com.halo.player.e2e.tier3.Tier3PairwiseCombinationsTest" tests="15" skipped="0" failures="0" errors="0" timestamp="2026-11-15T17:51:54.910Z" hostname="TUANANHHH" time="0.007">
   <properties/>
   <testcase name="test05_unsupportedActionSessionBoundWhileBubbleActive" classname="com.halo.player.e2e.tier3.Tier3PairwiseCombinationsTest" time="0.0"/>
   <testcase name="test15_rapidSessionRebindDuringAutomationCooldown" classname="com.halo.player.e2e.tier3.Tier3PairwiseCombinationsTest" time="0.0"/>
-  <testcase name="test06_runtimePermissionRevocationWhileOverlayAttached" classname="com.halo.player.e2e.tier3.Tier3PairwiseCombinationsTest" time="0.0"/>
+  <testcase name="test06_runtimePermissionRevocationWhileOverlayAttached" classname="com.halo.player.e2e.tier3.Tier3PairwiseCombinationsTest" time="0.001"/>
   <testcase name="test14_youtubePriorityWhenEdgeSnappingDisabled" classname="com.halo.player.e2e.tier3.Tier3PairwiseCombinationsTest" time="0.001"/>
-  <testcase name="test01_sessionSwitchDuringActiveBubbleDrag" classname="com.halo.player.e2e.tier3.Tier3PairwiseCombinationsTest" time="0.001"/>
+  <testcase name="test01_sessionSwitchDuringActiveBubbleDrag" classname="com.halo.player.e2e.tier3.Tier3PairwiseCombinationsTest" time="0.0"/>
   <testcase name="test02_automationCompletionFiresWhileOverlayExpanded" classname="com.halo.player.e2e.tier3.Tier3PairwiseCombinationsTest" time="0.0"/>
   <testcase name="test11_darkThemeUiDynamicUpdatesFromPreferences" classname="com.halo.player.e2e.tier3.Tier3PairwiseCombinationsTest" time="0.001"/>
   <testcase name="test04_edgeSnappingOccursWhileAutoHideTimerTicking" classname="com.halo.player.e2e.tier3.Tier3PairwiseCombinationsTest" time="0.001"/>
   <testcase name="test08_positionPersistenceCommittedPrecedingServiceKillRestart" classname="com.halo.player.e2e.tier3.Tier3PairwiseCombinationsTest" time="0.001"/>
   <testcase name="test13_serviceStartWindowManagerAttachmentWhenPermissionRevoked" classname="com.halo.player.e2e.tier3.Tier3PairwiseCombinationsTest" time="0.0"/>
   <testcase name="test03_automationCooldownActiveWhileUserManuallySkips" classname="com.halo.player.e2e.tier3.Tier3PairwiseCombinationsTest" time="0.0"/>
-  <testcase name="test12_bubbleOpacityScalingCombinedWithExpandedTransparency" classname="com.halo.player.e2e.tier3.Tier3PairwiseCombinationsTest" time="0.0"/>
+  <testcase name="test12_bubbleOpacityScalingCombinedWithExpandedTransparency" classname="com.halo.player.e2e.tier3.Tier3PairwiseCombinationsTest" time="0.001"/>
   <testcase name="test07_notificationListenerUnbindsWhileControlCenterPlayingVod" classname="com.halo.player.e2e.tier3.Tier3PairwiseCombinationsTest" time="0.0"/>
   <testcase name="test09_liveStreamUnseekableZeroDurationAutomationTriggerCheck" classname="com.halo.player.e2e.tier3.Tier3PairwiseCombinationsTest" time="0.0"/>
   <testcase name="test10_multiSessionYouTubePriorityPreemptionDuringBackgroundStateChange" classname="com.halo.player.e2e.tier3.Tier3PairwiseCombinationsTest" time="0.0"/>
