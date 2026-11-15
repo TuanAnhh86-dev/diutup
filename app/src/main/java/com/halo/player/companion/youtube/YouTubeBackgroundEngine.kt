@@ -66,6 +66,7 @@ object YouTubeBackgroundEngine {
     // Hàng đợi phát bài tiếp theo (Auto-Next Queue) & Lịch sử bài đã nghe (History)
     private val nextQueue = CopyOnWriteArrayList<YouTubeTrackItem>()
     private val historyList = CopyOnWriteArrayList<YouTubeTrackItem>()
+    private val relatedTracksCache = java.util.concurrent.ConcurrentHashMap<String, List<YouTubeTrackItem>>()
 
     private val YT_VIDEO_ID_REGEX = Pattern.compile("vi/([a-zA-Z0-9_-]{11})/")
     private val PAIRED_VIDEO_REGEX = Pattern.compile("\"videoRenderer\":\\{\"videoId\":\"([a-zA-Z0-9_-]{11})\".*?\"title\":\\{\"runs\":\\[\\{\"text\":\"([^\"]+)\"\\}")
@@ -131,14 +132,23 @@ object YouTubeBackgroundEngine {
     private fun fetchRelatedTracks(title: String, artist: String?) {
         try {
             val queryText = "$title ${artist ?: ""}".trim()
+
+            // 1. Kiểm tra RAM cache trước - tốc độ 0ms không cần mạng
+            val cachedList = relatedTracksCache[queryText]
+            if (!cachedList.isNullOrEmpty()) {
+                nextQueue.clear()
+                nextQueue.addAll(cachedList)
+                return
+            }
+
             val query = URLEncoder.encode(queryText, "UTF-8")
             val url = URL("https://www.youtube.com/results?search_query=$query")
             val conn = (url.openConnection() as HttpURLConnection).apply {
-                connectTimeout = 4000
-                readTimeout = 4000
+                connectTimeout = 3000
+                readTimeout = 3000
                 setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36")
             }
-            val reader = BufferedReader(InputStreamReader(conn.inputStream))
+            val reader = BufferedReader(InputStreamReader(conn.inputStream), 8192)
             val sb = StringBuilder()
             var line: String?
             while (reader.readLine().also { line = it } != null) {
@@ -181,6 +191,7 @@ object YouTubeBackgroundEngine {
             if (newItems.isNotEmpty()) {
                 nextQueue.clear()
                 nextQueue.addAll(newItems)
+                relatedTracksCache[queryText] = newItems
             }
         } catch (e: Exception) {
             e.printStackTrace()
