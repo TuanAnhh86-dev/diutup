@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.halo.player.e2e.tier2.Tier2LifecycleBoundaryTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-11-15T15:06:57.438Z" hostname="TUANANHHH" time="0.002">
+  <properties/>
+  <testcase name="testRapidAttachDetachStressCycle" classname="com.halo.player.e2e.tier2.Tier2LifecycleBoundaryTest" time="0.001"/>
+  <testcase name="testProcessDeathSimulationRestoresSavedPreferences" classname="com.halo.player.e2e.tier2.Tier2LifecycleBoundaryTest" time="0.001"/>
+  <testcase name="testDoubleDestroyIdempotence" classname="com.halo.player.e2e.tier2.Tier2LifecycleBoundaryTest" time="0.0"/>
+  <testcase name="testReattachAfterDetachRestoresCorrectVisualState" classname="com.halo.player.e2e.tier2.Tier2LifecycleBoundaryTest" time="0.0"/>
+  <testcase name="testWindowManagerDetachedResilienceOnAppCrash" classname="com.halo.player.e2e.tier2.Tier2LifecycleBoundaryTest" time="0.0"/>
+  <testcase name="testServiceRestartWithPendingActiveMediaState" classname="com.halo.player.e2e.tier2.Tier2LifecycleBoundaryTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

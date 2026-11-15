@@ -1,0 +1,476 @@
+package com.halo.player.ui.player
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Bedtime
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Repeat
+import androidx.compose.material.icons.rounded.RepeatOne
+import androidx.compose.material.icons.rounded.Replay10
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
+import com.halo.player.domain.model.AudioSourceType
+import com.halo.player.domain.model.RepeatMode
+import com.halo.player.ui.theme.AccentPrimary
+import com.halo.player.ui.theme.DarkBackground
+import com.halo.player.ui.theme.DarkSurfaceVariant
+import com.halo.player.ui.theme.DividerColor
+import com.halo.player.ui.theme.TextPrimary
+import com.halo.player.ui.theme.TextSecondary
+
+@Composable
+fun NowPlayingScreen(
+    playbackViewModel: PlaybackViewModel,
+    onCollapse: () -> Unit
+) {
+    val playbackState by playbackViewModel.playbackState.collectAsState()
+    val sleepTimerState by playbackViewModel.sleepTimerState.collectAsState()
+    val track = playbackState.currentTrack
+
+    var showSleepTimerDialog by remember { mutableStateOf(false) }
+    var showSpeedDialog by remember { mutableStateOf(false) }
+
+    var isUserDraggingSlider by remember { mutableStateOf(false) }
+    var sliderDragValue by remember { mutableFloatStateOf(0f) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(DarkBackground)
+            .padding(horizontal = 24.dp, vertical = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        // Top Navigation & Action Row
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = onCollapse) {
+                Icon(
+                    imageVector = Icons.Rounded.KeyboardArrowDown,
+                    contentDescription = "Thu nhỏ",
+                    tint = TextPrimary,
+                    modifier = Modifier.size(32.dp)
+                )
+            }
+
+            Text(
+                text = "ĐANG PHÁT",
+                style = MaterialTheme.typography.labelSmall,
+                color = TextSecondary,
+                letterSpacing = 2.sp
+            )
+
+            Row {
+                IconButton(onClick = { showSpeedDialog = true }) {
+                    Icon(
+                        imageVector = Icons.Rounded.Speed,
+                        contentDescription = "Tốc độ phát",
+                        tint = if (playbackState.playbackSpeed != 1.0f) AccentPrimary else TextSecondary
+                    )
+                }
+                IconButton(onClick = { showSleepTimerDialog = true }) {
+                    Icon(
+                        imageVector = Icons.Rounded.Bedtime,
+                        contentDescription = "Hẹn giờ tắt",
+                        tint = if (sleepTimerState.isActive) AccentPrimary else TextSecondary
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        // Large Artwork View
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(0.85f)
+                .aspectRatio(1f)
+                .clip(RoundedCornerShape(16.dp))
+                .background(DarkSurfaceVariant),
+            contentAlignment = Alignment.Center
+        ) {
+            if (!track?.artworkUri.isNullOrBlank()) {
+                AsyncImage(
+                    model = track?.artworkUri,
+                    contentDescription = track?.title,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Rounded.MusicNote,
+                    contentDescription = null,
+                    tint = AccentPrimary,
+                    modifier = Modifier.size(80.dp)
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(32.dp))
+
+        // Track Title & Artist
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = track?.title ?: "Chưa chọn bài hát",
+                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                color = TextPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center
+            ) {
+                if (track?.sourceType == AudioSourceType.YOUTUBE) {
+                    Text(
+                        text = "YOUTUBE • ",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = AccentPrimary
+                    )
+                } else if (track?.sourceType == AudioSourceType.DIRECT_URL) {
+                    Text(
+                        text = "DIRECT URL • ",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = AccentPrimary
+                    )
+                }
+                Text(
+                    text = track?.artist ?: "—",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = TextSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        // Progress Slider
+        val currentPosition = if (isUserDraggingSlider) {
+            (sliderDragValue * playbackState.durationMs).toLong()
+        } else {
+            playbackState.currentPositionMs
+        }
+
+        val sliderValue = if (playbackState.durationMs > 0) {
+            (currentPosition.toFloat() / playbackState.durationMs.toFloat()).coerceIn(0f, 1f)
+        } else 0f
+
+        Slider(
+            value = sliderValue,
+            onValueChange = { value ->
+                isUserDraggingSlider = true
+                sliderDragValue = value
+            },
+            onValueChangeFinished = {
+                val targetMs = (sliderDragValue * playbackState.durationMs).toLong()
+                playbackViewModel.seekTo(targetMs)
+                isUserDraggingSlider = false
+            },
+            modifier = Modifier.fillMaxWidth(),
+            colors = SliderDefaults.colors(
+                thumbColor = AccentPrimary,
+                activeTrackColor = AccentPrimary,
+                inactiveTrackColor = DividerColor
+            )
+        )
+
+        // Elapsed and Remaining Timers
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = playbackViewModel.formatDuration(currentPosition),
+                style = MaterialTheme.typography.bodyMedium,
+                color = TextSecondary
+            )
+            Text(
+                text = playbackViewModel.formatDuration(playbackState.durationMs),
+                style = MaterialTheme.typography.bodyMedium,
+                color = TextSecondary
+            )
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // Primary Playback Controls
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Shuffle Button
+            IconButton(onClick = { playbackViewModel.toggleShuffle() }) {
+                Icon(
+                    imageVector = Icons.Rounded.Shuffle,
+                    contentDescription = "Xáo trộn",
+                    tint = if (playbackState.isShuffle) AccentPrimary else TextSecondary
+                )
+            }
+
+            // Skip Previous
+            IconButton(
+                onClick = { playbackViewModel.playPrevious() },
+                modifier = Modifier.size(48.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.SkipPrevious,
+                    contentDescription = "Bài trước",
+                    tint = TextPrimary,
+                    modifier = Modifier.size(36.dp)
+                )
+            }
+
+            // Play / Pause Main Button
+            Box(
+                modifier = Modifier
+                    .size(68.dp)
+                    .clip(CircleShape)
+                    .background(AccentPrimary),
+                contentAlignment = Alignment.Center
+            ) {
+                AnimatedContent(
+                    targetState = playbackState.isBuffering to playbackState.isPlaying,
+                    transitionSpec = {
+                        (scaleIn(animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow)) + fadeIn()) togetherWith
+                        (scaleOut(animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow)) + fadeOut())
+                    },
+                    label = "play_pause_transition"
+                ) { (isBuffering, isPlaying) ->
+                    if (isBuffering) {
+                        CircularProgressIndicator(
+                            color = TextPrimary,
+                            modifier = Modifier.size(32.dp),
+                            strokeWidth = 3.dp
+                        )
+                    } else {
+                        IconButton(
+                            onClick = { playbackViewModel.togglePlayPause() },
+                            modifier = Modifier.size(68.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                                contentDescription = if (isPlaying) "Tạm dừng" else "Phát",
+                                tint = TextPrimary,
+                                modifier = Modifier.size(38.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Skip Next
+            IconButton(
+                onClick = { playbackViewModel.playNext() },
+                modifier = Modifier.size(48.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.SkipNext,
+                    contentDescription = "Bài kế tiếp",
+                    tint = TextPrimary,
+                    modifier = Modifier.size(36.dp)
+                )
+            }
+
+            // Repeat Button
+            IconButton(onClick = { playbackViewModel.toggleRepeatMode() }) {
+                val icon = when (playbackState.repeatMode) {
+                    RepeatMode.ONE -> Icons.Rounded.RepeatOne
+                    else -> Icons.Rounded.Repeat
+                }
+                val tint = when (playbackState.repeatMode) {
+                    RepeatMode.OFF -> TextSecondary
+                    else -> AccentPrimary
+                }
+                Icon(imageVector = icon, contentDescription = "Lặp lại", tint = tint)
+            }
+        }
+
+        if (sleepTimerState.isActive) {
+            Spacer(modifier = Modifier.height(16.dp))
+            Text(
+                text = "Hẹn giờ tắt: ${sleepTimerState.formattedRemaining}",
+                style = MaterialTheme.typography.bodyMedium,
+                color = AccentPrimary
+            )
+        }
+    }
+
+    // Sleep Timer Dialog
+    if (showSleepTimerDialog) {
+        SleepTimerDialog(
+            currentState = sleepTimerState,
+            onSetTimer = { minutes ->
+                playbackViewModel.startSleepTimer(minutes)
+                showSleepTimerDialog = false
+            },
+            onCancelTimer = {
+                playbackViewModel.cancelSleepTimer()
+                showSleepTimerDialog = false
+            },
+            onDismiss = { showSleepTimerDialog = false }
+        )
+    }
+
+    // Speed Selection Dialog
+    if (showSpeedDialog) {
+        SpeedSelectionDialog(
+            currentSpeed = playbackState.playbackSpeed,
+            onSelectSpeed = { speed ->
+                playbackViewModel.setPlaybackSpeed(speed)
+                showSpeedDialog = false
+            },
+            onDismiss = { showSpeedDialog = false }
+        )
+    }
+}
+
+@Composable
+fun SleepTimerDialog(
+    currentState: com.halo.player.domain.model.SleepTimerState,
+    onSetTimer: (Int) -> Unit,
+    onCancelTimer: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val presets = listOf(15, 30, 45, 60)
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Hẹn giờ tắt nhạc", color = TextPrimary) },
+        text = {
+            Column {
+                if (currentState.isActive) {
+                    Text(
+                        text = "Đang đếm ngược: ${currentState.formattedRemaining}",
+                        color = AccentPrimary,
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
+                presets.forEach { minutes ->
+                    TextButton(
+                        onClick = { onSetTimer(minutes) },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("$minutes phút", color = TextPrimary)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            if (currentState.isActive) {
+                TextButton(onClick = onCancelTimer) {
+                    Text("Hủy hẹn giờ", color = AccentPrimary)
+                }
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Đóng", color = TextSecondary)
+            }
+        },
+        containerColor = DarkSurfaceVariant
+    )
+}
+
+@Composable
+fun SpeedSelectionDialog(
+    currentSpeed: Float,
+    onSelectSpeed: (Float) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val speeds = listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f)
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Tốc độ phát", color = TextPrimary) },
+        text = {
+            Column {
+                speeds.forEach { speed ->
+                    val isSelected = currentSpeed == speed
+                    TextButton(
+                        onClick = { onSelectSpeed(speed) },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = "${speed}x",
+                            color = if (isSelected) AccentPrimary else TextPrimary,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Đóng", color = TextSecondary)
+            }
+        },
+        containerColor = DarkSurfaceVariant
+    )
+}

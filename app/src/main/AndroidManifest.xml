@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Network permissions for streaming and search -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <!-- Foreground playback permissions -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+
+    <!-- Notification permission for Android 13+ -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- Floating Overlay permissions -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+
+    <!-- Local storage / MediaStore permissions -->
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
+
+    <application
+        android:name=".HaloApplication"
+        android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@android:drawable/ic_media_play"
+        android:label="@string/app_name"
+        android:roundIcon="@android:drawable/ic_media_play"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.HaloPlayer"
+        android:usesCleartextTraffic="true"
+        tools:targetApi="35">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <!-- Hỗ trợ chia sẻ 1 chạm từ ứng dụng YouTube chính thức -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+
+            <!-- Hỗ trợ mở trực tiếp link YouTube -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="www.youtube.com" />
+                <data android:scheme="https" android:host="m.youtube.com" />
+                <data android:scheme="https" android:host="youtu.be" />
+            </intent-filter>
+        </activity>
+
+        <!-- Media3 Playback Service for Background Audio -->
+        <service
+            android:name=".playback.service.HaloPlaybackService"
+            android:exported="true"
+            android:foregroundServiceType="mediaPlayback">
+            <intent-filter>
+                <action android:name="androidx.media3.session.MediaSessionService" />
+                <action android:name="android.media.browse.MediaBrowserService" />
+            </intent-filter>
+        </service>
+
+        <!-- BroadcastReceiver for Notification Control Actions (Android 12-14 Compliance) -->
+        <receiver
+            android:name=".playback.service.PlayItMediaActionReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.halo.player.ACTION_PLAY_PAUSE" />
+                <action android:name="com.halo.player.ACTION_PREVIOUS" />
+                <action android:name="com.halo.player.ACTION_NEXT" />
+                <action android:name="com.halo.player.ACTION_FAVORITE" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Notification Listener Service: Observes active media sessions and system media notifications -->
+        <service
+            android:name=".companion.media.PlayItNotificationListenerService"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <!-- Floating Overlay Service: Draggable bubble and expanded control center foreground service -->
+        <service
+            android:name=".companion.overlay.FloatingOverlayService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+
+        <!-- Floating Bubble Service: Bong bóng nổi điều khiển trên màn hình -->
+        <service
+            android:name=".companion.bubble.PlayItFloatingBubbleService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+
+        <!-- Accessibility Service: Tự động bấm Skip Ads YouTube và nhận diện tiêu đề -->
+        <service
+            android:name=".companion.accessibility.PlayItAccessibilityService"
+            android:label="Play It - Tự động Bỏ qua quảng cáo"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/accessibility_service_config" />
+        </service>
+
+        <!-- Black Screen Overlay Service: Tắt màn hình nghe nhạc YouTube không bị gián đoạn -->
+        <service
+            android:name=".companion.blackscreen.BlackScreenOverlayService"
+            android:exported="false" />
+
+    </application>
+
+</manifest>

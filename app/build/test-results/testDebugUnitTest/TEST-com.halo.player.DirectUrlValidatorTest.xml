@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.halo.player.DirectUrlValidatorTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-11-15T15:06:57.267Z" hostname="TUANANHHH" time="0.019">
+  <properties/>
+  <testcase name="testInvalidUrls" classname="com.halo.player.DirectUrlValidatorTest" time="0.017"/>
+  <testcase name="testValidDirectAudioUrls" classname="com.halo.player.DirectUrlValidatorTest" time="0.001"/>
+  <testcase name="testCreateTrackFromUrl" classname="com.halo.player.DirectUrlValidatorTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

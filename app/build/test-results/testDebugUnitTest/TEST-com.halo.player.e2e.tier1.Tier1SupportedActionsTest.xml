@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.halo.player.e2e.tier1.Tier1SupportedActionsTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-11-15T15:06:57.400Z" hostname="TUANANHHH" time="0.001">
+  <properties/>
+  <testcase name="testFullActionCapabilitiesBinding" classname="com.halo.player.e2e.tier1.Tier1SupportedActionsTest" time="0.0"/>
+  <testcase name="testSkipToNextActionIndependentBinding" classname="com.halo.player.e2e.tier1.Tier1SupportedActionsTest" time="0.0"/>
+  <testcase name="testSkipToPreviousActionIndependentBinding" classname="com.halo.player.e2e.tier1.Tier1SupportedActionsTest" time="0.0"/>
+  <testcase name="testPlayPauseCombinedBindingRule" classname="com.halo.player.e2e.tier1.Tier1SupportedActionsTest" time="0.0"/>
+  <testcase name="testDefaultSupportedMediaActionsAreAllFalse" classname="com.halo.player.e2e.tier1.Tier1SupportedActionsTest" time="0.0"/>
+  <testcase name="testSeekActionBindingForLiveVsVODStreams" classname="com.halo.player.e2e.tier1.Tier1SupportedActionsTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

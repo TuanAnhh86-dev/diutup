@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.halo.player.e2e.tier1.Tier1NotificationSessionTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-11-15T15:06:57.390Z" hostname="TUANANHHH" time="0.002">
+  <properties/>
+  <testcase name="testMultipleSessionsRegisteredTrackedSeparately" classname="com.halo.player.e2e.tier1.Tier1NotificationSessionTest" time="0.001"/>
+  <testcase name="testSessionReplacedWhenNewTokenPublished" classname="com.halo.player.e2e.tier1.Tier1NotificationSessionTest" time="0.0"/>
+  <testcase name="testSessionRemovedOnNotificationCancel" classname="com.halo.player.e2e.tier1.Tier1NotificationSessionTest" time="0.0"/>
+  <testcase name="testSessionLifecycleStateFlowReactivity" classname="com.halo.player.e2e.tier1.Tier1NotificationSessionTest" time="0.0"/>
+  <testcase name="testClearAllSessionsResetsToUnavailable" classname="com.halo.player.e2e.tier1.Tier1NotificationSessionTest" time="0.0"/>
+  <testcase name="testSessionRegisteredViaNotificationIsObserved" classname="com.halo.player.e2e.tier1.Tier1NotificationSessionTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

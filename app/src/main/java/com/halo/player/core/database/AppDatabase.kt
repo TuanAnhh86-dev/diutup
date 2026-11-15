@@ -1,0 +1,50 @@
+package com.halo.player.core.database
+
+import android.content.Context
+import androidx.room.Database
+import androidx.room.Room
+import androidx.room.RoomDatabase
+import com.halo.player.core.database.dao.HistoryDao
+import com.halo.player.core.database.dao.PlaybackStateDao
+import com.halo.player.core.database.dao.PlaylistDao
+import com.halo.player.core.database.dao.TrackDao
+import com.halo.player.core.database.entity.HistoryEntity
+import com.halo.player.core.database.entity.PlaybackStateEntity
+import com.halo.player.core.database.entity.PlaylistEntity
+import com.halo.player.core.database.entity.PlaylistTrackCrossRef
+import com.halo.player.core.database.entity.TrackEntity
+
+@Database(
+    entities = [
+        TrackEntity::class,
+        PlaylistEntity::class,
+        PlaylistTrackCrossRef::class,
+        HistoryEntity::class,
+        PlaybackStateEntity::class
+    ],
+    version = 1,
+    exportSchema = false
+)
+abstract class AppDatabase : RoomDatabase() {
+    abstract fun trackDao(): TrackDao
+    abstract fun playlistDao(): PlaylistDao
+    abstract fun historyDao(): HistoryDao
+    abstract fun playbackStateDao(): PlaybackStateDao
+
+    companion object {
+        @Volatile
+        private var INSTANCE: AppDatabase? = null
+
+        fun getInstance(context: Context): AppDatabase {
+            return INSTANCE ?: synchronized(this) {
+                val instance = Room.databaseBuilder(
+                    context.applicationContext,
+                    AppDatabase::class.java,
+                    "halo_player.db"
+                ).fallbackToDestructiveMigration().build()
+                INSTANCE = instance
+                instance
+            }
+        }
+    }
+}

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.halo.player.e2e.tier2.Tier2AutomationBoundaryTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-11-15T15:06:57.409Z" hostname="TUANANHHH" time="0.0">
+  <properties/>
+  <testcase name="testTimestampJitterBackwardClockJumpProtection" classname="com.halo.player.e2e.tier2.Tier2AutomationBoundaryTest" time="0.0"/>
+  <testcase name="testDifferentTrackKeyResetsCooldownImmediately" classname="com.halo.player.e2e.tier2.Tier2AutomationBoundaryTest" time="0.0"/>
+  <testcase name="testExact2500msCooldownBoundary" classname="com.halo.player.e2e.tier2.Tier2AutomationBoundaryTest" time="0.0"/>
+  <testcase name="testPositionExceedingDurationOverrunBoundary" classname="com.halo.player.e2e.tier2.Tier2AutomationBoundaryTest" time="0.0"/>
+  <testcase name="testNegativeTimestampsAndZeroDurationBoundary" classname="com.halo.player.e2e.tier2.Tier2AutomationBoundaryTest" time="0.0"/>
+  <testcase name="testDurationShorterThanThreshold" classname="com.halo.player.e2e.tier2.Tier2AutomationBoundaryTest" time="0.0"/>
+  <testcase name="testExact1000msThresholdBoundary" classname="com.halo.player.e2e.tier2.Tier2AutomationBoundaryTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

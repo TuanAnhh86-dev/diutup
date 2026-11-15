@@ -1,0 +1,56 @@
+package com.halo.player.data.repository
+
+import com.halo.player.common.result.Resource
+import com.halo.player.core.database.dao.TrackDao
+import com.halo.player.data.mapper.toDomain
+import com.halo.player.data.mapper.toEntity
+import com.halo.player.domain.model.Track
+import com.halo.player.domain.repository.AudioRepository
+import com.halo.player.integration.local.LocalMediaStoreScanner
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+class AudioRepositoryImpl(
+    private val trackDao: TrackDao,
+    private val localScanner: LocalMediaStoreScanner
+) : AudioRepository {
+
+    override fun getAllTracks(): Flow<List<Track>> {
+        return trackDao.getAllTracks().map { entities ->
+            entities.map { it.toDomain() }
+        }
+    }
+
+    override fun getFavoriteTracks(): Flow<List<Track>> {
+        return trackDao.getFavoriteTracks().map { entities ->
+            entities.map { it.toDomain() }
+        }
+    }
+
+    override suspend fun scanLocalMedia(): Resource<List<Track>> {
+        return try {
+            val scannedTracks = localScanner.scanAudioFiles()
+            if (scannedTracks.isNotEmpty()) {
+                val entities = scannedTracks.map { it.toEntity() }
+                trackDao.insertTracks(entities)
+            }
+            Resource.Success(scannedTracks)
+        } catch (e: Exception) {
+            Resource.Error(e.localizedMessage ?: "Failed to scan local media", e)
+        }
+    }
+
+    override suspend fun toggleFavorite(trackId: String, isFavorite: Boolean) {
+        trackDao.updateFavorite(trackId, isFavorite)
+    }
+
+    override fun searchTracks(query: String): Flow<List<Track>> {
+        return trackDao.searchTracks(query).map { entities ->
+            entities.map { it.toDomain() }
+        }
+    }
+
+    override suspend fun saveTrack(track: Track) {
+        trackDao.insertTrack(track.toEntity())
+    }
+}

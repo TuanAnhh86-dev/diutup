@@ -1,0 +1,42 @@
+[
+    {
+        "merged": "C:\\Users\\admin\\.gradle\\daemon\\8.13\\com.halo.player.app-debug-68:\\drawable_ic_favorite.xml.flat",
+        "source": "C:\\Users\\admin\\.gradle\\daemon\\8.13\\com.halo.player.app-main-70:\\drawable\\ic_favorite.xml"
+    },
+    {
+        "merged": "C:\\Users\\admin\\.gradle\\daemon\\8.13\\com.halo.player.app-debug-68:\\drawable_ic_skip_previous.xml.flat",
+        "source": "C:\\Users\\admin\\.gradle\\daemon\\8.13\\com.halo.player.app-main-70:\\drawable\\ic_skip_previous.xml"
+    },
+    {
+        "merged": "C:\\Users\\admin\\.gradle\\daemon\\8.13\\com.halo.player.app-debug-68:\\xml_data_extraction_rules.xml.flat",
+        "source": "C:\\Users\\admin\\.gradle\\daemon\\8.13\\com.halo.player.app-main-70:\\xml\\data_extraction_rules.xml"
+    },
+    {
+        "merged": "C:\\Users\\admin\\.gradle\\daemon\\8.13\\com.halo.player.app-debug-68:\\xml_backup_rules.xml.flat",
+        "source": "C:\\Users\\admin\\.gradle\\daemon\\8.13\\com.halo.player.app-main-70:\\xml\\backup_rules.xml"
+    },
+    {
+        "merged": "C:\\Users\\admin\\.gradle\\daemon\\8.13\\com.halo.player.app-debug-68:\\drawable_ic_pause.xml.flat",
+        "source": "C:\\Users\\admin\\.gradle\\daemon\\8.13\\com.halo.player.app-main-70:\\drawable\\ic_pause.xml"
+    },
+    {
+        "merged": "C:\\Users\\admin\\.gradle\\daemon\\8.13\\com.halo.player.app-debug-68:\\drawable_ic_skip_next.xml.flat",
+        "source": "C:\\Users\\admin\\.gradle\\daemon\\8.13\\com.halo.player.app-main-70:\\drawable\\ic_skip_next.xml"
+    },
+    {
+        "merged": "C:\\Users\\admin\\.gradle\\daemon\\8.13\\com.halo.player.app-debug-68:\\drawable_ic_close.xml.flat",
+        "source": "C:\\Users\\admin\\.gradle\\daemon\\8.13\\com.halo.player.app-main-70:\\drawable\\ic_close.xml"
+    },
+    {
+        "merged": "com.halo.player.app-debug-68:/xml_accessibility_service_config.xml.flat",
+        "source": "com.halo.player.app-main-70:/xml/accessibility_service_config.xml"
+    },
+    {
+        "merged": "C:\\Users\\admin\\.gradle\\daemon\\8.13\\com.halo.player.app-debug-68:\\drawable_ic_play.xml.flat",
+        "source": "C:\\Users\\admin\\.gradle\\daemon\\8.13\\com.halo.player.app-main-70:\\drawable\\ic_play.xml"
+    },
+    {
+        "merged": "C:\\Users\\admin\\.gradle\\daemon\\8.13\\com.halo.player.app-debug-68:\\xml_accessibility_service_config.xml.flat",
+        "source": "C:\\Users\\admin\\.gradle\\daemon\\8.13\\com.halo.player.app-main-70:\\xml\\accessibility_service_config.xml"
+    }
+]

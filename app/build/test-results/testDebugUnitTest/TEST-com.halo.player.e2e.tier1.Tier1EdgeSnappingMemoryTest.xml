@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.halo.player.e2e.tier1.Tier1EdgeSnappingMemoryTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-11-15T15:06:57.378Z" hostname="TUANANHHH" time="0.003">
+  <properties/>
+  <testcase name="testSnappingDisabledMaintainsExactCoordinate" classname="com.halo.player.e2e.tier1.Tier1EdgeSnappingMemoryTest" time="0.002"/>
+  <testcase name="testDragToRightSideSnapsToRightEdge" classname="com.halo.player.e2e.tier1.Tier1EdgeSnappingMemoryTest" time="0.0"/>
+  <testcase name="testDragToLeftSideSnapsToLeftEdge" classname="com.halo.player.e2e.tier1.Tier1EdgeSnappingMemoryTest" time="0.0"/>
+  <testcase name="testYCoordinateClampedWithinScreenBounds" classname="com.halo.player.e2e.tier1.Tier1EdgeSnappingMemoryTest" time="0.0"/>
+  <testcase name="testPositionMemoryPersistsCoordinatesAfterDrop" classname="com.halo.player.e2e.tier1.Tier1EdgeSnappingMemoryTest" time="0.0"/>
+  <testcase name="testMidpointBoundarySnappingBehavior" classname="com.halo.player.e2e.tier1.Tier1EdgeSnappingMemoryTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
