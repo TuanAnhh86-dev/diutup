@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.halo.player.e2e.tier2.Tier2PermissionBoundaryTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-11-15T15:06:57.441Z" hostname="TUANANHHH" time="0.001">
+<testsuite name="com.halo.player.e2e.tier2.Tier2PermissionBoundaryTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-11-15T16:47:41.651Z" hostname="TUANANHHH" time="0.001">
   <properties/>
   <testcase name="testMidOperationOverlayPermissionRevocation" classname="com.halo.player.e2e.tier2.Tier2PermissionBoundaryTest" time="0.0"/>
-  <testcase name="testDuplicateStartCallsDuringUngrantedStateGraceful" classname="com.halo.player.e2e.tier2.Tier2PermissionBoundaryTest" time="0.001"/>
+  <testcase name="testDuplicateStartCallsDuringUngrantedStateGraceful" classname="com.halo.player.e2e.tier2.Tier2PermissionBoundaryTest" time="0.0"/>
   <testcase name="testPartialGrantNotificationOnlyState" classname="com.halo.player.e2e.tier2.Tier2PermissionBoundaryTest" time="0.0"/>
-  <testcase name="testPermissionReGrantPollingRecovery" classname="com.halo.player.e2e.tier2.Tier2PermissionBoundaryTest" time="0.0"/>
+  <testcase name="testPermissionReGrantPollingRecovery" classname="com.halo.player.e2e.tier2.Tier2PermissionBoundaryTest" time="0.001"/>
   <testcase name="testRapidPermissionRevocationGrantChurn" classname="com.halo.player.e2e.tier2.Tier2PermissionBoundaryTest" time="0.0"/>
   <testcase name="testPartialGrantOverlayOnlyState" classname="com.halo.player.e2e.tier2.Tier2PermissionBoundaryTest" time="0.0"/>
   <system-out><![CDATA[]]></system-out>

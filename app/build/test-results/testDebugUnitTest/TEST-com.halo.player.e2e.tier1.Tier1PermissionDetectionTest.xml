@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.halo.player.e2e.tier1.Tier1PermissionDetectionTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-11-15T15:06:57.393Z" hostname="TUANANHHH" time="0.001">
+<testsuite name="com.halo.player.e2e.tier1.Tier1PermissionDetectionTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-11-15T16:47:41.604Z" hostname="TUANANHHH" time="0.001">
   <properties/>
   <testcase name="testServiceStartBlockedUntilPermissionsGranted" classname="com.halo.player.e2e.tier1.Tier1PermissionDetectionTest" time="0.0"/>
-  <testcase name="testOverlayPermissionGrantDetection" classname="com.halo.player.e2e.tier1.Tier1PermissionDetectionTest" time="0.0"/>
+  <testcase name="testOverlayPermissionGrantDetection" classname="com.halo.player.e2e.tier1.Tier1PermissionDetectionTest" time="0.001"/>
   <testcase name="testNotificationListenerPermissionGrantDetection" classname="com.halo.player.e2e.tier1.Tier1PermissionDetectionTest" time="0.0"/>
   <testcase name="testPermissionRevocationTriggersUnreadyTransition" classname="com.halo.player.e2e.tier1.Tier1PermissionDetectionTest" time="0.0"/>
   <testcase name="testAllPermissionsGrantedReadyState" classname="com.halo.player.e2e.tier1.Tier1PermissionDetectionTest" time="0.0"/>

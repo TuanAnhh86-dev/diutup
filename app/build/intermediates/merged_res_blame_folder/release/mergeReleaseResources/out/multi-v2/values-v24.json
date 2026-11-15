@@ -1,0 +1,19 @@
+{
+    "logs": [
+        {
+            "outputFile": "com.halo.player.app-mergeReleaseResources-62:/values-v24/values-v24.xml",
+            "map": [
+                {
+                    "source": "C:\\Users\\admin\\.gradle\\caches\\8.13\\transforms\\b4d3dbad598ce01dedb41f6e9f52051d\\transformed\\media3-session-1.5.1\\res\\values-v24\\values-v24.xml",
+                    "from": {
+                        "startLines": "2,3,4,5",
+                        "startColumns": "4,4,4,4",
+                        "startOffsets": "55,121,182,248",
+                        "endColumns": "65,60,65,66",
+                        "endOffsets": "116,177,243,310"
+                    }
+                }
+            ]
+        }
+    ]
+}

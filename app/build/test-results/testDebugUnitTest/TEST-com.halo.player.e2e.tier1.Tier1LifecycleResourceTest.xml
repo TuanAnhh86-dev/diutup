@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.halo.player.e2e.tier1.Tier1LifecycleResourceTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-11-15T15:06:57.384Z" hostname="TUANANHHH" time="0.0">
+<testsuite name="com.halo.player.e2e.tier1.Tier1LifecycleResourceTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-11-15T16:47:41.595Z" hostname="TUANANHHH" time="0.001">
   <properties/>
   <testcase name="testDetachedOverlayClearsExpandedControlCenter" classname="com.halo.player.e2e.tier1.Tier1LifecycleResourceTest" time="0.0"/>
   <testcase name="testCleanShutdownReleasesAllCallbacksAndSessions" classname="com.halo.player.e2e.tier1.Tier1LifecycleResourceTest" time="0.0"/>
-  <testcase name="testServiceStopDetachesOverlayWindowCleanly" classname="com.halo.player.e2e.tier1.Tier1LifecycleResourceTest" time="0.0"/>
+  <testcase name="testServiceStopDetachesOverlayWindowCleanly" classname="com.halo.player.e2e.tier1.Tier1LifecycleResourceTest" time="0.001"/>
   <testcase name="testServiceStartAttachesOverlayWindow" classname="com.halo.player.e2e.tier1.Tier1LifecycleResourceTest" time="0.0"/>
   <testcase name="testNoDuplicateOverlayWindowOnSubsequentStart" classname="com.halo.player.e2e.tier1.Tier1LifecycleResourceTest" time="0.0"/>
   <testcase name="testFullLifecycleAttachDetachReattachCycle" classname="com.halo.player.e2e.tier1.Tier1LifecycleResourceTest" time="0.0"/>

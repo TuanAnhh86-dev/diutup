@@ -1,0 +1,4 @@
+#Sun Nov 15 23:52:22 ICT 2026
+base.0=E\:\\diutup\\app\\build\\intermediates\\dex\\release\\minifyReleaseWithR8\\classes.dex
+renamed.0=classes.dex
+path.0=classes.dex
