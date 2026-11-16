@@ -17,26 +17,51 @@ class PlayItMediaActionReceiver : BroadcastReceiver() {
         val service = HaloPlaybackService.instance
 
         if (service != null) {
+            val isYt = service.isYouTubeModeActive || (!YouTubeBackgroundEngine.currentTitle.value.isNullOrBlank() && YouTubeBackgroundEngine.currentTitle.value != "Sẵn sàng đồng hành")
+            if (isYt) {
+                service.isYouTubeModeActive = true
+            }
             when (action) {
                 PlayItNotificationHelper.ACTION_PLAY_PAUSE -> {
-                    if (service.isYouTubeModeActive) {
+                    if (isYt) {
                         YouTubeBackgroundEngine.togglePlayPause(context)
                     } else {
                         service.playerManager.togglePlayPause()
                     }
                 }
                 PlayItNotificationHelper.ACTION_PREVIOUS -> {
-                    if (service.isYouTubeModeActive) {
+                    if (isYt) {
                         YouTubeBackgroundEngine.playPrevious()
                     } else {
                         service.playerManager.playPrevious()
                     }
                 }
                 PlayItNotificationHelper.ACTION_NEXT -> {
-                    if (service.isYouTubeModeActive) {
+                    if (isYt) {
                         YouTubeBackgroundEngine.playNext()
                     } else {
                         service.playerManager.playNext()
+                    }
+                }
+                PlayItNotificationHelper.ACTION_OPEN_CONTENT -> {
+                    if (isYt) {
+                        val vid = YouTubeBackgroundEngine.currentVideoId.value
+                        val curSec = YouTubeBackgroundEngine.currentTimeSeconds.value
+                        YouTubeBackgroundEngine.pause()
+                        if (!vid.isNullOrBlank()) {
+                            YouTubeBackgroundEngine.syncToOfficialYouTube(context, vid, curSec)
+                        } else {
+                            val launchIntent = context.packageManager.getLaunchIntentForPackage("com.google.android.youtube")
+                            if (launchIntent != null) {
+                                launchIntent.flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                                context.startActivity(launchIntent)
+                            }
+                        }
+                    } else {
+                        val mainIntent = Intent(context, com.halo.player.MainActivity::class.java).apply {
+                            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                        }
+                        context.startActivity(mainIntent)
                     }
                 }
                 PlayItNotificationHelper.ACTION_FAVORITE -> {

@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.halo.player.e2e.tier1.Tier1ExpandedControlCenterTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-11-15T17:51:54.825Z" hostname="TUANANHHH" time="0.001">
+<testsuite name="com.halo.player.e2e.tier1.Tier1ExpandedControlCenterTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-11-16T12:25:26.559Z" hostname="TUANANHHH" time="0.005">
   <properties/>
-  <testcase name="testTransportControlsEnabledWhenActionsSupported" classname="com.halo.player.e2e.tier1.Tier1ExpandedControlCenterTest" time="0.0"/>
+  <testcase name="testTransportControlsEnabledWhenActionsSupported" classname="com.halo.player.e2e.tier1.Tier1ExpandedControlCenterTest" time="0.001"/>
   <testcase name="testTransportControlsDisabledWhenActionsUnsupported" classname="com.halo.player.e2e.tier1.Tier1ExpandedControlCenterTest" time="0.0"/>
-  <testcase name="testCollapseControlCenterHidesView" classname="com.halo.player.e2e.tier1.Tier1ExpandedControlCenterTest" time="0.0"/>
+  <testcase name="testCollapseControlCenterHidesView" classname="com.halo.player.e2e.tier1.Tier1ExpandedControlCenterTest" time="0.001"/>
   <testcase name="testTapBubbleExpandsControlCenter" classname="com.halo.player.e2e.tier1.Tier1ExpandedControlCenterTest" time="0.0"/>
-  <testcase name="testMetadataBindingDisplaysTitleAndArtist" classname="com.halo.player.e2e.tier1.Tier1ExpandedControlCenterTest" time="0.0"/>
-  <testcase name="testTransportActionDispatchesToActiveSession" classname="com.halo.player.e2e.tier1.Tier1ExpandedControlCenterTest" time="0.0"/>
+  <testcase name="testMetadataBindingDisplaysTitleAndArtist" classname="com.halo.player.e2e.tier1.Tier1ExpandedControlCenterTest" time="0.001"/>
+  <testcase name="testTransportActionDispatchesToActiveSession" classname="com.halo.player.e2e.tier1.Tier1ExpandedControlCenterTest" time="0.001"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

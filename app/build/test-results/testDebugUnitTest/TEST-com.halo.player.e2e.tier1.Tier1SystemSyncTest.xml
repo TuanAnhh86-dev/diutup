@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.halo.player.e2e.tier1.Tier1SystemSyncTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-11-15T17:51:54.845Z" hostname="TUANANHHH" time="0.001">
+<testsuite name="com.halo.player.e2e.tier1.Tier1SystemSyncTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-11-16T12:25:26.614Z" hostname="TUANANHHH" time="0.002">
   <properties/>
-  <testcase name="testOverlayStateSynchronizesWithSystemPausedState" classname="com.halo.player.e2e.tier1.Tier1SystemSyncTest" time="0.0"/>
+  <testcase name="testOverlayStateSynchronizesWithSystemPausedState" classname="com.halo.player.e2e.tier1.Tier1SystemSyncTest" time="0.001"/>
   <testcase name="testDurationAndPositionSyncFromSystemSession" classname="com.halo.player.e2e.tier1.Tier1SystemSyncTest" time="0.0"/>
   <testcase name="testSessionUnavailableSynchronizesOverlayToUnavailable" classname="com.halo.player.e2e.tier1.Tier1SystemSyncTest" time="0.0"/>
   <testcase name="testMetadataSyncReflectsTrackChangesInstantly" classname="com.halo.player.e2e.tier1.Tier1SystemSyncTest" time="0.0"/>

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.halo.player.e2e.tier2.Tier2ActionsBoundaryTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-11-15T17:51:54.849Z" hostname="TUANANHHH" time="0.001">
+<testsuite name="com.halo.player.e2e.tier2.Tier2ActionsBoundaryTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-11-16T12:25:26.626Z" hostname="TUANANHHH" time="0.002">
   <properties/>
   <testcase name="testLiveStreamSeekDisabledBoundary" classname="com.halo.player.e2e.tier2.Tier2ActionsBoundaryTest" time="0.001"/>
   <testcase name="testAllActionsDisabledBoundary" classname="com.halo.player.e2e.tier2.Tier2ActionsBoundaryTest" time="0.0"/>

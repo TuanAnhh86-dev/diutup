@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.halo.player.e2e.tier1.Tier1AutomationCooldownTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-11-15T17:51:54.774Z" hostname="TUANANHHH" time="0.017">
+<testsuite name="com.halo.player.e2e.tier1.Tier1AutomationCooldownTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-11-16T12:25:26.449Z" hostname="TUANANHHH" time="0.05">
   <properties/>
-  <testcase name="testAutomationRejectsInvalidDurationOrNegativePosition" classname="com.halo.player.e2e.tier1.Tier1AutomationCooldownTest" time="0.009"/>
-  <testcase name="testAutomationDoesNotTriggerBeforeThreshold" classname="com.halo.player.e2e.tier1.Tier1AutomationCooldownTest" time="0.006"/>
-  <testcase name="testAutomationRequiresCanSkipToNextAction" classname="com.halo.player.e2e.tier1.Tier1AutomationCooldownTest" time="0.0"/>
+  <testcase name="testAutomationRejectsInvalidDurationOrNegativePosition" classname="com.halo.player.e2e.tier1.Tier1AutomationCooldownTest" time="0.02"/>
+  <testcase name="testAutomationDoesNotTriggerBeforeThreshold" classname="com.halo.player.e2e.tier1.Tier1AutomationCooldownTest" time="0.026"/>
+  <testcase name="testAutomationRequiresCanSkipToNextAction" classname="com.halo.player.e2e.tier1.Tier1AutomationCooldownTest" time="0.001"/>
   <testcase name="testAutomationAllowsTriggerAfterCooldownExpires" classname="com.halo.player.e2e.tier1.Tier1AutomationCooldownTest" time="0.0"/>
-  <testcase name="testAutomationRequiresActiveOrPausedState" classname="com.halo.player.e2e.tier1.Tier1AutomationCooldownTest" time="0.0"/>
+  <testcase name="testAutomationRequiresActiveOrPausedState" classname="com.halo.player.e2e.tier1.Tier1AutomationCooldownTest" time="0.001"/>
   <testcase name="testAutomationHandlesClockBackwardAdjustment" classname="com.halo.player.e2e.tier1.Tier1AutomationCooldownTest" time="0.0"/>
-  <testcase name="testCooldownDebounceBlocksDuplicateTriggerWithinCooldown" classname="com.halo.player.e2e.tier1.Tier1AutomationCooldownTest" time="0.001"/>
+  <testcase name="testCooldownDebounceBlocksDuplicateTriggerWithinCooldown" classname="com.halo.player.e2e.tier1.Tier1AutomationCooldownTest" time="0.0"/>
   <testcase name="testAutomationTriggersWhenWithinCompletionThreshold" classname="com.halo.player.e2e.tier1.Tier1AutomationCooldownTest" time="0.0"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>

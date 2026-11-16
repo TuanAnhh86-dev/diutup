@@ -55,6 +55,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -63,6 +65,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -259,6 +262,14 @@ fun HomeScreen(
                             YouTubeBackgroundEngine.setEngineEnabled(enabled)
                             if (enabled) {
                                 refreshPermissions()
+                                if (!PlayItAccessibilityService.isAccessibilitySettingsEnabled(context)) {
+                                    Toast.makeText(context, "Vui lòng tìm 'Play It' và BẬT quyền Trợ năng!", Toast.LENGTH_LONG).show()
+                                    try {
+                                        context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).apply {
+                                            flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                                        })
+                                    } catch (_: Exception) {}
+                                }
                             }
                         },
                         colors = SwitchDefaults.colors(
@@ -268,6 +279,51 @@ fun HomeScreen(
                             uncheckedTrackColor = DarkSurfaceVariant
                         )
                     )
+                }
+
+                // Cảnh báo nếu chưa bật Trợ năng
+                if (!isAccessibilityGranted) {
+                    Card(
+                        shape = RoundedCornerShape(12.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFF331B1B)),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFF5252)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                try {
+                                    context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).apply {
+                                        flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                                    })
+                                } catch (_: Exception) {}
+                            }
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Icon(
+                                Icons.Rounded.WarningAmber,
+                                contentDescription = null,
+                                tint = Color(0xFFFF5252),
+                                modifier = Modifier.size(28.dp)
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "CHƯA BẬT QUYỀN TRỢ NĂNG",
+                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = Color(0xFFFF5252)
+                                )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = "Bắt buộc để Play It nhận diện được khi bạn thoát YouTube và phát nhạc ngầm. Nhấn vào đây để bật ngay!",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = Color(0xFFFFCDD2),
+                                    fontSize = 12.sp
+                                )
+                            }
+                        }
+                    }
                 }
 
                 // Nút mở YouTube nhanh
@@ -452,37 +508,64 @@ fun HomeScreen(
                     }
                 }
 
-                // Thanh tiến trình phát trực tiếp đồng bộ thời gian thực
+                // Thanh tiến trình video dễ kéo để tua tới bất kì đoạn nào muốn
                 if (durationSeconds > 0 || currentTimeSeconds > 0) {
+                    var isUserDragging by remember { mutableStateOf(false) }
+                    var draggedProgress by remember { mutableFloatStateOf(0f) }
+
                     val progressRatio = if (durationSeconds > 0) {
                         (currentTimeSeconds.toFloat() / durationSeconds.toFloat()).coerceIn(0f, 1f)
                     } else 0f
 
+                    val displayProgress = if (isUserDragging) draggedProgress else progressRatio
+                    val displayCurrentSec = if (isUserDragging) {
+                        (draggedProgress * durationSeconds).toInt()
+                    } else {
+                        currentTimeSeconds
+                    }
+
                     Column(
-                        modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 4.dp),
+                        verticalArrangement = Arrangement.spacedBy(0.dp)
                     ) {
-                        LinearProgressIndicator(
-                            progress = { progressRatio },
+                        Slider(
+                            value = displayProgress,
+                            onValueChange = { newVal ->
+                                isUserDragging = true
+                                draggedProgress = newVal
+                            },
+                            onValueChangeFinished = {
+                                if (durationSeconds > 0) {
+                                    val targetMs = (draggedProgress * durationSeconds * 1000L).toLong()
+                                    YouTubeBackgroundEngine.seekTo(targetMs)
+                                }
+                                isUserDragging = false
+                            },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(4.dp)
-                                .clip(RoundedCornerShape(2.dp)),
-                            color = AccentPrimary,
-                            trackColor = DarkSurfaceVariant
+                                .height(32.dp),
+                            colors = SliderDefaults.colors(
+                                thumbColor = Color.White,
+                                activeTrackColor = AccentPrimary,
+                                inactiveTrackColor = DarkSurfaceVariant
+                            )
                         )
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 4.dp),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            val curM = currentTimeSeconds / 60
-                            val curS = currentTimeSeconds % 60
+                            val curM = displayCurrentSec / 60
+                            val curS = displayCurrentSec % 60
                             val durM = durationSeconds / 60
                             val durS = durationSeconds % 60
                             Text(
                                 text = String.format("%02d:%02d", curM, curS),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = TextSecondary,
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                color = if (isUserDragging) AccentPrimary else TextSecondary,
                                 fontSize = 11.sp
                             )
                             if (durationSeconds > 0) {

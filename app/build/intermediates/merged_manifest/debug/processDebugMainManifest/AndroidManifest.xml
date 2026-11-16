@@ -102,12 +102,13 @@
         <!-- BroadcastReceiver for Notification Control Actions (Android 12-14 Compliance) -->
         <receiver
             android:name="com.halo.player.playback.service.PlayItMediaActionReceiver"
-            android:exported="false" >
+            android:exported="true" >
             <intent-filter>
                 <action android:name="com.halo.player.ACTION_PLAY_PAUSE" />
                 <action android:name="com.halo.player.ACTION_PREVIOUS" />
                 <action android:name="com.halo.player.ACTION_NEXT" />
                 <action android:name="com.halo.player.ACTION_FAVORITE" />
+                <action android:name="com.halo.player.ACTION_OPEN_CONTENT" />
             </intent-filter>
         </receiver>
 

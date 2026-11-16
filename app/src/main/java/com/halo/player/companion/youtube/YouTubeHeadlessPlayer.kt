@@ -41,6 +41,12 @@ class YouTubeHeadlessPlayer(
                 settings.javaScriptEnabled = true
                 settings.mediaPlaybackRequiresUserGesture = false
                 settings.domStorageEnabled = true
+                settings.databaseEnabled = true
+                settings.allowFileAccess = true
+                settings.allowContentAccess = true
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                    settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+                }
                 settings.cacheMode = WebSettings.LOAD_DEFAULT
                 settings.userAgentString = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 
@@ -53,6 +59,18 @@ class YouTubeHeadlessPlayer(
                         injectAutoplayAndListeners()
                     }
                 }
+                onResume()
+                resumeTimers()
+            }
+
+            try {
+                val cookieManager = android.webkit.CookieManager.getInstance()
+                cookieManager.setAcceptCookie(true)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                    cookieManager.setAcceptThirdPartyCookies(webView!!, true)
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
             }
 
             // Gắn vào WindowManager (1x1 pixel vô hình) để Chromium duy trì audio mixer liên tục không bị tạm dừng
@@ -120,11 +138,20 @@ class YouTubeHeadlessPlayer(
                 YouTubeBackgroundEngine.updateProgress(currentTime, duration)
             }
         }
+
+        @JavascriptInterface
+        fun onPlayerError(errorCode: Int) {
+            mainHandler.post {
+                YouTubeBackgroundEngine.onTrackPlaybackFailed(errorCode)
+            }
+        }
     }
 
     fun playVideo(videoId: String, startSeconds: Int = 0) {
         mainHandler.post {
             if (webView == null) initWebView()
+            webView?.onResume()
+            webView?.resumeTimers()
             currentLoadedVideoId = videoId
             isPlayerReady = false
 
@@ -141,7 +168,7 @@ class YouTubeHeadlessPlayer(
                 </head>
                 <body>
                   <iframe id="player"
-                          src="https://www.youtube-nocookie.com/embed/$videoId?autoplay=1&enablejsapi=1&playsinline=1&controls=0&fs=0&start=$startSeconds"
+                          src="https://www.youtube.com/embed/$videoId?autoplay=1&enablejsapi=1&playsinline=1&controls=0&fs=0&start=$startSeconds&origin=https://www.youtube.com&widget_referrer=https://www.youtube.com"
                           allow="autoplay; encrypted-media">
                   </iframe>
                   <script>
@@ -162,6 +189,9 @@ class YouTubeHeadlessPlayer(
                           },
                           'onStateChange': function(e) {
                             if (window.AndroidBridge) window.AndroidBridge.onStateChange(e.data);
+                          },
+                          'onError': function(e) {
+                            if (window.AndroidBridge) window.AndroidBridge.onPlayerError(e.data);
                           }
                         }
                       });
@@ -182,47 +212,68 @@ class YouTubeHeadlessPlayer(
                     }, 1000);
 
                     function triggerPlay() {
-                      if (ytPlayer && ytPlayer.playVideo) {
-                        ytPlayer.playVideo();
-                      }
-                      var iframe = document.getElementById('player');
-                      if (iframe && iframe.contentWindow) {
-                        iframe.contentWindow.postMessage('{"event":"command","func":"playVideo","args":""}', '*');
-                      }
+                      try {
+                        if (ytPlayer && ytPlayer.playVideo) {
+                          ytPlayer.playVideo();
+                        }
+                      } catch(e) {}
+                      try {
+                        var iframe = document.getElementById('player');
+                        if (iframe && iframe.contentWindow) {
+                          iframe.contentWindow.postMessage('{"event":"command","func":"playVideo","args":[]}', '*');
+                        }
+                      } catch(e) {}
                     }
 
                     function triggerPause() {
-                      if (ytPlayer && ytPlayer.pauseVideo) {
-                        ytPlayer.pauseVideo();
-                      }
-                      var iframe = document.getElementById('player');
-                      if (iframe && iframe.contentWindow) {
-                        iframe.contentWindow.postMessage('{"event":"command","func":"pauseVideo","args":""}', '*');
-                      }
+                      try {
+                        if (ytPlayer && ytPlayer.pauseVideo) {
+                          ytPlayer.pauseVideo();
+                        }
+                      } catch(e) {}
+                      try {
+                        var iframe = document.getElementById('player');
+                        if (iframe && iframe.contentWindow) {
+                          iframe.contentWindow.postMessage('{"event":"command","func":"pauseVideo","args":[]}', '*');
+                        }
+                      } catch(e) {}
                     }
 
                     function triggerSeek(sec) {
-                      if (ytPlayer && ytPlayer.seekTo) {
-                        ytPlayer.seekTo(sec, true);
-                      }
+                      try {
+                        if (ytPlayer && ytPlayer.seekTo) {
+                          ytPlayer.seekTo(sec, true);
+                        }
+                      } catch(e) {}
+                      try {
+                        var iframe = document.getElementById('player');
+                        if (iframe && iframe.contentWindow) {
+                          iframe.contentWindow.postMessage('{"event":"command","func":"seekTo","args":[' + sec + ',true]}', '*');
+                        }
+                      } catch(e) {}
                     }
 
                     function triggerLoadVideo(vId, startSec) {
-                      if (ytPlayer && ytPlayer.loadVideoById) {
-                        ytPlayer.loadVideoById({videoId: vId, startSeconds: startSec || 0});
-                      } else {
+                      var sSec = startSec || 0;
+                      try {
+                        if (ytPlayer && ytPlayer.loadVideoById) {
+                          ytPlayer.loadVideoById({videoId: vId, startSeconds: sSec});
+                          return;
+                        }
+                      } catch(e) {}
+                      try {
                         var iframe = document.getElementById('player');
                         if (iframe) {
-                          iframe.src = "https://www.youtube-nocookie.com/embed/" + vId + "?autoplay=1&enablejsapi=1&playsinline=1&controls=0&fs=0&start=" + (startSec || 0);
+                          iframe.src = "https://www.youtube.com/embed/" + vId + "?autoplay=1&enablejsapi=1&playsinline=1&controls=0&fs=0&start=" + sSec + "&origin=https://www.youtube.com&widget_referrer=https://www.youtube.com";
                         }
-                      }
+                      } catch(e) {}
                     }
                   </script>
                 </body>
                 </html>
             """.trimIndent()
 
-            webView?.loadDataWithBaseURL("https://www.youtube-nocookie.com", html, "text/html", "UTF-8", null)
+            webView?.loadDataWithBaseURL("https://www.youtube.com", html, "text/html", "UTF-8", null)
         }
     }
 
@@ -275,6 +326,8 @@ class YouTubeHeadlessPlayer(
 
     fun play() {
         mainHandler.post {
+            webView?.onResume()
+            webView?.resumeTimers()
             if (currentLoadedVideoId == null) {
                 val videoId = YouTubeBackgroundEngine.currentVideoId.value
                 val startSec = YouTubeBackgroundEngine.currentTimeSeconds.value

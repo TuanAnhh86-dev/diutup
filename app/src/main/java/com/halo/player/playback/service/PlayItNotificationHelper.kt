@@ -36,6 +36,7 @@ object PlayItNotificationHelper {
     const val ACTION_PREVIOUS = "com.halo.player.ACTION_PREVIOUS"
     const val ACTION_NEXT = "com.halo.player.ACTION_NEXT"
     const val ACTION_FAVORITE = "com.halo.player.ACTION_FAVORITE"
+    const val ACTION_OPEN_CONTENT = "com.halo.player.ACTION_OPEN_CONTENT"
 
     // Bộ nhớ đệm Bitmap tức thì trong RAM để không bao giờ phải tải lại ảnh khi đổi trạng thái Play/Pause
     private val bitmapCache = LruCache<String, Bitmap>(20)
@@ -69,10 +70,14 @@ object PlayItNotificationHelper {
     }
 
     fun createActionPendingIntent(context: Context, action: String, requestCode: Int): PendingIntent {
+        val intent = Intent(context, PlayItMediaActionReceiver::class.java).apply {
+            this.action = action
+            setPackage(context.packageName)
+        }
         return PendingIntent.getBroadcast(
             context,
             requestCode,
-            Intent(context, PlayItMediaActionReceiver::class.java).apply { this.action = action },
+            intent,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
     }
@@ -102,31 +107,8 @@ object PlayItNotificationHelper {
         isPlaying: Boolean,
         largeIcon: Bitmap? = null
     ): Notification {
-        // Nhấn vào thân thông báo: Nếu đang phát YouTube thì mở thẳng YouTube đúng video & mốc thời gian không độ trễ
-        val contentPendingIntent = if (track?.sourceType == AudioSourceType.YOUTUBE) {
-            val vid = track.id
-            val curSec = YouTubeBackgroundEngine.currentTimeSeconds.value
-            val targetUri = Uri.parse("https://www.youtube.com/watch?v=$vid&t=${curSec}s")
-            val ytIntent = Intent(Intent.ACTION_VIEW, targetUri).apply {
-                setPackage("com.google.android.youtube")
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-            }
-            PendingIntent.getActivity(
-                context,
-                0,
-                ytIntent,
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-            )
-        } else {
-            PendingIntent.getActivity(
-                context,
-                0,
-                Intent(context, MainActivity::class.java).apply {
-                    flags = Intent.FLAG_ACTIVITY_SINGLE_TOP
-                },
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-            )
-        }
+        // Nhấn vào thân thông báo: Kích hoạt ActionReceiver để chuyển mượt sang YouTube hoặc app với mốc thời gian thời gian thực
+        val contentPendingIntent = createActionPendingIntent(context, ACTION_OPEN_CONTENT, 0)
 
         val prevPendingIntent = createActionPendingIntent(context, ACTION_PREVIOUS, 1)
         val playPausePendingIntent = createActionPendingIntent(context, ACTION_PLAY_PAUSE, 2)
@@ -136,7 +118,7 @@ object PlayItNotificationHelper {
         val displayTitle = cleanDisplayTitle(track?.title)
         val artist = formatArtist(track?.artist)
 
-        // MediaStyle chuẩn Android hiện đại (3 nút: Prev, Play/Pause, Next)
+        // MediaStyle chuẩn Android hiện đại (3 nút nổi bật: Prev, Play/Pause, Next)
         val mediaStyle = MediaStyleNotificationHelper.MediaStyle(mediaSession)
             .setShowActionsInCompactView(0, 1, 2)
 
@@ -150,7 +132,7 @@ object PlayItNotificationHelper {
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setCategory(NotificationCompat.CATEGORY_TRANSPORT)
             .setPriority(NotificationCompat.PRIORITY_MAX)
-            .setColor(0xFF6C63FF.toInt()) // Tím ánh neon thương hiệu nổi bật
+            .setColor(0xFF7C4DFF.toInt()) // Tím neon sang trọng, nổi bật trên cả nền sáng và tối
             .setColorized(true) // Đồng bộ màu nền phát sáng mượt mà trên thanh trạng thái & màn hình khóa
             .setShowWhen(false) // Ẩn mốc thời gian thừa thãi giúp giao diện gọn gàng tuyệt đối
             .setOngoing(isPlaying)

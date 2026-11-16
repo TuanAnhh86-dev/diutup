@@ -44479,16 +44479,32 @@ kotlin.text.HexFormat$NumberHexFormat$Companion
 kotlin.text.HexFormat$NumberHexFormat
 kotlin.text.HexFormat
 kotlin.text.HexFormatKt
-kotlin.text.MatchGroup
-kotlin.text.MatchGroupCollection
+kotlin.text.MatchGroup:
+    public final java.lang.String component1()
+    public final kotlin.ranges.IntRange component2()
+    public final kotlin.text.MatchGroup copy(java.lang.String,kotlin.ranges.IntRange)
+    public static synthetic kotlin.text.MatchGroup copy$default(kotlin.text.MatchGroup,java.lang.String,kotlin.ranges.IntRange,int,java.lang.Object)
+    public final kotlin.ranges.IntRange getRange()
+    public final java.lang.String getValue()
+kotlin.text.MatchGroupCollection:
+    public abstract kotlin.text.MatchGroup get(int)
 kotlin.text.MatchNamedGroupCollection
 kotlin.text.MatchResult$DefaultImpls
 kotlin.text.MatchResult$Destructured
-kotlin.text.MatchResult
-kotlin.text.MatcherMatchResult$groupValues$1
-kotlin.text.MatcherMatchResult$groups$1$iterator$1
-kotlin.text.MatcherMatchResult$groups$1
-kotlin.text.MatcherMatchResult
+kotlin.text.MatchResult:
+    public abstract kotlin.text.MatchResult$Destructured getDestructured()
+    public abstract kotlin.text.MatchGroupCollection getGroups()
+    public abstract kotlin.ranges.IntRange getRange()
+    public abstract java.lang.String getValue()
+    public abstract kotlin.text.MatchResult next()
+kotlin.text.MatcherMatchResult$groups$1:
+    public kotlin.text.MatchGroup get(java.lang.String)
+kotlin.text.MatcherMatchResult:
+    public kotlin.text.MatchResult$Destructured getDestructured()
+    public kotlin.text.MatchGroupCollection getGroups()
+    public kotlin.ranges.IntRange getRange()
+    public java.lang.String getValue()
+    public kotlin.text.MatchResult next()
 kotlin.text.Regex$Companion:
     public final java.lang.String escape(java.lang.String)
     public final java.lang.String escapeReplacement(java.lang.String)
@@ -44504,8 +44520,6 @@ kotlin.text.Regex:
     public void <init>(java.lang.String,java.util.Set)
     public static final synthetic java.util.regex.Pattern access$getNativePattern$p(kotlin.text.Regex)
     public final boolean containsMatchIn(java.lang.CharSequence)
-    public final kotlin.text.MatchResult find(java.lang.CharSequence,int)
-    public static synthetic kotlin.text.MatchResult find$default(kotlin.text.Regex,java.lang.CharSequence,int,int,java.lang.Object)
     public final kotlin.sequences.Sequence findAll(java.lang.CharSequence,int)
     public static synthetic kotlin.sequences.Sequence findAll$default(kotlin.text.Regex,java.lang.CharSequence,int,int,java.lang.Object)
     public final java.util.Set getOptions()
@@ -44521,7 +44535,14 @@ kotlin.text.Regex:
     public final java.util.regex.Pattern toPattern()
     private final java.lang.Object writeReplace()
 kotlin.text.RegexKt$fromInt$1$1
-kotlin.text.RegexKt
+kotlin.text.RegexKt:
+    public static final synthetic kotlin.text.MatchResult access$matchEntire(java.util.regex.Matcher,java.lang.CharSequence)
+    public static final synthetic kotlin.ranges.IntRange access$range(java.util.regex.MatchResult)
+    public static final synthetic int access$toInt(java.lang.Iterable)
+    private static final synthetic java.util.Set fromInt(int)
+    private static final kotlin.text.MatchResult matchEntire(java.util.regex.Matcher,java.lang.CharSequence)
+    private static final kotlin.ranges.IntRange range(java.util.regex.MatchResult)
+    private static final int toInt(java.lang.Iterable)
 kotlin.text.RegexOption:
     public static kotlin.enums.EnumEntries getEntries()
     public int getMask()
@@ -50601,6 +50622,8 @@ androidx.compose.foundation.BackgroundElement:
     public static androidx.compose.foundation.BackgroundNode create()
     public static void update$1()
 androidx.compose.foundation.BackgroundKt$background-bw27NRU$$inlined$debugInspectorInfo$1
+androidx.compose.foundation.BackgroundKt:
+    public static synthetic androidx.compose.ui.Modifier background-bw27NRU$default(androidx.compose.ui.Modifier,long)
 androidx.compose.foundation.BackgroundNode$getOutline$1:
     public final void invoke()
 androidx.compose.foundation.BackgroundNode:
@@ -51449,6 +51472,7 @@ androidx.compose.foundation.layout.SizeKt:
     public static final androidx.compose.foundation.layout.WrapContentElement WrapContentHeightCenter
     public static final androidx.compose.foundation.layout.WrapContentElement WrapContentHeightTop
     public static androidx.compose.ui.Modifier fillMaxSize$default()
+    public static synthetic androidx.compose.ui.Modifier fillMaxWidth$default(androidx.compose.ui.Modifier)
 androidx.compose.foundation.layout.SizeNode$measure$1:
     public final void invoke$3()
 androidx.compose.foundation.layout.SizeNode:
@@ -53175,6 +53199,7 @@ androidx.compose.runtime.ComposableSingletons$CompositionKt:
     public static kotlin.jvm.functions.Function2 getLambda-1$runtime_release()
     public static kotlin.jvm.functions.Function2 getLambda-2$runtime_release()
 androidx.compose.runtime.ComposablesKt:
+    public static final int getCurrentCompositeKeyHash(androidx.compose.runtime.Composer)
     public static final void invalidApplier()
 androidx.compose.runtime.ComposeRuntimeError:
     static void <clinit>()
@@ -53281,7 +53306,9 @@ androidx.compose.runtime.ComposerImpl:
     public static androidx.compose.runtime.ControlledComposition getComposition()
     public final androidx.compose.runtime.tooling.CompositionData getCompositionData()
     public final int getCompoundKeyHash()
+    public final androidx.compose.runtime.PersistentCompositionLocalMap getCurrentCompositionLocalMap()
     public static androidx.compose.runtime.changelist.ChangeList getDeferredChanges$runtime_release()
+    public final boolean getInserting()
     public static java.lang.Object getNode()
     public static androidx.compose.runtime.SlotReader getReader$runtime_release()
     public final androidx.compose.runtime.RecomposeScope getRecomposeScope()
@@ -57297,6 +57324,11 @@ androidx.compose.ui.node.ComposeUiNode$Companion:
     public static final kotlin.jvm.functions.Function2 SetLayoutDirection
     public static final kotlin.jvm.functions.Function2 SetViewConfiguration
     public static final kotlin.jvm.functions.Function0 VirtualConstructor
+    public static androidx.compose.ui.node.LayoutNode$Companion$Constructor$1 getConstructor()
+    public static androidx.compose.ui.node.ComposeUiNode$Companion$SetCompositeKeyHash$1 getSetCompositeKeyHash()
+    public static androidx.compose.ui.node.ComposeUiNode$Companion$SetMeasurePolicy$1 getSetMeasurePolicy()
+    public static androidx.compose.ui.node.ComposeUiNode$Companion$SetModifier$1 getSetModifier()
+    public static androidx.compose.ui.node.ComposeUiNode$Companion$SetResolvedCompositionLocals$1 getSetResolvedCompositionLocals()
 androidx.compose.ui.node.ComposeUiNode:
     public abstract void setCompositeKeyHash()
     public abstract void setCompositionLocalMap()
@@ -65154,28 +65186,31 @@ com.halo.player.ui.components.MiniPlayerKt$MiniPlayer$1$2$4$1:
 com.halo.player.ui.components.MiniPlayerKt$MiniPlayer$1$2$4:
     public final void invoke$70()
 com.halo.player.ui.home.ComposableSingletons$HomeScreenKt$lambda-1$1:
-    public final void invoke$71()
+    public final void invoke$69()
 com.halo.player.ui.home.ComposableSingletons$HomeScreenKt$lambda-2$1:
-    public final void invoke$2()
+    public final void invoke$71()
 com.halo.player.ui.home.ComposableSingletons$HomeScreenKt$lambda-3$1:
     public final void invoke$2()
 com.halo.player.ui.home.ComposableSingletons$HomeScreenKt$lambda-4$1:
     public final void invoke$2()
 com.halo.player.ui.home.ComposableSingletons$HomeScreenKt$lambda-5$1:
-    public final void invoke$69()
+    public final void invoke$2()
 com.halo.player.ui.home.ComposableSingletons$HomeScreenKt$lambda-6$1:
-    public final void invoke$71()
+    public final void invoke$69()
 com.halo.player.ui.home.ComposableSingletons$HomeScreenKt$lambda-7$1:
+    public final void invoke$71()
+com.halo.player.ui.home.ComposableSingletons$HomeScreenKt$lambda-8$1:
     public final void invoke$2()
 com.halo.player.ui.home.ComposableSingletons$HomeScreenKt:
     public static final com.halo.player.ui.home.ComposableSingletons$HomeScreenKt INSTANCE
     public static kotlin.jvm.functions.Function3 getLambda-1$app_release()
-    public static kotlin.jvm.functions.Function2 getLambda-2$app_release()
+    public static kotlin.jvm.functions.Function3 getLambda-2$app_release()
     public static kotlin.jvm.functions.Function2 getLambda-3$app_release()
     public static kotlin.jvm.functions.Function2 getLambda-4$app_release()
-    public static kotlin.jvm.functions.Function3 getLambda-5$app_release()
+    public static kotlin.jvm.functions.Function2 getLambda-5$app_release()
     public static kotlin.jvm.functions.Function3 getLambda-6$app_release()
-    public static kotlin.jvm.functions.Function2 getLambda-7$app_release()
+    public static kotlin.jvm.functions.Function3 getLambda-7$app_release()
+    public static kotlin.jvm.functions.Function2 getLambda-8$app_release()
 com.halo.player.ui.home.HomeScreenKt$$InternalSyntheticLambda$4$27ee3468c798b4f2c269e9b31ec35570705ab2eb41bb554fd96b76fbc0d9b8e1$0
 com.halo.player.ui.home.HomeScreenKt$$InternalSyntheticLambda$4$27ee3468c798b4f2c269e9b31ec35570705ab2eb41bb554fd96b76fbc0d9b8e1$1
 com.halo.player.ui.home.HomeScreenKt$$InternalSyntheticLambda$4$27ee3468c798b4f2c269e9b31ec35570705ab2eb41bb554fd96b76fbc0d9b8e1$6:
@@ -65193,6 +65228,9 @@ com.halo.player.ui.home.HomeScreenKt$HomeScreen$4$3$1$2$3$3:
     public final void invoke$2()
 com.halo.player.ui.home.HomeScreenKt$HomeScreen$4$3:
     public final void invoke$69()
+    public static final boolean invoke$lambda$25$lambda$14(androidx.compose.runtime.MutableState)
+    public static final void invoke$lambda$25$lambda$15(androidx.compose.runtime.MutableState,boolean)
+    public static final float invoke$lambda$25$lambda$17(androidx.compose.runtime.MutableFloatState)
 com.halo.player.ui.home.HomeScreenKt$HomeScreen$4$7:
     public final void invoke$69()
 com.halo.player.ui.home.HomeScreenKt$PermissionItemCard$1:
@@ -65398,6 +65436,7 @@ com.halo.player.ui.settings.SettingsViewModel:
 com.halo.player.ui.theme.ColorKt:
     public static final long getDarkSurfaceVariant()
     public static final long getTextPrimary()
+    public static final long getTextSecondary()
 com.halo.player.ui.theme.ThemeKt$$InternalSyntheticLambda$1$00e46e27168c737daed0c1907d58d830718390ed7ceae72a44683021433c45a7$1:
     public final synthetic int f$3
 kotlin.DeprecationLevel:
@@ -65439,6 +65478,7 @@ kotlin.Triple:
     public static java.lang.Object component1()
     public static java.lang.Object component2()
     public static java.lang.Object component3()
+kotlin.TuplesKt
 kotlin.UByte$Companion
 kotlin.UByte
 kotlin.UByteArray
@@ -65522,6 +65562,7 @@ kotlin.collections.CollectionsKt__CollectionsJVMKt:
     public static void terminateCollectionToArray(int,java.lang.Object[])
 kotlin.collections.CollectionsKt__CollectionsKt:
     public static java.util.List emptyList()
+    public static kotlin.ranges.IntRange getIndices(java.util.Collection)
 kotlin.collections.CollectionsKt___CollectionsKt
 kotlin.collections.EmptyIterator:
     public static java.lang.Void next()
@@ -65849,13 +65890,29 @@ kotlin.text.Charsets:
     public static final java.nio.charset.Charset UTF_16LE
 kotlin.text.DelimitedRangesSequence$iterator$1:
     public static kotlin.ranges.IntRange next()
+kotlin.text.MatchGroup
+kotlin.text.MatchGroupCollection
+kotlin.text.MatchResult
+kotlin.text.MatcherMatchResult$groupValues$1:
+    public static bridge boolean contains$7()
+    public static java.lang.String get()
+    public static bridge int indexOf$3()
+    public static bridge int lastIndexOf$3()
+kotlin.text.MatcherMatchResult$groups$1$iterator$1
+kotlin.text.MatcherMatchResult$groups$1
+kotlin.text.MatcherMatchResult:
+    public final kotlin.text.MatcherMatchResult$groups$1 groups
+    public final java.lang.CharSequence input
+    public static java.util.regex.MatchResult getMatchResult()
 kotlin.text.Regex$Companion
 kotlin.text.Regex:
     public static final kotlin.text.Regex$Companion Companion
     static void <clinit>()
+    public static kotlin.text.MatcherMatchResult find()
     public final boolean matches(java.lang.String)
     public static java.lang.String replace()
     public static java.util.List split()
+kotlin.text.RegexKt
 kotlin.text.RegexOption:
     public static final synthetic kotlin.enums.EnumEntries $ENTRIES
     public static final enum kotlin.text.RegexOption CANON_EQ
@@ -66240,7 +66297,7 @@ kotlinx.coroutines.channels.BufferedChannel$BufferedChannelIterator:
     public static void tryResumeHasNextOnClosedChannel()
 kotlinx.coroutines.channels.BufferedChannel$SendBroadcast
 kotlinx.coroutines.channels.BufferedChannel$bindCancellationFun$2:
-    public static void invoke$73()
+    public static void invoke$74()
 kotlinx.coroutines.channels.BufferedChannel$bindCancellationFunResult$1
 kotlinx.coroutines.channels.BufferedChannel:
     public final kotlin.jvm.functions.Function3 onUndeliveredElementReceiveCancellationConstructor
@@ -68011,10 +68068,10 @@ okio.Options:
     public static final okio.Options$Companion Companion
     public final int[] trie
     static void <clinit>()
-    public static bridge boolean contains$7()
+    public static bridge boolean contains$9()
     public static okio.ByteString get()
-    public static bridge int indexOf$3()
-    public static bridge int lastIndexOf$3()
+    public static bridge int indexOf$4()
+    public static bridge int lastIndexOf$4()
 okio.Path$Companion:
     public static okio.Path get()
     public static okio.Path get$1()
@@ -68106,11 +68163,11 @@ okio.internal.ZipEntry:
     public static long getSize()
     public static boolean isDirectory()
 okio.internal.ZipFilesKt$readCentralDirectoryZipEntry$1$1:
-    public final void invoke$75()
+    public final void invoke$76()
 okio.internal.ZipFilesKt$readCentralDirectoryZipEntry$1:
-    public final void invoke$75()
+    public final void invoke$76()
 okio.internal.ZipFilesKt$readOrSkipLocalHeader$1:
-    public final void invoke$75()
+    public final void invoke$76()
 okio.internal.ZipFilesKt:
     public static final long filetimeToEpochMillis(long)
 okio.internal._ZlibJvmKt

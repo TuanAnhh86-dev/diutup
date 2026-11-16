@@ -15,6 +15,7 @@ class PlayItNotificationTest {
         assertEquals("com.halo.player.ACTION_PREVIOUS", PlayItNotificationHelper.ACTION_PREVIOUS)
         assertEquals("com.halo.player.ACTION_NEXT", PlayItNotificationHelper.ACTION_NEXT)
         assertEquals("com.halo.player.ACTION_FAVORITE", PlayItNotificationHelper.ACTION_FAVORITE)
+        assertEquals("com.halo.player.ACTION_OPEN_CONTENT", PlayItNotificationHelper.ACTION_OPEN_CONTENT)
     }
 
     @Test

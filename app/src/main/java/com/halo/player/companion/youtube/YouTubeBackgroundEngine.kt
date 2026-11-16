@@ -77,7 +77,8 @@ object YouTubeBackgroundEngine {
     private val relatedTracksCache = java.util.concurrent.ConcurrentHashMap<String, List<YouTubeTrackItem>>()
 
     private val YT_VIDEO_ID_REGEX = Pattern.compile("vi/([a-zA-Z0-9_-]{11})/")
-    private val PAIRED_VIDEO_REGEX = Pattern.compile("\"videoRenderer\":\\{\"videoId\":\"([a-zA-Z0-9_-]{11})\".*?\"title\":\\{\"runs\":\\[\\{\"text\":\"([^\"]+)\"\\}")
+    private val PAIRED_VIDEO_REGEX = Pattern.compile("\"videoRenderer\":\\{\"videoId\":\"([a-zA-Z0-9_-]{11})\".*?\"title\":\\{\"runs\":\\[\\{\"text\":\"([^\"]+)\"\\}", Pattern.DOTALL)
+    private val FIRST_VID_REGEX = Pattern.compile("\"videoId\":\"([a-zA-Z0-9_-]{11})\"")
 
     fun setEngineEnabled(enabled: Boolean) {
         _isEngineEnabled.value = enabled
@@ -128,6 +129,10 @@ object YouTubeBackgroundEngine {
         var titleChanged = false
         if (!title.isNullOrBlank() && title != _currentTitle.value && !title.lowercase().contains("quảng cáo")) {
             _currentTitle.value = title
+            // Khi bài hát trên YouTube đổi sang bài mới, reset videoId để phân giải chính xác đúng bài mới
+            if (videoId.isNullOrBlank()) {
+                _currentVideoId.value = null
+            }
             titleChanged = true
         }
         if (!artist.isNullOrBlank()) {
@@ -145,16 +150,64 @@ object YouTubeBackgroundEngine {
             _currentArtworkUri.value = "https://img.youtube.com/vi/$videoId/hqdefault.jpg"
         }
 
-        // Tự động phân giải và nạp danh sách gợi ý bài tiếp theo (Queue)
+        // Tự động phân giải ID chuẩn xác và nạp danh sách gợi ý bài tiếp theo (Queue)
         val currentTitleVal = _currentTitle.value
         val currentArtistVal = _currentArtist.value
-        if (titleChanged || nextQueue.isEmpty()) {
+        if (titleChanged || _currentVideoId.value == null || nextQueue.isEmpty()) {
             if (!currentTitleVal.isNullOrBlank() && currentTitleVal != "Sẵn sàng đồng hành") {
                 engineScope.launch(Dispatchers.IO) {
+                    // Phân giải videoId chuẩn xác 100% theo tiêu đề bài hát thật
+                    if (_currentVideoId.value == null) {
+                        val exactId = resolveExactVideoId(currentTitleVal)
+                        if (!exactId.isNullOrBlank()) {
+                            _currentVideoId.value = exactId
+                            _currentArtworkUri.value = "https://img.youtube.com/vi/$exactId/hqdefault.jpg"
+                        }
+                    }
                     fetchRelatedTracks(currentTitleVal, currentArtistVal)
                 }
             }
         }
+    }
+
+    /**
+     * Phân giải chính xác videoId tương ứng với tiêu đề bài hát thật đang phát trên YouTube
+     */
+    fun resolveExactVideoId(titleQuery: String): String? {
+        try {
+            val cleanQuery = titleQuery.replace(Regex("[\\[\\]()|]"), " ").trim()
+            val encoded = URLEncoder.encode(cleanQuery, "UTF-8")
+            val url = URL("https://www.youtube.com/results?search_query=$encoded")
+            val conn = (url.openConnection() as HttpURLConnection).apply {
+                connectTimeout = 3500
+                readTimeout = 3500
+                setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
+            }
+            val reader = BufferedReader(InputStreamReader(conn.inputStream), 8192)
+            val sb = StringBuilder()
+            var line: String?
+            while (reader.readLine().also { line = it } != null) {
+                sb.append(line).append("\n")
+                if (sb.length > 250000) break
+            }
+            reader.close()
+            val content = sb.toString()
+
+            val matcher = PAIRED_VIDEO_REGEX.matcher(content)
+            if (matcher.find()) {
+                val vid = matcher.group(1)
+                if (!vid.isNullOrBlank()) return vid
+            }
+
+            val fallbackMatcher = FIRST_VID_REGEX.matcher(content)
+            if (fallbackMatcher.find()) {
+                val vid = fallbackMatcher.group(1)
+                if (!vid.isNullOrBlank()) return vid
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+        return null
     }
 
     fun enqueueDetectedTitles(titles: List<String>) {
@@ -267,14 +320,7 @@ object YouTubeBackgroundEngine {
                 val rawTitle = matcher.group(2) ?: "YouTube Track"
                 val rawTitleLower = rawTitle.lowercase()
 
-                // Thiết lập videoId hiện tại nếu ban đầu chưa có
-                if (_currentVideoId.value == null) {
-                    _currentVideoId.value = vid
-                    _currentArtworkUri.value = "https://img.youtube.com/vi/$vid/hqdefault.jpg"
-                    continue
-                }
-
-                // Loại bỏ video đang phát và các phiên bản của cùng 1 bài hát
+                // Đảm bảo không nạp lại video đang phát
                 if (vid == _currentVideoId.value) continue
                 if (cleanCurrentSong.length > 5 && rawTitleLower.contains(cleanCurrentSong)) continue
 
@@ -425,11 +471,32 @@ object YouTubeBackgroundEngine {
         if (!_isEngineEnabled.value || !_isBackgroundPlayEnabled.value) return
 
         val title = _currentTitle.value
-        val videoId = _currentVideoId.value
-        if (title.isNullOrBlank() || title == "Sẵn sàng đồng hành") return
-
         val startSec = _currentTimeSeconds.value
-        startBackgroundPlayback(context, videoId, title, _currentArtist.value, _currentArtworkUri.value, startSec)
+        val videoId = _currentVideoId.value
+
+        // BẮT BUỘC khởi động Foreground Service ngay tức thì (0ms) trên Main thread
+        // để không vi phạm chính sách Background Service Start của Android 12-14!
+        val effectiveTitle = if (title.isNullOrBlank() || title == "Sẵn sàng đồng hành") {
+            nextQueue.firstOrNull()?.title ?: "YouTube Audio"
+        } else {
+            title
+        }
+
+        startBackgroundPlayback(
+            context,
+            videoId,
+            effectiveTitle,
+            _currentArtist.value,
+            _currentArtworkUri.value,
+            startSec
+        )
+    }
+
+    fun onTrackPlaybackFailed(errorCode: Int) {
+        // Tự động nhảy bài tiếp theo nếu gặp lỗi chặn phát từ phía máy chủ YouTube (Error 150/101/100)
+        if (nextQueue.isNotEmpty()) {
+            playNext()
+        }
     }
 
     /**
@@ -437,7 +504,7 @@ object YouTubeBackgroundEngine {
      */
     fun syncToOfficialYouTube(context: Context, videoId: String, timestampSeconds: Int) {
         try {
-            val uri = Uri.parse("https://www.youtube.com/watch?v=$videoId&t=${timestampSeconds}s")
+            val uri = Uri.parse("https://www.youtube.com/watch?v=$videoId&t=$timestampSeconds")
             val intent = Intent(Intent.ACTION_VIEW, uri).apply {
                 setPackage("com.google.android.youtube")
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
@@ -445,7 +512,7 @@ object YouTubeBackgroundEngine {
             context.startActivity(intent)
         } catch (e: Exception) {
             try {
-                val uri = Uri.parse("https://www.youtube.com/watch?v=$videoId&t=${timestampSeconds}s")
+                val uri = Uri.parse("https://www.youtube.com/watch?v=$videoId&t=$timestampSeconds")
                 val intent = Intent(Intent.ACTION_VIEW, uri).apply {
                     flags = Intent.FLAG_ACTIVITY_NEW_TASK
                 }

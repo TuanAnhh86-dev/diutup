@@ -1,9 +1,9 @@
 -- Merging decision tree log ---
 manifest
-ADDED from E:\diutup\app\src\main\AndroidManifest.xml:2:1-134:12
-INJECTED from E:\diutup\app\src\main\AndroidManifest.xml:2:1-134:12
-INJECTED from E:\diutup\app\src\main\AndroidManifest.xml:2:1-134:12
-INJECTED from E:\diutup\app\src\main\AndroidManifest.xml:2:1-134:12
+ADDED from E:\diutup\app\src\main\AndroidManifest.xml:2:1-135:12
+INJECTED from E:\diutup\app\src\main\AndroidManifest.xml:2:1-135:12
+INJECTED from E:\diutup\app\src\main\AndroidManifest.xml:2:1-135:12
+INJECTED from E:\diutup\app\src\main\AndroidManifest.xml:2:1-135:12
 MERGED from [androidx.media3:media3-session:1.5.1] C:\Users\admin\.gradle\caches\8.13\transforms\b4d3dbad598ce01dedb41f6e9f52051d\transformed\media3-session-1.5.1\AndroidManifest.xml:17:1-22:12
 MERGED from [androidx.media3:media3-ui:1.5.1] C:\Users\admin\.gradle\caches\8.13\transforms\97e993f0c8e703c220d83c37e1c43bda\transformed\media3-ui-1.5.1\AndroidManifest.xml:17:1-22:12
 MERGED from [androidx.media3:media3-extractor:1.5.1] C:\Users\admin\.gradle\caches\8.13\transforms\84a93102b8deeaaee2ec119af0477556\transformed\media3-extractor-1.5.1\AndroidManifest.xml:17:1-22:12
@@ -134,8 +134,8 @@ ADDED from E:\diutup\app\src\main\AndroidManifest.xml:22:5-24:38
 	android:name
 		ADDED from E:\diutup\app\src\main\AndroidManifest.xml:23:9-64
 application
-ADDED from E:\diutup\app\src\main\AndroidManifest.xml:26:5-132:19
-INJECTED from E:\diutup\app\src\main\AndroidManifest.xml:26:5-132:19
+ADDED from E:\diutup\app\src\main\AndroidManifest.xml:26:5-133:19
+INJECTED from E:\diutup\app\src\main\AndroidManifest.xml:26:5-133:19
 MERGED from [androidx.emoji2:emoji2:1.3.0] C:\Users\admin\.gradle\caches\8.13\transforms\dce9f647a7190d46fa06adcdfd424caf\transformed\emoji2-1.3.0\AndroidManifest.xml:23:5-33:19
 MERGED from [androidx.emoji2:emoji2:1.3.0] C:\Users\admin\.gradle\caches\8.13\transforms\dce9f647a7190d46fa06adcdfd424caf\transformed\emoji2-1.3.0\AndroidManifest.xml:23:5-33:19
 MERGED from [androidx.lifecycle:lifecycle-process:2.8.7] C:\Users\admin\.gradle\caches\8.13\transforms\5bfa1cbb2df0c5ad2dfb90aafa1d775e\transformed\lifecycle-process-2.8.7\AndroidManifest.xml:23:5-33:19
@@ -243,13 +243,13 @@ ADDED from E:\diutup\app\src\main\AndroidManifest.xml:74:17-83
 	android:name
 		ADDED from E:\diutup\app\src\main\AndroidManifest.xml:74:25-80
 receiver#com.halo.player.playback.service.PlayItMediaActionReceiver
-ADDED from E:\diutup\app\src\main\AndroidManifest.xml:79:9-88:20
+ADDED from E:\diutup\app\src\main\AndroidManifest.xml:79:9-89:20
 	android:exported
-		ADDED from E:\diutup\app\src\main\AndroidManifest.xml:81:13-37
+		ADDED from E:\diutup\app\src\main\AndroidManifest.xml:81:13-36
 	android:name
 		ADDED from E:\diutup\app\src\main\AndroidManifest.xml:80:13-71
-intent-filter#action:name:com.halo.player.ACTION_FAVORITE+action:name:com.halo.player.ACTION_NEXT+action:name:com.halo.player.ACTION_PLAY_PAUSE+action:name:com.halo.player.ACTION_PREVIOUS
-ADDED from E:\diutup\app\src\main\AndroidManifest.xml:82:13-87:29
+intent-filter#action:name:com.halo.player.ACTION_FAVORITE+action:name:com.halo.player.ACTION_NEXT+action:name:com.halo.player.ACTION_OPEN_CONTENT+action:name:com.halo.player.ACTION_PLAY_PAUSE+action:name:com.halo.player.ACTION_PREVIOUS
+ADDED from E:\diutup\app\src\main\AndroidManifest.xml:82:13-88:29
 action#com.halo.player.ACTION_PLAY_PAUSE
 ADDED from E:\diutup\app\src\main\AndroidManifest.xml:83:17-76
 	android:name
@@ -266,66 +266,70 @@ action#com.halo.player.ACTION_FAVORITE
 ADDED from E:\diutup\app\src\main\AndroidManifest.xml:86:17-74
 	android:name
 		ADDED from E:\diutup\app\src\main\AndroidManifest.xml:86:25-71
+action#com.halo.player.ACTION_OPEN_CONTENT
+ADDED from E:\diutup\app\src\main\AndroidManifest.xml:87:17-78
+	android:name
+		ADDED from E:\diutup\app\src\main\AndroidManifest.xml:87:25-75
 service#com.halo.player.companion.media.PlayItNotificationListenerService
-ADDED from E:\diutup\app\src\main\AndroidManifest.xml:91:9-99:19
+ADDED from E:\diutup\app\src\main\AndroidManifest.xml:92:9-100:19
 	android:label
-		ADDED from E:\diutup\app\src\main\AndroidManifest.xml:93:13-45
+		ADDED from E:\diutup\app\src\main\AndroidManifest.xml:94:13-45
 	android:exported
-		ADDED from E:\diutup\app\src\main\AndroidManifest.xml:95:13-36
+		ADDED from E:\diutup\app\src\main\AndroidManifest.xml:96:13-36
 	android:permission
-		ADDED from E:\diutup\app\src\main\AndroidManifest.xml:94:13-87
+		ADDED from E:\diutup\app\src\main\AndroidManifest.xml:95:13-87
 	android:name
-		ADDED from E:\diutup\app\src\main\AndroidManifest.xml:92:13-78
+		ADDED from E:\diutup\app\src\main\AndroidManifest.xml:93:13-78
 intent-filter#action:name:android.service.notification.NotificationListenerService
-ADDED from E:\diutup\app\src\main\AndroidManifest.xml:96:13-98:29
+ADDED from E:\diutup\app\src\main\AndroidManifest.xml:97:13-99:29
 action#android.service.notification.NotificationListenerService
-ADDED from E:\diutup\app\src\main\AndroidManifest.xml:97:17-99
+ADDED from E:\diutup\app\src\main\AndroidManifest.xml:98:17-99
 	android:name
-		ADDED from E:\diutup\app\src\main\AndroidManifest.xml:97:25-96
+		ADDED from E:\diutup\app\src\main\AndroidManifest.xml:98:25-96
 service#com.halo.player.companion.overlay.FloatingOverlayService
-ADDED from E:\diutup\app\src\main\AndroidManifest.xml:102:9-105:61
+ADDED from E:\diutup\app\src\main\AndroidManifest.xml:103:9-106:61
 	android:exported
-		ADDED from E:\diutup\app\src\main\AndroidManifest.xml:104:13-37
+		ADDED from E:\diutup\app\src\main\AndroidManifest.xml:105:13-37
 	android:foregroundServiceType
-		ADDED from E:\diutup\app\src\main\AndroidManifest.xml:105:13-58
+		ADDED from E:\diutup\app\src\main\AndroidManifest.xml:106:13-58
 	android:name
-		ADDED from E:\diutup\app\src\main\AndroidManifest.xml:103:13-69
+		ADDED from E:\diutup\app\src\main\AndroidManifest.xml:104:13-69
 service#com.halo.player.companion.bubble.PlayItFloatingBubbleService
-ADDED from E:\diutup\app\src\main\AndroidManifest.xml:108:9-111:61
+ADDED from E:\diutup\app\src\main\AndroidManifest.xml:109:9-112:61
 	android:exported
-		ADDED from E:\diutup\app\src\main\AndroidManifest.xml:110:13-37
+		ADDED from E:\diutup\app\src\main\AndroidManifest.xml:111:13-37
 	android:foregroundServiceType
-		ADDED from E:\diutup\app\src\main\AndroidManifest.xml:111:13-58
+		ADDED from E:\diutup\app\src\main\AndroidManifest.xml:112:13-58
 	android:name
-		ADDED from E:\diutup\app\src\main\AndroidManifest.xml:109:13-73
+		ADDED from E:\diutup\app\src\main\AndroidManifest.xml:110:13-73
 service#com.halo.player.companion.accessibility.PlayItAccessibilityService
-ADDED from E:\diutup\app\src\main\AndroidManifest.xml:114:9-125:19
+ADDED from E:\diutup\app\src\main\AndroidManifest.xml:115:9-126:19
 	android:label
-		ADDED from E:\diutup\app\src\main\AndroidManifest.xml:116:13-63
+		ADDED from E:\diutup\app\src\main\AndroidManifest.xml:117:13-63
 	android:exported
-		ADDED from E:\diutup\app\src\main\AndroidManifest.xml:118:13-36
+		ADDED from E:\diutup\app\src\main\AndroidManifest.xml:119:13-36
 	android:permission
-		ADDED from E:\diutup\app\src\main\AndroidManifest.xml:117:13-79
+		ADDED from E:\diutup\app\src\main\AndroidManifest.xml:118:13-79
 	android:name
-		ADDED from E:\diutup\app\src\main\AndroidManifest.xml:115:13-79
+		ADDED from E:\diutup\app\src\main\AndroidManifest.xml:116:13-79
 intent-filter#action:name:android.accessibilityservice.AccessibilityService
-ADDED from E:\diutup\app\src\main\AndroidManifest.xml:119:13-121:29
+ADDED from E:\diutup\app\src\main\AndroidManifest.xml:120:13-122:29
 action#android.accessibilityservice.AccessibilityService
-ADDED from E:\diutup\app\src\main\AndroidManifest.xml:120:17-92
+ADDED from E:\diutup\app\src\main\AndroidManifest.xml:121:17-92
 	android:name
-		ADDED from E:\diutup\app\src\main\AndroidManifest.xml:120:25-89
+		ADDED from E:\diutup\app\src\main\AndroidManifest.xml:121:25-89
 meta-data#android.accessibilityservice
-ADDED from E:\diutup\app\src\main\AndroidManifest.xml:122:13-124:72
+ADDED from E:\diutup\app\src\main\AndroidManifest.xml:123:13-125:72
 	android:resource
-		ADDED from E:\diutup\app\src\main\AndroidManifest.xml:124:17-69
+		ADDED from E:\diutup\app\src\main\AndroidManifest.xml:125:17-69
 	android:name
-		ADDED from E:\diutup\app\src\main\AndroidManifest.xml:123:17-60
+		ADDED from E:\diutup\app\src\main\AndroidManifest.xml:124:17-60
 service#com.halo.player.companion.blackscreen.BlackScreenOverlayService
-ADDED from E:\diutup\app\src\main\AndroidManifest.xml:128:9-130:40
+ADDED from E:\diutup\app\src\main\AndroidManifest.xml:129:9-131:40
 	android:exported
-		ADDED from E:\diutup\app\src\main\AndroidManifest.xml:130:13-37
+		ADDED from E:\diutup\app\src\main\AndroidManifest.xml:131:13-37
 	android:name
-		ADDED from E:\diutup\app\src\main\AndroidManifest.xml:129:13-76
+		ADDED from E:\diutup\app\src\main\AndroidManifest.xml:130:13-76
 uses-sdk
 INJECTED from E:\diutup\app\src\main\AndroidManifest.xml reason: use-sdk injection requested
 INJECTED from E:\diutup\app\src\main\AndroidManifest.xml

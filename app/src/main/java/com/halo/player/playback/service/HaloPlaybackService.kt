@@ -16,6 +16,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
+import androidx.media3.session.SessionResult
 import com.halo.player.HaloApplication
 import com.halo.player.MainActivity
 import com.halo.player.R
@@ -41,7 +42,6 @@ class HaloPlaybackService : MediaSessionService() {
         private set
 
     var isYouTubeModeActive = false
-        private set
 
     private val serviceScope = CoroutineScope(Dispatchers.Main + Job())
     private var lastArtworkUri: String? = null
@@ -92,6 +92,18 @@ class HaloPlaybackService : MediaSessionService() {
                     YouTubeBackgroundEngine.pause()
                 } else {
                     super.pause()
+                }
+            }
+
+            override fun setPlayWhenReady(playWhenReady: Boolean) {
+                if (isYouTubeModeActive) {
+                    if (playWhenReady) {
+                        YouTubeBackgroundEngine.resume()
+                    } else {
+                        YouTubeBackgroundEngine.pause()
+                    }
+                } else {
+                    super.setPlayWhenReady(playWhenReady)
                 }
             }
 
@@ -168,20 +180,128 @@ class HaloPlaybackService : MediaSessionService() {
                 }
             }
 
+            override fun isCurrentMediaItemSeekable(): Boolean {
+                return if (isYouTubeModeActive) true else super.isCurrentMediaItemSeekable()
+            }
+
+            override fun isCurrentMediaItemDynamic(): Boolean {
+                return if (isYouTubeModeActive) false else super.isCurrentMediaItemDynamic()
+            }
+
+            override fun getPlaybackState(): Int {
+                return if (isYouTubeModeActive) {
+                    Player.STATE_READY
+                } else {
+                    super.getPlaybackState()
+                }
+            }
+
+            override fun getPlayWhenReady(): Boolean {
+                return if (isYouTubeModeActive) {
+                    YouTubeBackgroundEngine.isBackgroundPlaying.value
+                } else {
+                    super.getPlayWhenReady()
+                }
+            }
+
+            override fun isCommandAvailable(command: Int): Boolean {
+                if (isYouTubeModeActive) {
+                    return when (command) {
+                        Player.COMMAND_PLAY_PAUSE,
+                        Player.COMMAND_SEEK_TO_NEXT,
+                        Player.COMMAND_SEEK_TO_PREVIOUS,
+                        Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM,
+                        Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM,
+                        Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM,
+                        Player.COMMAND_SEEK_TO_MEDIA_ITEM,
+                        Player.COMMAND_PREPARE,
+                        Player.COMMAND_STOP,
+                        Player.COMMAND_GET_CURRENT_MEDIA_ITEM,
+                        Player.COMMAND_GET_TIMELINE,
+                        Player.COMMAND_GET_METADATA -> true
+                        else -> super.isCommandAvailable(command)
+                    }
+                }
+                return super.isCommandAvailable(command)
+            }
+
             override fun getAvailableCommands(): Player.Commands {
-                return super.getAvailableCommands().buildUpon()
+                if (isYouTubeModeActive) {
+                    return Player.Commands.Builder()
+                        .add(Player.COMMAND_PLAY_PAUSE)
+                        .add(Player.COMMAND_SEEK_TO_NEXT)
+                        .add(Player.COMMAND_SEEK_TO_PREVIOUS)
+                        .add(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM)
+                        .add(Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM)
+                        .add(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM)
+                        .add(Player.COMMAND_SEEK_TO_MEDIA_ITEM)
+                        .add(Player.COMMAND_PREPARE)
+                        .add(Player.COMMAND_STOP)
+                        .add(Player.COMMAND_GET_CURRENT_MEDIA_ITEM)
+                        .add(Player.COMMAND_GET_TIMELINE)
+                        .add(Player.COMMAND_GET_METADATA)
+                        .build()
+                }
+                return super.getAvailableCommands()
+            }
+        }
+
+        val sessionCallback = object : MediaSession.Callback {
+            override fun onConnect(
+                session: MediaSession,
+                controller: MediaSession.ControllerInfo
+            ): MediaSession.ConnectionResult {
+                val connectionResult = super.onConnect(session, controller)
+                val playerCommands = connectionResult.availablePlayerCommands.buildUpon()
                     .add(Player.COMMAND_PLAY_PAUSE)
                     .add(Player.COMMAND_SEEK_TO_NEXT)
                     .add(Player.COMMAND_SEEK_TO_PREVIOUS)
                     .add(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM)
                     .add(Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM)
                     .add(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM)
+                    .add(Player.COMMAND_SEEK_TO_MEDIA_ITEM)
+                    .add(Player.COMMAND_PREPARE)
+                    .add(Player.COMMAND_STOP)
+                    .add(Player.COMMAND_GET_CURRENT_MEDIA_ITEM)
+                    .add(Player.COMMAND_GET_TIMELINE)
+                    .add(Player.COMMAND_GET_METADATA)
                     .build()
+                return MediaSession.ConnectionResult.accept(
+                    connectionResult.availableSessionCommands,
+                    playerCommands
+                )
+            }
+
+            override fun onPlayerCommandRequest(
+                session: MediaSession,
+                controller: MediaSession.ControllerInfo,
+                playerCommand: Int
+            ): Int {
+                if (isYouTubeModeActive) {
+                    when (playerCommand) {
+                        Player.COMMAND_PLAY_PAUSE -> {
+                            YouTubeBackgroundEngine.togglePlayPause(this@HaloPlaybackService)
+                            return SessionResult.RESULT_SUCCESS
+                        }
+                        Player.COMMAND_SEEK_TO_NEXT,
+                        Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM -> {
+                            YouTubeBackgroundEngine.playNext()
+                            return SessionResult.RESULT_SUCCESS
+                        }
+                        Player.COMMAND_SEEK_TO_PREVIOUS,
+                        Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM -> {
+                            YouTubeBackgroundEngine.playPrevious()
+                            return SessionResult.RESULT_SUCCESS
+                        }
+                    }
+                }
+                return super.onPlayerCommandRequest(session, controller, playerCommand)
             }
         }
 
         mediaSession = MediaSession.Builder(this, forwardingPlayer)
             .setSessionActivity(sessionActivityPendingIntent)
+            .setCallback(sessionCallback)
             .build()
 
         createNotificationChannel()
@@ -213,6 +333,18 @@ class HaloPlaybackService : MediaSessionService() {
                     val resolvedId = YouTubeBackgroundEngine.currentVideoId.value
                     if (!resolvedId.isNullOrBlank()) {
                         youTubeHeadlessPlayer?.playVideo(resolvedId, startSeconds)
+                    } else if (title != "YouTube Audio") {
+                        // Service đang chạy Foreground an toàn -> resolve ID trên Coroutine IO và phát ngay!
+                        serviceScope.launch(Dispatchers.IO) {
+                            val exactId = YouTubeBackgroundEngine.resolveExactVideoId(title)
+                            if (!exactId.isNullOrBlank()) {
+                                YouTubeBackgroundEngine.updateMetadata(title = title, artist = artist, videoId = exactId)
+                                kotlinx.coroutines.withContext(Dispatchers.Main) {
+                                    youTubeHeadlessPlayer?.playVideo(exactId, startSeconds)
+                                    updateYouTubeNotification()
+                                }
+                            }
+                        }
                     } else {
                         youTubeHeadlessPlayer?.play()
                     }
@@ -220,7 +352,9 @@ class HaloPlaybackService : MediaSessionService() {
                 updateYouTubeNotification()
             }
             PlayItNotificationHelper.ACTION_PLAY_PAUSE -> {
-                if (isYouTubeModeActive) {
+                val isYt = isYouTubeModeActive || (!YouTubeBackgroundEngine.currentTitle.value.isNullOrBlank() && YouTubeBackgroundEngine.currentTitle.value != "Sẵn sàng đồng hành")
+                if (isYt) {
+                    isYouTubeModeActive = true
                     val audioManager = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
                     @Suppress("DEPRECATION")
                     audioManager?.requestAudioFocus(null, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN)
@@ -231,14 +365,18 @@ class HaloPlaybackService : MediaSessionService() {
                 }
             }
             PlayItNotificationHelper.ACTION_PREVIOUS -> {
-                if (isYouTubeModeActive) {
+                val isYt = isYouTubeModeActive || (!YouTubeBackgroundEngine.currentTitle.value.isNullOrBlank() && YouTubeBackgroundEngine.currentTitle.value != "Sẵn sàng đồng hành")
+                if (isYt) {
+                    isYouTubeModeActive = true
                     YouTubeBackgroundEngine.playPrevious()
                 } else {
                     playerManager.playPrevious()
                 }
             }
             PlayItNotificationHelper.ACTION_NEXT -> {
-                if (isYouTubeModeActive) {
+                val isYt = isYouTubeModeActive || (!YouTubeBackgroundEngine.currentTitle.value.isNullOrBlank() && YouTubeBackgroundEngine.currentTitle.value != "Sẵn sàng đồng hành")
+                if (isYt) {
+                    isYouTubeModeActive = true
                     YouTubeBackgroundEngine.playNext()
                 } else {
                     playerManager.playNext()
@@ -387,6 +525,10 @@ class HaloPlaybackService : MediaSessionService() {
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         super.onTaskRemoved(rootIntent)
+        if (isYouTubeModeActive && (YouTubeBackgroundEngine.isBackgroundPlaying.value || isForegroundService)) {
+            // Đang phát nền YouTube -> Giữ nguyên Foreground Service liên tục không ngắt nhạc!
+            return
+        }
         try {
             if (::playerManager.isInitialized) {
                 playerManager.stop()
