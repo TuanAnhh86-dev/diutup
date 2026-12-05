@@ -224,6 +224,54 @@ public final class PlaylistDao_Impl implements PlaylistDao {
   }
 
   @Override
+  public Flow<List<PlaylistWithCount>> getAllPlaylistsWithCount() {
+    final String _sql = "\n"
+            + "        SELECT p.id, p.name, p.createdAt, COUNT(pt.trackId) AS trackCount\n"
+            + "        FROM playlists p\n"
+            + "        LEFT JOIN playlist_tracks pt ON p.id = pt.playlistId\n"
+            + "        GROUP BY p.id\n"
+            + "        ORDER BY p.name ASC\n"
+            + "    ";
+    final RoomSQLiteQuery _statement = RoomSQLiteQuery.acquire(_sql, 0);
+    return CoroutinesRoom.createFlow(__db, false, new String[] {"playlists",
+        "playlist_tracks"}, new Callable<List<PlaylistWithCount>>() {
+      @Override
+      @NonNull
+      public List<PlaylistWithCount> call() throws Exception {
+        final Cursor _cursor = DBUtil.query(__db, _statement, false, null);
+        try {
+          final int _cursorIndexOfId = 0;
+          final int _cursorIndexOfName = 1;
+          final int _cursorIndexOfCreatedAt = 2;
+          final int _cursorIndexOfTrackCount = 3;
+          final List<PlaylistWithCount> _result = new ArrayList<PlaylistWithCount>(_cursor.getCount());
+          while (_cursor.moveToNext()) {
+            final PlaylistWithCount _item;
+            final long _tmpId;
+            _tmpId = _cursor.getLong(_cursorIndexOfId);
+            final String _tmpName;
+            _tmpName = _cursor.getString(_cursorIndexOfName);
+            final long _tmpCreatedAt;
+            _tmpCreatedAt = _cursor.getLong(_cursorIndexOfCreatedAt);
+            final int _tmpTrackCount;
+            _tmpTrackCount = _cursor.getInt(_cursorIndexOfTrackCount);
+            _item = new PlaylistWithCount(_tmpId,_tmpName,_tmpCreatedAt,_tmpTrackCount);
+            _result.add(_item);
+          }
+          return _result;
+        } finally {
+          _cursor.close();
+        }
+      }
+
+      @Override
+      protected void finalize() {
+        _statement.release();
+      }
+    });
+  }
+
+  @Override
   public Flow<List<TrackEntity>> getTracksForPlaylist(final long playlistId) {
     final String _sql = "\n"
             + "        SELECT t.* FROM tracks t\n"

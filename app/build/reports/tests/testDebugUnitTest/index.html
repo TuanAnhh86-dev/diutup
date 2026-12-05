@@ -3,15 +3,33 @@
 <head>
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
 <meta http-equiv="x-ua-compatible" content="IE=edge"/>
-<title>Test results - Test Summary</title>
+<title>Test results - All Results</title>
 <link href="css/base-style.css" rel="stylesheet" type="text/css"/>
 <link href="css/style.css" rel="stylesheet" type="text/css"/>
 <script src="js/report.js" type="text/javascript"></script>
 </head>
 <body>
 <div id="content">
-<h1>Test Summary</h1>
-<div id="summary">
+<h1>All Results</h1>
+<div class="tab-container">
+<ul class="tabLinks">
+<li>
+<a class="successGroup" href="#">Gradle Test Run :app:testDebugUnitTest</a>
+</li>
+</ul>
+<div class="tab">
+<h2>Gradle Test Run :app:testDebugUnitTest</h2>
+<h1>Gradle Test Run :app:testDebugUnitTest</h1>
+<div class="tab-container">
+<ul class="tabLinks">
+<li>
+<a class="" href="#">summary</a>
+</li>
+</ul>
+<div class="tab">
+<h2>summary</h2>
+<div>
+<div class="summary">
 <table>
 <tr>
 <td>
@@ -19,26 +37,26 @@
 <table>
 <tr>
 <td>
-<div class="infoBox" id="tests">
-<div class="counter">204</div>
+<div class="infoBox">
+<div class="counter">205</div>
 <p>tests</p>
 </div>
 </td>
 <td>
-<div class="infoBox" id="failures">
+<div class="infoBox">
 <div class="counter">0</div>
 <p>failures</p>
 </div>
 </td>
 <td>
-<div class="infoBox" id="ignored">
+<div class="infoBox">
 <div class="counter">0</div>
-<p>ignored</p>
+<p>skipped</p>
 </div>
 </td>
 <td>
-<div class="infoBox" id="duration">
-<div class="counter">0.446s</div>
+<div class="infoBox duration">
+<div class="counter">1.014s</div>
 <p>duration</p>
 </div>
 </td>
@@ -47,7 +65,7 @@
 </div>
 </td>
 <td>
-<div class="infoBox success" id="successRate">
+<div class="infoBox success successRate">
 <div class="percent">100%</div>
 <p>successful</p>
 </div>
@@ -55,438 +73,398 @@
 </tr>
 </table>
 </div>
-<div class="tab-container">
-<ul class="tabLinks">
-<li>
-<a href="#">Packages</a>
-</li>
-<li>
-<a href="#">Classes</a>
-</li>
-</ul>
-<div class="tab">
-<h2>Packages</h2>
-<table>
+<table class="test-results sortable">
 <thead>
 <tr>
-<th>Package</th>
-<th>Tests</th>
-<th>Failures</th>
-<th>Ignored</th>
-<th>Duration</th>
+<th>Child</th>
+<th>Name</th>
+<th data-sort-default="desc">Tests</th>
+<th data-sort-default="desc">Failures</th>
+<th data-sort-default="desc">Skipped</th>
+<th data-sort-default="desc">Duration</th>
 <th>Success rate</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td class="success">
-<a href="packages/com.halo.player.html">com.halo.player</a>
+<a href="com.halo.player.DirectUrlValidatorTest/index.html">DirectUrlValidatorTest</a>
 </td>
-<td>22</td>
+<td class="path">com.halo.player.DirectUrlValidatorTest</td>
+<td>3</td>
 <td>0</td>
 <td>0</td>
-<td>0.201s</td>
-<td class="success">100%</td>
+<td data-sort-value="22">0.022s</td>
+<td class="success" data-sort-value="100">100%</td>
 </tr>
 <tr>
 <td class="success">
-<a href="packages/com.halo.player.e2e.tier1.html">com.halo.player.e2e.tier1</a>
+<a href="com.halo.player.e2e.tier1.Tier1AutomationCooldownTest/index.html">Tier1AutomationCooldownTest</a>
 </td>
-<td>80</td>
-<td>0</td>
-<td>0</td>
-<td>0.117s</td>
-<td class="success">100%</td>
-</tr>
-<tr>
-<td class="success">
-<a href="packages/com.halo.player.e2e.tier2.html">com.halo.player.e2e.tier2</a>
-</td>
-<td>79</td>
-<td>0</td>
-<td>0</td>
-<td>0.096s</td>
-<td class="success">100%</td>
-</tr>
-<tr>
-<td class="success">
-<a href="packages/com.halo.player.e2e.tier3.html">com.halo.player.e2e.tier3</a>
-</td>
-<td>15</td>
-<td>0</td>
-<td>0</td>
-<td>0.021s</td>
-<td class="success">100%</td>
-</tr>
-<tr>
-<td class="success">
-<a href="packages/com.halo.player.e2e.tier4.html">com.halo.player.e2e.tier4</a>
-</td>
+<td class="path">com.halo.player.e2e.tier1.Tier1AutomationCooldownTest</td>
 <td>8</td>
 <td>0</td>
 <td>0</td>
-<td>0.011s</td>
-<td class="success">100%</td>
+<td data-sort-value="13">0.013s</td>
+<td class="success" data-sort-value="100">100%</td>
+</tr>
+<tr>
+<td class="success">
+<a href="com.halo.player.e2e.tier1.Tier1BubbleOverlayTest/index.html">Tier1BubbleOverlayTest</a>
+</td>
+<td class="path">com.halo.player.e2e.tier1.Tier1BubbleOverlayTest</td>
+<td>6</td>
+<td>0</td>
+<td>0</td>
+<td data-sort-value="2">0.002s</td>
+<td class="success" data-sort-value="100">100%</td>
+</tr>
+<tr>
+<td class="success">
+<a href="com.halo.player.e2e.tier1.Tier1DataStorePersistenceTest/index.html">Tier1DataStorePersistenceTest</a>
+</td>
+<td class="path">com.halo.player.e2e.tier1.Tier1DataStorePersistenceTest</td>
+<td>7</td>
+<td>0</td>
+<td>0</td>
+<td data-sort-value="8">0.008s</td>
+<td class="success" data-sort-value="100">100%</td>
+</tr>
+<tr>
+<td class="success">
+<a href="com.halo.player.e2e.tier1.Tier1EdgeSnappingMemoryTest/index.html">Tier1EdgeSnappingMemoryTest</a>
+</td>
+<td class="path">com.halo.player.e2e.tier1.Tier1EdgeSnappingMemoryTest</td>
+<td>6</td>
+<td>0</td>
+<td>0</td>
+<td data-sort-value="4">0.004s</td>
+<td class="success" data-sort-value="100">100%</td>
+</tr>
+<tr>
+<td class="success">
+<a href="com.halo.player.e2e.tier1.Tier1ExpandedControlCenterTest/index.html">Tier1ExpandedControlCenterTest</a>
+</td>
+<td class="path">com.halo.player.e2e.tier1.Tier1ExpandedControlCenterTest</td>
+<td>6</td>
+<td>0</td>
+<td>0</td>
+<td data-sort-value="1">0.001s</td>
+<td class="success" data-sort-value="100">100%</td>
+</tr>
+<tr>
+<td class="success">
+<a href="com.halo.player.e2e.tier1.Tier1LifecycleResourceTest/index.html">Tier1LifecycleResourceTest</a>
+</td>
+<td class="path">com.halo.player.e2e.tier1.Tier1LifecycleResourceTest</td>
+<td>6</td>
+<td>0</td>
+<td>0</td>
+<td data-sort-value="1">0.001s</td>
+<td class="success" data-sort-value="100">100%</td>
+</tr>
+<tr>
+<td class="success">
+<a href="com.halo.player.e2e.tier1.Tier1ManagementUiTest/index.html">Tier1ManagementUiTest</a>
+</td>
+<td class="path">com.halo.player.e2e.tier1.Tier1ManagementUiTest</td>
+<td>6</td>
+<td>0</td>
+<td>0</td>
+<td data-sort-value="4">0.004s</td>
+<td class="success" data-sort-value="100">100%</td>
+</tr>
+<tr>
+<td class="success">
+<a href="com.halo.player.e2e.tier1.Tier1NotificationSessionTest/index.html">Tier1NotificationSessionTest</a>
+</td>
+<td class="path">com.halo.player.e2e.tier1.Tier1NotificationSessionTest</td>
+<td>6</td>
+<td>0</td>
+<td>0</td>
+<td data-sort-value="1">0.001s</td>
+<td class="success" data-sort-value="100">100%</td>
+</tr>
+<tr>
+<td class="success">
+<a href="com.halo.player.e2e.tier1.Tier1PermissionDetectionTest/index.html">Tier1PermissionDetectionTest</a>
+</td>
+<td class="path">com.halo.player.e2e.tier1.Tier1PermissionDetectionTest</td>
+<td>6</td>
+<td>0</td>
+<td>0</td>
+<td data-sort-value="2">0.002s</td>
+<td class="success" data-sort-value="100">100%</td>
+</tr>
+<tr>
+<td class="success">
+<a href="com.halo.player.e2e.tier1.Tier1SafetyGuardrailsTest/index.html">Tier1SafetyGuardrailsTest</a>
+</td>
+<td class="path">com.halo.player.e2e.tier1.Tier1SafetyGuardrailsTest</td>
+<td>6</td>
+<td>0</td>
+<td>0</td>
+<td data-sort-value="1">0.001s</td>
+<td class="success" data-sort-value="100">100%</td>
+</tr>
+<tr>
+<td class="success">
+<a href="com.halo.player.e2e.tier1.Tier1SupportedActionsTest/index.html">Tier1SupportedActionsTest</a>
+</td>
+<td class="path">com.halo.player.e2e.tier1.Tier1SupportedActionsTest</td>
+<td>6</td>
+<td>0</td>
+<td>0</td>
+<td data-sort-value="0">0s</td>
+<td class="success" data-sort-value="100">100%</td>
+</tr>
+<tr>
+<td class="success">
+<a href="com.halo.player.e2e.tier1.Tier1SystemSyncTest/index.html">Tier1SystemSyncTest</a>
+</td>
+<td class="path">com.halo.player.e2e.tier1.Tier1SystemSyncTest</td>
+<td>6</td>
+<td>0</td>
+<td>0</td>
+<td data-sort-value="1">0.001s</td>
+<td class="success" data-sort-value="100">100%</td>
+</tr>
+<tr>
+<td class="success">
+<a href="com.halo.player.e2e.tier1.Tier1YouTubePrioritizationTest/index.html">Tier1YouTubePrioritizationTest</a>
+</td>
+<td class="path">com.halo.player.e2e.tier1.Tier1YouTubePrioritizationTest</td>
+<td>5</td>
+<td>0</td>
+<td>0</td>
+<td data-sort-value="0">0s</td>
+<td class="success" data-sort-value="100">100%</td>
+</tr>
+<tr>
+<td class="success">
+<a href="com.halo.player.e2e.tier2.Tier2ActionsBoundaryTest/index.html">Tier2ActionsBoundaryTest</a>
+</td>
+<td class="path">com.halo.player.e2e.tier2.Tier2ActionsBoundaryTest</td>
+<td>6</td>
+<td>0</td>
+<td>0</td>
+<td data-sort-value="0">0s</td>
+<td class="success" data-sort-value="100">100%</td>
+</tr>
+<tr>
+<td class="success">
+<a href="com.halo.player.e2e.tier2.Tier2AutomationBoundaryTest/index.html">Tier2AutomationBoundaryTest</a>
+</td>
+<td class="path">com.halo.player.e2e.tier2.Tier2AutomationBoundaryTest</td>
+<td>7</td>
+<td>0</td>
+<td>0</td>
+<td data-sort-value="1">0.001s</td>
+<td class="success" data-sort-value="100">100%</td>
+</tr>
+<tr>
+<td class="success">
+<a href="com.halo.player.e2e.tier2.Tier2BubbleBoundaryTest/index.html">Tier2BubbleBoundaryTest</a>
+</td>
+<td class="path">com.halo.player.e2e.tier2.Tier2BubbleBoundaryTest</td>
+<td>6</td>
+<td>0</td>
+<td>0</td>
+<td data-sort-value="3">0.003s</td>
+<td class="success" data-sort-value="100">100%</td>
+</tr>
+<tr>
+<td class="success">
+<a href="com.halo.player.e2e.tier2.Tier2ControlCenterBoundaryTest/index.html">Tier2ControlCenterBoundaryTest</a>
+</td>
+<td class="path">com.halo.player.e2e.tier2.Tier2ControlCenterBoundaryTest</td>
+<td>6</td>
+<td>0</td>
+<td>0</td>
+<td data-sort-value="1">0.001s</td>
+<td class="success" data-sort-value="100">100%</td>
+</tr>
+<tr>
+<td class="success">
+<a href="com.halo.player.e2e.tier2.Tier2DataStoreBoundaryTest/index.html">Tier2DataStoreBoundaryTest</a>
+</td>
+<td class="path">com.halo.player.e2e.tier2.Tier2DataStoreBoundaryTest</td>
+<td>6</td>
+<td>0</td>
+<td>0</td>
+<td data-sort-value="11">0.011s</td>
+<td class="success" data-sort-value="100">100%</td>
+</tr>
+<tr>
+<td class="success">
+<a href="com.halo.player.e2e.tier2.Tier2EdgeSnappingBoundaryTest/index.html">Tier2EdgeSnappingBoundaryTest</a>
+</td>
+<td class="path">com.halo.player.e2e.tier2.Tier2EdgeSnappingBoundaryTest</td>
+<td>6</td>
+<td>0</td>
+<td>0</td>
+<td data-sort-value="4">0.004s</td>
+<td class="success" data-sort-value="100">100%</td>
+</tr>
+<tr>
+<td class="success">
+<a href="com.halo.player.e2e.tier2.Tier2GuardrailsBoundaryTest/index.html">Tier2GuardrailsBoundaryTest</a>
+</td>
+<td class="path">com.halo.player.e2e.tier2.Tier2GuardrailsBoundaryTest</td>
+<td>6</td>
+<td>0</td>
+<td>0</td>
+<td data-sort-value="1">0.001s</td>
+<td class="success" data-sort-value="100">100%</td>
+</tr>
+<tr>
+<td class="success">
+<a href="com.halo.player.e2e.tier2.Tier2LifecycleBoundaryTest/index.html">Tier2LifecycleBoundaryTest</a>
+</td>
+<td class="path">com.halo.player.e2e.tier2.Tier2LifecycleBoundaryTest</td>
+<td>6</td>
+<td>0</td>
+<td>0</td>
+<td data-sort-value="2">0.002s</td>
+<td class="success" data-sort-value="100">100%</td>
+</tr>
+<tr>
+<td class="success">
+<a href="com.halo.player.e2e.tier2.Tier2PermissionBoundaryTest/index.html">Tier2PermissionBoundaryTest</a>
+</td>
+<td class="path">com.halo.player.e2e.tier2.Tier2PermissionBoundaryTest</td>
+<td>6</td>
+<td>0</td>
+<td>0</td>
+<td data-sort-value="1">0.001s</td>
+<td class="success" data-sort-value="100">100%</td>
+</tr>
+<tr>
+<td class="success">
+<a href="com.halo.player.e2e.tier2.Tier2PrioritizationBoundaryTest/index.html">Tier2PrioritizationBoundaryTest</a>
+</td>
+<td class="path">com.halo.player.e2e.tier2.Tier2PrioritizationBoundaryTest</td>
+<td>6</td>
+<td>0</td>
+<td>0</td>
+<td data-sort-value="1">0.001s</td>
+<td class="success" data-sort-value="100">100%</td>
+</tr>
+<tr>
+<td class="success">
+<a href="com.halo.player.e2e.tier2.Tier2SessionBoundaryTest/index.html">Tier2SessionBoundaryTest</a>
+</td>
+<td class="path">com.halo.player.e2e.tier2.Tier2SessionBoundaryTest</td>
+<td>6</td>
+<td>0</td>
+<td>0</td>
+<td data-sort-value="2">0.002s</td>
+<td class="success" data-sort-value="100">100%</td>
+</tr>
+<tr>
+<td class="success">
+<a href="com.halo.player.e2e.tier2.Tier2SyncBoundaryTest/index.html">Tier2SyncBoundaryTest</a>
+</td>
+<td class="path">com.halo.player.e2e.tier2.Tier2SyncBoundaryTest</td>
+<td>6</td>
+<td>0</td>
+<td>0</td>
+<td data-sort-value="3">0.003s</td>
+<td class="success" data-sort-value="100">100%</td>
+</tr>
+<tr>
+<td class="success">
+<a href="com.halo.player.e2e.tier2.Tier2UiBoundaryTest/index.html">Tier2UiBoundaryTest</a>
+</td>
+<td class="path">com.halo.player.e2e.tier2.Tier2UiBoundaryTest</td>
+<td>6</td>
+<td>0</td>
+<td>0</td>
+<td data-sort-value="2">0.002s</td>
+<td class="success" data-sort-value="100">100%</td>
+</tr>
+<tr>
+<td class="success">
+<a href="com.halo.player.e2e.tier3.Tier3PairwiseCombinationsTest/index.html">Tier3PairwiseCombinationsTest</a>
+</td>
+<td class="path">com.halo.player.e2e.tier3.Tier3PairwiseCombinationsTest</td>
+<td>15</td>
+<td>0</td>
+<td>0</td>
+<td data-sort-value="5">0.005s</td>
+<td class="success" data-sort-value="100">100%</td>
+</tr>
+<tr>
+<td class="success">
+<a href="com.halo.player.e2e.tier4.Tier4RealWorldScenariosTest/index.html">Tier4RealWorldScenariosTest</a>
+</td>
+<td class="path">com.halo.player.e2e.tier4.Tier4RealWorldScenariosTest</td>
+<td>8</td>
+<td>0</td>
+<td>0</td>
+<td data-sort-value="5">0.005s</td>
+<td class="success" data-sort-value="100">100%</td>
+</tr>
+<tr>
+<td class="success">
+<a href="com.halo.player.MediaSourceResolverTest/index.html">MediaSourceResolverTest</a>
+</td>
+<td class="path">com.halo.player.MediaSourceResolverTest</td>
+<td>2</td>
+<td>0</td>
+<td>0</td>
+<td data-sort-value="1">0.001s</td>
+<td class="success" data-sort-value="100">100%</td>
+</tr>
+<tr>
+<td class="success">
+<a href="com.halo.player.PlayItNotificationTest/index.html">PlayItNotificationTest</a>
+</td>
+<td class="path">com.halo.player.PlayItNotificationTest</td>
+<td>5</td>
+<td>0</td>
+<td>0</td>
+<td data-sort-value="4">0.004s</td>
+<td class="success" data-sort-value="100">100%</td>
+</tr>
+<tr>
+<td class="success">
+<a href="com.halo.player.QueueManagerTest/index.html">QueueManagerTest</a>
+</td>
+<td class="path">com.halo.player.QueueManagerTest</td>
+<td>5</td>
+<td>0</td>
+<td>0</td>
+<td data-sort-value="2">0.002s</td>
+<td class="success" data-sort-value="100">100%</td>
+</tr>
+<tr>
+<td class="success">
+<a href="com.halo.player.SleepTimerManagerTest/index.html">SleepTimerManagerTest</a>
+</td>
+<td class="path">com.halo.player.SleepTimerManagerTest</td>
+<td>5</td>
+<td>0</td>
+<td>0</td>
+<td data-sort-value="85">0.085s</td>
+<td class="success" data-sort-value="100">100%</td>
+</tr>
+<tr>
+<td class="success">
+<a href="com.halo.player.YouTubeUrlParserTest/index.html">YouTubeUrlParserTest</a>
+</td>
+<td class="path">com.halo.player.YouTubeUrlParserTest</td>
+<td>3</td>
+<td>0</td>
+<td>0</td>
+<td data-sort-value="5">0.005s</td>
+<td class="success" data-sort-value="100">100%</td>
 </tr>
 </tbody>
 </table>
 </div>
-<div class="tab">
-<h2>Classes</h2>
-<table>
-<thead>
-<tr>
-<th>Class</th>
-<th>Tests</th>
-<th>Failures</th>
-<th>Ignored</th>
-<th>Duration</th>
-<th>Success rate</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td class="success">
-<a href="classes/com.halo.player.DirectUrlValidatorTest.html">com.halo.player.DirectUrlValidatorTest</a>
-</td>
-<td>3</td>
-<td>0</td>
-<td>0</td>
-<td>0.064s</td>
-<td class="success">100%</td>
-</tr>
-<tr>
-<td class="success">
-<a href="classes/com.halo.player.MediaSourceResolverTest.html">com.halo.player.MediaSourceResolverTest</a>
-</td>
-<td>2</td>
-<td>0</td>
-<td>0</td>
-<td>0.001s</td>
-<td class="success">100%</td>
-</tr>
-<tr>
-<td class="success">
-<a href="classes/com.halo.player.PlayItNotificationTest.html">com.halo.player.PlayItNotificationTest</a>
-</td>
-<td>5</td>
-<td>0</td>
-<td>0</td>
-<td>0.007s</td>
-<td class="success">100%</td>
-</tr>
-<tr>
-<td class="success">
-<a href="classes/com.halo.player.QueueManagerTest.html">com.halo.player.QueueManagerTest</a>
-</td>
-<td>5</td>
-<td>0</td>
-<td>0</td>
-<td>0.006s</td>
-<td class="success">100%</td>
-</tr>
-<tr>
-<td class="success">
-<a href="classes/com.halo.player.SleepTimerManagerTest.html">com.halo.player.SleepTimerManagerTest</a>
-</td>
-<td>4</td>
-<td>0</td>
-<td>0</td>
-<td>0.097s</td>
-<td class="success">100%</td>
-</tr>
-<tr>
-<td class="success">
-<a href="classes/com.halo.player.YouTubeUrlParserTest.html">com.halo.player.YouTubeUrlParserTest</a>
-</td>
-<td>3</td>
-<td>0</td>
-<td>0</td>
-<td>0.026s</td>
-<td class="success">100%</td>
-</tr>
-<tr>
-<td class="success">
-<a href="classes/com.halo.player.e2e.tier1.Tier1AutomationCooldownTest.html">com.halo.player.e2e.tier1.Tier1AutomationCooldownTest</a>
-</td>
-<td>8</td>
-<td>0</td>
-<td>0</td>
-<td>0.048s</td>
-<td class="success">100%</td>
-</tr>
-<tr>
-<td class="success">
-<a href="classes/com.halo.player.e2e.tier1.Tier1BubbleOverlayTest.html">com.halo.player.e2e.tier1.Tier1BubbleOverlayTest</a>
-</td>
-<td>6</td>
-<td>0</td>
-<td>0</td>
-<td>0.004s</td>
-<td class="success">100%</td>
-</tr>
-<tr>
-<td class="success">
-<a href="classes/com.halo.player.e2e.tier1.Tier1DataStorePersistenceTest.html">com.halo.player.e2e.tier1.Tier1DataStorePersistenceTest</a>
-</td>
-<td>7</td>
-<td>0</td>
-<td>0</td>
-<td>0.028s</td>
-<td class="success">100%</td>
-</tr>
-<tr>
-<td class="success">
-<a href="classes/com.halo.player.e2e.tier1.Tier1EdgeSnappingMemoryTest.html">com.halo.player.e2e.tier1.Tier1EdgeSnappingMemoryTest</a>
-</td>
-<td>6</td>
-<td>0</td>
-<td>0</td>
-<td>0.009s</td>
-<td class="success">100%</td>
-</tr>
-<tr>
-<td class="success">
-<a href="classes/com.halo.player.e2e.tier1.Tier1ExpandedControlCenterTest.html">com.halo.player.e2e.tier1.Tier1ExpandedControlCenterTest</a>
-</td>
-<td>6</td>
-<td>0</td>
-<td>0</td>
-<td>0.004s</td>
-<td class="success">100%</td>
-</tr>
-<tr>
-<td class="success">
-<a href="classes/com.halo.player.e2e.tier1.Tier1LifecycleResourceTest.html">com.halo.player.e2e.tier1.Tier1LifecycleResourceTest</a>
-</td>
-<td>6</td>
-<td>0</td>
-<td>0</td>
-<td>0.002s</td>
-<td class="success">100%</td>
-</tr>
-<tr>
-<td class="success">
-<a href="classes/com.halo.player.e2e.tier1.Tier1ManagementUiTest.html">com.halo.player.e2e.tier1.Tier1ManagementUiTest</a>
-</td>
-<td>6</td>
-<td>0</td>
-<td>0</td>
-<td>0.009s</td>
-<td class="success">100%</td>
-</tr>
-<tr>
-<td class="success">
-<a href="classes/com.halo.player.e2e.tier1.Tier1NotificationSessionTest.html">com.halo.player.e2e.tier1.Tier1NotificationSessionTest</a>
-</td>
-<td>6</td>
-<td>0</td>
-<td>0</td>
-<td>0.002s</td>
-<td class="success">100%</td>
-</tr>
-<tr>
-<td class="success">
-<a href="classes/com.halo.player.e2e.tier1.Tier1PermissionDetectionTest.html">com.halo.player.e2e.tier1.Tier1PermissionDetectionTest</a>
-</td>
-<td>6</td>
-<td>0</td>
-<td>0</td>
-<td>0.003s</td>
-<td class="success">100%</td>
-</tr>
-<tr>
-<td class="success">
-<a href="classes/com.halo.player.e2e.tier1.Tier1SafetyGuardrailsTest.html">com.halo.player.e2e.tier1.Tier1SafetyGuardrailsTest</a>
-</td>
-<td>6</td>
-<td>0</td>
-<td>0</td>
-<td>0.003s</td>
-<td class="success">100%</td>
-</tr>
-<tr>
-<td class="success">
-<a href="classes/com.halo.player.e2e.tier1.Tier1SupportedActionsTest.html">com.halo.player.e2e.tier1.Tier1SupportedActionsTest</a>
-</td>
-<td>6</td>
-<td>0</td>
-<td>0</td>
-<td>0.001s</td>
-<td class="success">100%</td>
-</tr>
-<tr>
-<td class="success">
-<a href="classes/com.halo.player.e2e.tier1.Tier1SystemSyncTest.html">com.halo.player.e2e.tier1.Tier1SystemSyncTest</a>
-</td>
-<td>6</td>
-<td>0</td>
-<td>0</td>
-<td>0.001s</td>
-<td class="success">100%</td>
-</tr>
-<tr>
-<td class="success">
-<a href="classes/com.halo.player.e2e.tier1.Tier1YouTubePrioritizationTest.html">com.halo.player.e2e.tier1.Tier1YouTubePrioritizationTest</a>
-</td>
-<td>5</td>
-<td>0</td>
-<td>0</td>
-<td>0.003s</td>
-<td class="success">100%</td>
-</tr>
-<tr>
-<td class="success">
-<a href="classes/com.halo.player.e2e.tier2.Tier2ActionsBoundaryTest.html">com.halo.player.e2e.tier2.Tier2ActionsBoundaryTest</a>
-</td>
-<td>6</td>
-<td>0</td>
-<td>0</td>
-<td>0.001s</td>
-<td class="success">100%</td>
-</tr>
-<tr>
-<td class="success">
-<a href="classes/com.halo.player.e2e.tier2.Tier2AutomationBoundaryTest.html">com.halo.player.e2e.tier2.Tier2AutomationBoundaryTest</a>
-</td>
-<td>7</td>
-<td>0</td>
-<td>0</td>
-<td>0.001s</td>
-<td class="success">100%</td>
-</tr>
-<tr>
-<td class="success">
-<a href="classes/com.halo.player.e2e.tier2.Tier2BubbleBoundaryTest.html">com.halo.player.e2e.tier2.Tier2BubbleBoundaryTest</a>
-</td>
-<td>6</td>
-<td>0</td>
-<td>0</td>
-<td>0.008s</td>
-<td class="success">100%</td>
-</tr>
-<tr>
-<td class="success">
-<a href="classes/com.halo.player.e2e.tier2.Tier2ControlCenterBoundaryTest.html">com.halo.player.e2e.tier2.Tier2ControlCenterBoundaryTest</a>
-</td>
-<td>6</td>
-<td>0</td>
-<td>0</td>
-<td>0.003s</td>
-<td class="success">100%</td>
-</tr>
-<tr>
-<td class="success">
-<a href="classes/com.halo.player.e2e.tier2.Tier2DataStoreBoundaryTest.html">com.halo.player.e2e.tier2.Tier2DataStoreBoundaryTest</a>
-</td>
-<td>6</td>
-<td>0</td>
-<td>0</td>
-<td>0.036s</td>
-<td class="success">100%</td>
-</tr>
-<tr>
-<td class="success">
-<a href="classes/com.halo.player.e2e.tier2.Tier2EdgeSnappingBoundaryTest.html">com.halo.player.e2e.tier2.Tier2EdgeSnappingBoundaryTest</a>
-</td>
-<td>6</td>
-<td>0</td>
-<td>0</td>
-<td>0.008s</td>
-<td class="success">100%</td>
-</tr>
-<tr>
-<td class="success">
-<a href="classes/com.halo.player.e2e.tier2.Tier2GuardrailsBoundaryTest.html">com.halo.player.e2e.tier2.Tier2GuardrailsBoundaryTest</a>
-</td>
-<td>6</td>
-<td>0</td>
-<td>0</td>
-<td>0.002s</td>
-<td class="success">100%</td>
-</tr>
-<tr>
-<td class="success">
-<a href="classes/com.halo.player.e2e.tier2.Tier2LifecycleBoundaryTest.html">com.halo.player.e2e.tier2.Tier2LifecycleBoundaryTest</a>
-</td>
-<td>6</td>
-<td>0</td>
-<td>0</td>
-<td>0.007s</td>
-<td class="success">100%</td>
-</tr>
-<tr>
-<td class="success">
-<a href="classes/com.halo.player.e2e.tier2.Tier2PermissionBoundaryTest.html">com.halo.player.e2e.tier2.Tier2PermissionBoundaryTest</a>
-</td>
-<td>6</td>
-<td>0</td>
-<td>0</td>
-<td>0.002s</td>
-<td class="success">100%</td>
-</tr>
-<tr>
-<td class="success">
-<a href="classes/com.halo.player.e2e.tier2.Tier2PrioritizationBoundaryTest.html">com.halo.player.e2e.tier2.Tier2PrioritizationBoundaryTest</a>
-</td>
-<td>6</td>
-<td>0</td>
-<td>0</td>
-<td>0.005s</td>
-<td class="success">100%</td>
-</tr>
-<tr>
-<td class="success">
-<a href="classes/com.halo.player.e2e.tier2.Tier2SessionBoundaryTest.html">com.halo.player.e2e.tier2.Tier2SessionBoundaryTest</a>
-</td>
-<td>6</td>
-<td>0</td>
-<td>0</td>
-<td>0.009s</td>
-<td class="success">100%</td>
-</tr>
-<tr>
-<td class="success">
-<a href="classes/com.halo.player.e2e.tier2.Tier2SyncBoundaryTest.html">com.halo.player.e2e.tier2.Tier2SyncBoundaryTest</a>
-</td>
-<td>6</td>
-<td>0</td>
-<td>0</td>
-<td>0.008s</td>
-<td class="success">100%</td>
-</tr>
-<tr>
-<td class="success">
-<a href="classes/com.halo.player.e2e.tier2.Tier2UiBoundaryTest.html">com.halo.player.e2e.tier2.Tier2UiBoundaryTest</a>
-</td>
-<td>6</td>
-<td>0</td>
-<td>0</td>
-<td>0.006s</td>
-<td class="success">100%</td>
-</tr>
-<tr>
-<td class="success">
-<a href="classes/com.halo.player.e2e.tier3.Tier3PairwiseCombinationsTest.html">com.halo.player.e2e.tier3.Tier3PairwiseCombinationsTest</a>
-</td>
-<td>15</td>
-<td>0</td>
-<td>0</td>
-<td>0.021s</td>
-<td class="success">100%</td>
-</tr>
-<tr>
-<td class="success">
-<a href="classes/com.halo.player.e2e.tier4.Tier4RealWorldScenariosTest.html">com.halo.player.e2e.tier4.Tier4RealWorldScenariosTest</a>
-</td>
-<td>8</td>
-<td>0</td>
-<td>0</td>
-<td>0.011s</td>
-<td class="success">100%</td>
-</tr>
-</tbody>
-</table>
+</div>
+</div>
 </div>
 </div>
 <div id="footer">
@@ -496,7 +474,7 @@
 <input id="line-wrapping-toggle" type="checkbox" autocomplete="off"/>
 </label>
 </div>Generated by 
-<a href="https://www.gradle.org">Gradle 8.13</a> at 19:25:28, 16 thg 11, 2026</p>
+<a href="https://www.gradle.org">Gradle 9.7.1</a> at 22:59:37, 4 thg 12, 2026</p>
 </div>
 </div>
 </body>

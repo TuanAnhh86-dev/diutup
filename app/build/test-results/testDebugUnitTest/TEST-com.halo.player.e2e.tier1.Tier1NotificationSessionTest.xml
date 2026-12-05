@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.halo.player.e2e.tier1.Tier1NotificationSessionTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-11-16T12:25:26.586Z" hostname="TUANANHHH" time="0.002">
+<testsuite name="com.halo.player.e2e.tier1.Tier1NotificationSessionTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-04T15:59:37.139Z" hostname="TUANANHHH" time="0.001">
   <properties/>
   <testcase name="testMultipleSessionsRegisteredTrackedSeparately" classname="com.halo.player.e2e.tier1.Tier1NotificationSessionTest" time="0.0"/>
-  <testcase name="testSessionReplacedWhenNewTokenPublished" classname="com.halo.player.e2e.tier1.Tier1NotificationSessionTest" time="0.001"/>
-  <testcase name="testSessionRemovedOnNotificationCancel" classname="com.halo.player.e2e.tier1.Tier1NotificationSessionTest" time="0.001"/>
+  <testcase name="testSessionReplacedWhenNewTokenPublished" classname="com.halo.player.e2e.tier1.Tier1NotificationSessionTest" time="0.0"/>
+  <testcase name="testSessionRemovedOnNotificationCancel" classname="com.halo.player.e2e.tier1.Tier1NotificationSessionTest" time="0.0"/>
   <testcase name="testSessionLifecycleStateFlowReactivity" classname="com.halo.player.e2e.tier1.Tier1NotificationSessionTest" time="0.0"/>
-  <testcase name="testClearAllSessionsResetsToUnavailable" classname="com.halo.player.e2e.tier1.Tier1NotificationSessionTest" time="0.0"/>
+  <testcase name="testClearAllSessionsResetsToUnavailable" classname="com.halo.player.e2e.tier1.Tier1NotificationSessionTest" time="0.001"/>
   <testcase name="testSessionRegisteredViaNotificationIsObserved" classname="com.halo.player.e2e.tier1.Tier1NotificationSessionTest" time="0.0"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>

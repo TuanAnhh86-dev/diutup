@@ -49,24 +49,24 @@
 30-->E:\diutup\app\src\main\AndroidManifest.xml:24:9-35
 31
 32    <permission
-32-->[androidx.core:core:1.15.0] C:\Users\admin\.gradle\caches\8.13\transforms\5e772401e788df8300c35000b056f838\transformed\core-1.15.0\AndroidManifest.xml:22:5-24:47
+32-->[androidx.core:core:1.15.0] C:\Users\admin\.gradle\caches\9.7.1\transforms\4592a94be38c19fca54ce341af08252f\transformed\core-1.15.0\AndroidManifest.xml:22:5-24:47
 33        android:name="com.halo.player.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
-33-->[androidx.core:core:1.15.0] C:\Users\admin\.gradle\caches\8.13\transforms\5e772401e788df8300c35000b056f838\transformed\core-1.15.0\AndroidManifest.xml:23:9-81
+33-->[androidx.core:core:1.15.0] C:\Users\admin\.gradle\caches\9.7.1\transforms\4592a94be38c19fca54ce341af08252f\transformed\core-1.15.0\AndroidManifest.xml:23:9-81
 34        android:protectionLevel="signature" />
-34-->[androidx.core:core:1.15.0] C:\Users\admin\.gradle\caches\8.13\transforms\5e772401e788df8300c35000b056f838\transformed\core-1.15.0\AndroidManifest.xml:24:9-44
+34-->[androidx.core:core:1.15.0] C:\Users\admin\.gradle\caches\9.7.1\transforms\4592a94be38c19fca54ce341af08252f\transformed\core-1.15.0\AndroidManifest.xml:24:9-44
 35
 36    <uses-permission android:name="com.halo.player.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
-36-->[androidx.core:core:1.15.0] C:\Users\admin\.gradle\caches\8.13\transforms\5e772401e788df8300c35000b056f838\transformed\core-1.15.0\AndroidManifest.xml:26:5-97
-36-->[androidx.core:core:1.15.0] C:\Users\admin\.gradle\caches\8.13\transforms\5e772401e788df8300c35000b056f838\transformed\core-1.15.0\AndroidManifest.xml:26:22-94
+36-->[androidx.core:core:1.15.0] C:\Users\admin\.gradle\caches\9.7.1\transforms\4592a94be38c19fca54ce341af08252f\transformed\core-1.15.0\AndroidManifest.xml:26:5-97
+36-->[androidx.core:core:1.15.0] C:\Users\admin\.gradle\caches\9.7.1\transforms\4592a94be38c19fca54ce341af08252f\transformed\core-1.15.0\AndroidManifest.xml:26:22-94
 37
 38    <application
-38-->E:\diutup\app\src\main\AndroidManifest.xml:26:5-133:19
+38-->E:\diutup\app\src\main\AndroidManifest.xml:26:5-113:19
 39        android:name="com.halo.player.HaloApplication"
 39-->E:\diutup\app\src\main\AndroidManifest.xml:27:9-40
 40        android:allowBackup="true"
 40-->E:\diutup\app\src\main\AndroidManifest.xml:28:9-35
 41        android:appComponentFactory="androidx.core.app.CoreComponentFactory"
-41-->[androidx.core:core:1.15.0] C:\Users\admin\.gradle\caches\8.13\transforms\5e772401e788df8300c35000b056f838\transformed\core-1.15.0\AndroidManifest.xml:28:18-86
+41-->[androidx.core:core:1.15.0] C:\Users\admin\.gradle\caches\9.7.1\transforms\4592a94be38c19fca54ce341af08252f\transformed\core-1.15.0\AndroidManifest.xml:28:18-86
 42        android:dataExtractionRules="@xml/data_extraction_rules"
 42-->E:\diutup\app\src\main\AndroidManifest.xml:29:9-65
 43        android:debuggable="true"
@@ -77,294 +77,257 @@
 46-->E:\diutup\app\src\main\AndroidManifest.xml:31:9-55
 47        android:label="@string/app_name"
 47-->E:\diutup\app\src\main\AndroidManifest.xml:32:9-41
-48        android:roundIcon="@android:drawable/ic_media_play"
-48-->E:\diutup\app\src\main\AndroidManifest.xml:33:9-60
-49        android:supportsRtl="true"
-49-->E:\diutup\app\src\main\AndroidManifest.xml:34:9-35
-50        android:testOnly="true"
-51        android:theme="@style/Theme.HaloPlayer"
-51-->E:\diutup\app\src\main\AndroidManifest.xml:35:9-48
-52        android:usesCleartextTraffic="true" >
-52-->E:\diutup\app\src\main\AndroidManifest.xml:36:9-44
-53        <activity
-53-->E:\diutup\app\src\main\AndroidManifest.xml:39:9-65:20
-54            android:name="com.halo.player.MainActivity"
-54-->E:\diutup\app\src\main\AndroidManifest.xml:40:13-41
-55            android:exported="true"
-55-->E:\diutup\app\src\main\AndroidManifest.xml:41:13-36
-56            android:launchMode="singleTop"
-56-->E:\diutup\app\src\main\AndroidManifest.xml:42:13-43
-57            android:windowSoftInputMode="adjustResize" >
-57-->E:\diutup\app\src\main\AndroidManifest.xml:43:13-55
-58            <intent-filter>
-58-->E:\diutup\app\src\main\AndroidManifest.xml:44:13-47:29
-59                <action android:name="android.intent.action.MAIN" />
-59-->E:\diutup\app\src\main\AndroidManifest.xml:45:17-69
-59-->E:\diutup\app\src\main\AndroidManifest.xml:45:25-66
-60
-61                <category android:name="android.intent.category.LAUNCHER" />
-61-->E:\diutup\app\src\main\AndroidManifest.xml:46:17-77
-61-->E:\diutup\app\src\main\AndroidManifest.xml:46:27-74
-62            </intent-filter>
-63
-64            <!-- Hỗ trợ chia sẻ 1 chạm từ ứng dụng YouTube chính thức -->
-65            <intent-filter>
-65-->E:\diutup\app\src\main\AndroidManifest.xml:50:13-54:29
-66                <action android:name="android.intent.action.SEND" />
-66-->E:\diutup\app\src\main\AndroidManifest.xml:51:17-69
-66-->E:\diutup\app\src\main\AndroidManifest.xml:51:25-66
-67
-68                <category android:name="android.intent.category.DEFAULT" />
-68-->E:\diutup\app\src\main\AndroidManifest.xml:52:17-76
-68-->E:\diutup\app\src\main\AndroidManifest.xml:52:27-73
-69
-70                <data android:mimeType="text/plain" />
-70-->E:\diutup\app\src\main\AndroidManifest.xml:53:17-55
-70-->E:\diutup\app\src\main\AndroidManifest.xml:53:23-52
-71            </intent-filter>
-72
-73            <!-- Hỗ trợ mở trực tiếp link YouTube -->
-74            <intent-filter>
-74-->E:\diutup\app\src\main\AndroidManifest.xml:57:13-64:29
-75                <action android:name="android.intent.action.VIEW" />
-75-->E:\diutup\app\src\main\AndroidManifest.xml:58:17-69
-75-->E:\diutup\app\src\main\AndroidManifest.xml:58:25-66
-76
-77                <category android:name="android.intent.category.DEFAULT" />
-77-->E:\diutup\app\src\main\AndroidManifest.xml:52:17-76
-77-->E:\diutup\app\src\main\AndroidManifest.xml:52:27-73
-78                <category android:name="android.intent.category.BROWSABLE" />
-78-->E:\diutup\app\src\main\AndroidManifest.xml:60:17-78
-78-->E:\diutup\app\src\main\AndroidManifest.xml:60:27-75
-79
-80                <data
-80-->E:\diutup\app\src\main\AndroidManifest.xml:53:17-55
-81                    android:host="www.youtube.com"
-81-->E:\diutup\app\src\main\AndroidManifest.xml:61:46-76
-82                    android:scheme="https" />
-82-->E:\diutup\app\src\main\AndroidManifest.xml:61:23-45
-83                <data
-83-->E:\diutup\app\src\main\AndroidManifest.xml:53:17-55
-84                    android:host="m.youtube.com"
-84-->E:\diutup\app\src\main\AndroidManifest.xml:61:46-76
-85                    android:scheme="https" />
-85-->E:\diutup\app\src\main\AndroidManifest.xml:61:23-45
-86                <data
-86-->E:\diutup\app\src\main\AndroidManifest.xml:53:17-55
-87                    android:host="youtu.be"
-87-->E:\diutup\app\src\main\AndroidManifest.xml:61:46-76
-88                    android:scheme="https" />
-88-->E:\diutup\app\src\main\AndroidManifest.xml:61:23-45
-89            </intent-filter>
-90        </activity>
-91
-92        <!-- Media3 Playback Service for Background Audio -->
-93        <service
-93-->E:\diutup\app\src\main\AndroidManifest.xml:68:9-76:19
-94            android:name="com.halo.player.playback.service.HaloPlaybackService"
-94-->E:\diutup\app\src\main\AndroidManifest.xml:69:13-65
-95            android:exported="true"
-95-->E:\diutup\app\src\main\AndroidManifest.xml:70:13-36
-96            android:foregroundServiceType="mediaPlayback" >
-96-->E:\diutup\app\src\main\AndroidManifest.xml:71:13-58
-97            <intent-filter>
-97-->E:\diutup\app\src\main\AndroidManifest.xml:72:13-75:29
-98                <action android:name="androidx.media3.session.MediaSessionService" />
-98-->E:\diutup\app\src\main\AndroidManifest.xml:73:17-86
-98-->E:\diutup\app\src\main\AndroidManifest.xml:73:25-83
-99                <action android:name="android.media.browse.MediaBrowserService" />
-99-->E:\diutup\app\src\main\AndroidManifest.xml:74:17-83
-99-->E:\diutup\app\src\main\AndroidManifest.xml:74:25-80
-100            </intent-filter>
-101        </service>
-102
-103        <!-- BroadcastReceiver for Notification Control Actions (Android 12-14 Compliance) -->
-104        <receiver
-104-->E:\diutup\app\src\main\AndroidManifest.xml:79:9-89:20
-105            android:name="com.halo.player.playback.service.PlayItMediaActionReceiver"
-105-->E:\diutup\app\src\main\AndroidManifest.xml:80:13-71
-106            android:exported="true" >
-106-->E:\diutup\app\src\main\AndroidManifest.xml:81:13-36
-107            <intent-filter>
-107-->E:\diutup\app\src\main\AndroidManifest.xml:82:13-88:29
-108                <action android:name="com.halo.player.ACTION_PLAY_PAUSE" />
-108-->E:\diutup\app\src\main\AndroidManifest.xml:83:17-76
-108-->E:\diutup\app\src\main\AndroidManifest.xml:83:25-73
-109                <action android:name="com.halo.player.ACTION_PREVIOUS" />
-109-->E:\diutup\app\src\main\AndroidManifest.xml:84:17-74
-109-->E:\diutup\app\src\main\AndroidManifest.xml:84:25-71
-110                <action android:name="com.halo.player.ACTION_NEXT" />
-110-->E:\diutup\app\src\main\AndroidManifest.xml:85:17-70
-110-->E:\diutup\app\src\main\AndroidManifest.xml:85:25-67
-111                <action android:name="com.halo.player.ACTION_FAVORITE" />
-111-->E:\diutup\app\src\main\AndroidManifest.xml:86:17-74
-111-->E:\diutup\app\src\main\AndroidManifest.xml:86:25-71
-112                <action android:name="com.halo.player.ACTION_OPEN_CONTENT" />
-112-->E:\diutup\app\src\main\AndroidManifest.xml:87:17-78
-112-->E:\diutup\app\src\main\AndroidManifest.xml:87:25-75
-113            </intent-filter>
-114        </receiver>
-115
-116        <!-- Notification Listener Service: Observes active media sessions and system media notifications -->
-117        <service
-117-->E:\diutup\app\src\main\AndroidManifest.xml:92:9-100:19
-118            android:name="com.halo.player.companion.media.PlayItNotificationListenerService"
-118-->E:\diutup\app\src\main\AndroidManifest.xml:93:13-78
-119            android:exported="true"
-119-->E:\diutup\app\src\main\AndroidManifest.xml:96:13-36
-120            android:label="@string/app_name"
-120-->E:\diutup\app\src\main\AndroidManifest.xml:94:13-45
-121            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE" >
-121-->E:\diutup\app\src\main\AndroidManifest.xml:95:13-87
-122            <intent-filter>
-122-->E:\diutup\app\src\main\AndroidManifest.xml:97:13-99:29
-123                <action android:name="android.service.notification.NotificationListenerService" />
-123-->E:\diutup\app\src\main\AndroidManifest.xml:98:17-99
-123-->E:\diutup\app\src\main\AndroidManifest.xml:98:25-96
-124            </intent-filter>
-125        </service>
-126
-127        <!-- Floating Overlay Service: Draggable bubble and expanded control center foreground service -->
-128        <service
-128-->E:\diutup\app\src\main\AndroidManifest.xml:103:9-106:61
-129            android:name="com.halo.player.companion.overlay.FloatingOverlayService"
-129-->E:\diutup\app\src\main\AndroidManifest.xml:104:13-69
-130            android:exported="false"
-130-->E:\diutup\app\src\main\AndroidManifest.xml:105:13-37
-131            android:foregroundServiceType="mediaPlayback" />
-131-->E:\diutup\app\src\main\AndroidManifest.xml:106:13-58
-132
-133        <!-- Floating Bubble Service: Bong bóng nổi điều khiển trên màn hình -->
-134        <service
-134-->E:\diutup\app\src\main\AndroidManifest.xml:109:9-112:61
-135            android:name="com.halo.player.companion.bubble.PlayItFloatingBubbleService"
-135-->E:\diutup\app\src\main\AndroidManifest.xml:110:13-73
-136            android:exported="false"
-136-->E:\diutup\app\src\main\AndroidManifest.xml:111:13-37
-137            android:foregroundServiceType="mediaPlayback" />
-137-->E:\diutup\app\src\main\AndroidManifest.xml:112:13-58
-138
-139        <!-- Accessibility Service: Tự động bấm Skip Ads YouTube và nhận diện tiêu đề -->
-140        <service
-140-->E:\diutup\app\src\main\AndroidManifest.xml:115:9-126:19
-141            android:name="com.halo.player.companion.accessibility.PlayItAccessibilityService"
-141-->E:\diutup\app\src\main\AndroidManifest.xml:116:13-79
-142            android:exported="true"
-142-->E:\diutup\app\src\main\AndroidManifest.xml:119:13-36
-143            android:label="Play It - Tự động Bỏ qua quảng cáo"
-143-->E:\diutup\app\src\main\AndroidManifest.xml:117:13-63
-144            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE" >
-144-->E:\diutup\app\src\main\AndroidManifest.xml:118:13-79
-145            <intent-filter>
-145-->E:\diutup\app\src\main\AndroidManifest.xml:120:13-122:29
-146                <action android:name="android.accessibilityservice.AccessibilityService" />
-146-->E:\diutup\app\src\main\AndroidManifest.xml:121:17-92
-146-->E:\diutup\app\src\main\AndroidManifest.xml:121:25-89
-147            </intent-filter>
-148
-149            <meta-data
-149-->E:\diutup\app\src\main\AndroidManifest.xml:123:13-125:72
-150                android:name="android.accessibilityservice"
-150-->E:\diutup\app\src\main\AndroidManifest.xml:124:17-60
-151                android:resource="@xml/accessibility_service_config" />
-151-->E:\diutup\app\src\main\AndroidManifest.xml:125:17-69
-152        </service>
-153
-154        <!-- Black Screen Overlay Service: Tắt màn hình nghe nhạc YouTube không bị gián đoạn -->
-155        <service
-155-->E:\diutup\app\src\main\AndroidManifest.xml:129:9-131:40
-156            android:name="com.halo.player.companion.blackscreen.BlackScreenOverlayService"
-156-->E:\diutup\app\src\main\AndroidManifest.xml:130:13-76
-157            android:exported="false" />
-157-->E:\diutup\app\src\main\AndroidManifest.xml:131:13-37
+48        android:networkSecurityConfig="@xml/network_security_config"
+48-->E:\diutup\app\src\main\AndroidManifest.xml:33:9-69
+49        android:roundIcon="@android:drawable/ic_media_play"
+49-->E:\diutup\app\src\main\AndroidManifest.xml:34:9-60
+50        android:supportsRtl="true"
+50-->E:\diutup\app\src\main\AndroidManifest.xml:35:9-35
+51        android:theme="@style/Theme.HaloPlayer" >
+51-->E:\diutup\app\src\main\AndroidManifest.xml:36:9-48
+52        <activity
+52-->E:\diutup\app\src\main\AndroidManifest.xml:39:9-65:20
+53            android:name="com.halo.player.MainActivity"
+53-->E:\diutup\app\src\main\AndroidManifest.xml:40:13-41
+54            android:exported="true"
+54-->E:\diutup\app\src\main\AndroidManifest.xml:41:13-36
+55            android:launchMode="singleTop"
+55-->E:\diutup\app\src\main\AndroidManifest.xml:42:13-43
+56            android:windowSoftInputMode="adjustResize" >
+56-->E:\diutup\app\src\main\AndroidManifest.xml:43:13-55
+57            <intent-filter>
+57-->E:\diutup\app\src\main\AndroidManifest.xml:44:13-47:29
+58                <action android:name="android.intent.action.MAIN" />
+58-->E:\diutup\app\src\main\AndroidManifest.xml:45:17-69
+58-->E:\diutup\app\src\main\AndroidManifest.xml:45:25-66
+59
+60                <category android:name="android.intent.category.LAUNCHER" />
+60-->E:\diutup\app\src\main\AndroidManifest.xml:46:17-77
+60-->E:\diutup\app\src\main\AndroidManifest.xml:46:27-74
+61            </intent-filter>
+62
+63            <!-- Hỗ trợ chia sẻ 1 chạm từ ứng dụng YouTube chính thức -->
+64            <intent-filter>
+64-->E:\diutup\app\src\main\AndroidManifest.xml:50:13-54:29
+65                <action android:name="android.intent.action.SEND" />
+65-->E:\diutup\app\src\main\AndroidManifest.xml:51:17-69
+65-->E:\diutup\app\src\main\AndroidManifest.xml:51:25-66
+66
+67                <category android:name="android.intent.category.DEFAULT" />
+67-->E:\diutup\app\src\main\AndroidManifest.xml:52:17-76
+67-->E:\diutup\app\src\main\AndroidManifest.xml:52:27-73
+68
+69                <data android:mimeType="text/plain" />
+69-->E:\diutup\app\src\main\AndroidManifest.xml:53:17-55
+69-->E:\diutup\app\src\main\AndroidManifest.xml:53:23-52
+70            </intent-filter>
+71
+72            <!-- Hỗ trợ mở trực tiếp link YouTube -->
+73            <intent-filter>
+73-->E:\diutup\app\src\main\AndroidManifest.xml:57:13-64:29
+74                <action android:name="android.intent.action.VIEW" />
+74-->E:\diutup\app\src\main\AndroidManifest.xml:58:17-69
+74-->E:\diutup\app\src\main\AndroidManifest.xml:58:25-66
+75
+76                <category android:name="android.intent.category.DEFAULT" />
+76-->E:\diutup\app\src\main\AndroidManifest.xml:52:17-76
+76-->E:\diutup\app\src\main\AndroidManifest.xml:52:27-73
+77                <category android:name="android.intent.category.BROWSABLE" />
+77-->E:\diutup\app\src\main\AndroidManifest.xml:60:17-78
+77-->E:\diutup\app\src\main\AndroidManifest.xml:60:27-75
+78
+79                <data
+79-->E:\diutup\app\src\main\AndroidManifest.xml:53:17-55
+80                    android:host="www.youtube.com"
+80-->E:\diutup\app\src\main\AndroidManifest.xml:61:46-76
+81                    android:scheme="https" />
+81-->E:\diutup\app\src\main\AndroidManifest.xml:61:23-45
+82                <data
+82-->E:\diutup\app\src\main\AndroidManifest.xml:53:17-55
+83                    android:host="m.youtube.com"
+83-->E:\diutup\app\src\main\AndroidManifest.xml:61:46-76
+84                    android:scheme="https" />
+84-->E:\diutup\app\src\main\AndroidManifest.xml:61:23-45
+85                <data
+85-->E:\diutup\app\src\main\AndroidManifest.xml:53:17-55
+86                    android:host="youtu.be"
+86-->E:\diutup\app\src\main\AndroidManifest.xml:61:46-76
+87                    android:scheme="https" />
+87-->E:\diutup\app\src\main\AndroidManifest.xml:61:23-45
+88            </intent-filter>
+89        </activity>
+90
+91        <!-- Media3 Playback Service for Background Audio -->
+92        <service
+92-->E:\diutup\app\src\main\AndroidManifest.xml:68:9-76:19
+93            android:name="com.halo.player.playback.service.HaloPlaybackService"
+93-->E:\diutup\app\src\main\AndroidManifest.xml:69:13-65
+94            android:exported="true"
+94-->E:\diutup\app\src\main\AndroidManifest.xml:70:13-36
+95            android:foregroundServiceType="mediaPlayback" >
+95-->E:\diutup\app\src\main\AndroidManifest.xml:71:13-58
+96            <intent-filter>
+96-->E:\diutup\app\src\main\AndroidManifest.xml:72:13-75:29
+97                <action android:name="androidx.media3.session.MediaSessionService" />
+97-->E:\diutup\app\src\main\AndroidManifest.xml:73:17-86
+97-->E:\diutup\app\src\main\AndroidManifest.xml:73:25-83
+98                <action android:name="android.media.browse.MediaBrowserService" />
+98-->E:\diutup\app\src\main\AndroidManifest.xml:74:17-83
+98-->E:\diutup\app\src\main\AndroidManifest.xml:74:25-80
+99            </intent-filter>
+100        </service>
+101
+102        <!-- BroadcastReceiver for Notification Control Actions (Android 12-14 Compliance) -->
+103        <receiver
+103-->E:\diutup\app\src\main\AndroidManifest.xml:79:9-89:20
+104            android:name="com.halo.player.playback.service.PlayItMediaActionReceiver"
+104-->E:\diutup\app\src\main\AndroidManifest.xml:80:13-71
+105            android:exported="true" >
+105-->E:\diutup\app\src\main\AndroidManifest.xml:81:13-36
+106            <intent-filter>
+106-->E:\diutup\app\src\main\AndroidManifest.xml:82:13-88:29
+107                <action android:name="com.halo.player.ACTION_PLAY_PAUSE" />
+107-->E:\diutup\app\src\main\AndroidManifest.xml:83:17-76
+107-->E:\diutup\app\src\main\AndroidManifest.xml:83:25-73
+108                <action android:name="com.halo.player.ACTION_PREVIOUS" />
+108-->E:\diutup\app\src\main\AndroidManifest.xml:84:17-74
+108-->E:\diutup\app\src\main\AndroidManifest.xml:84:25-71
+109                <action android:name="com.halo.player.ACTION_NEXT" />
+109-->E:\diutup\app\src\main\AndroidManifest.xml:85:17-70
+109-->E:\diutup\app\src\main\AndroidManifest.xml:85:25-67
+110                <action android:name="com.halo.player.ACTION_FAVORITE" />
+110-->E:\diutup\app\src\main\AndroidManifest.xml:86:17-74
+110-->E:\diutup\app\src\main\AndroidManifest.xml:86:25-71
+111                <action android:name="com.halo.player.ACTION_OPEN_CONTENT" />
+111-->E:\diutup\app\src\main\AndroidManifest.xml:87:17-78
+111-->E:\diutup\app\src\main\AndroidManifest.xml:87:25-75
+112            </intent-filter>
+113        </receiver>
+114
+115        <!-- Notification Listener Service: Observes active media sessions and system media notifications -->
+116        <service
+116-->E:\diutup\app\src\main\AndroidManifest.xml:92:9-100:19
+117            android:name="com.halo.player.companion.media.PlayItNotificationListenerService"
+117-->E:\diutup\app\src\main\AndroidManifest.xml:93:13-78
+118            android:exported="true"
+118-->E:\diutup\app\src\main\AndroidManifest.xml:96:13-36
+119            android:label="@string/app_name"
+119-->E:\diutup\app\src\main\AndroidManifest.xml:94:13-45
+120            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE" >
+120-->E:\diutup\app\src\main\AndroidManifest.xml:95:13-87
+121            <intent-filter>
+121-->E:\diutup\app\src\main\AndroidManifest.xml:97:13-99:29
+122                <action android:name="android.service.notification.NotificationListenerService" />
+122-->E:\diutup\app\src\main\AndroidManifest.xml:98:17-99
+122-->E:\diutup\app\src\main\AndroidManifest.xml:98:25-96
+123            </intent-filter>
+124        </service>
+125
+126        <!-- Floating Bubble Service: Bong bóng nổi điều khiển trên màn hình -->
+127        <service
+127-->E:\diutup\app\src\main\AndroidManifest.xml:103:9-106:61
+128            android:name="com.halo.player.companion.bubble.PlayItFloatingBubbleService"
+128-->E:\diutup\app\src\main\AndroidManifest.xml:104:13-73
+129            android:exported="false"
+129-->E:\diutup\app\src\main\AndroidManifest.xml:105:13-37
+130            android:foregroundServiceType="mediaPlayback" />
+130-->E:\diutup\app\src\main\AndroidManifest.xml:106:13-58
+131
+132        <!-- Black Screen Overlay Service: Tắt màn hình nghe nhạc không bị gián đoạn -->
+133        <service
+133-->E:\diutup\app\src\main\AndroidManifest.xml:109:9-111:40
+134            android:name="com.halo.player.companion.blackscreen.BlackScreenOverlayService"
+134-->E:\diutup\app\src\main\AndroidManifest.xml:110:13-76
+135            android:exported="false" />
+135-->E:\diutup\app\src\main\AndroidManifest.xml:111:13-37
+136
+137        <provider
+137-->[androidx.emoji2:emoji2:1.3.0] C:\Users\admin\.gradle\caches\9.7.1\transforms\d8150e8b6f0f3d2aca8f0d1515982427\transformed\emoji2-1.3.0\AndroidManifest.xml:24:9-32:20
+138            android:name="androidx.startup.InitializationProvider"
+138-->[androidx.emoji2:emoji2:1.3.0] C:\Users\admin\.gradle\caches\9.7.1\transforms\d8150e8b6f0f3d2aca8f0d1515982427\transformed\emoji2-1.3.0\AndroidManifest.xml:25:13-67
+139            android:authorities="com.halo.player.androidx-startup"
+139-->[androidx.emoji2:emoji2:1.3.0] C:\Users\admin\.gradle\caches\9.7.1\transforms\d8150e8b6f0f3d2aca8f0d1515982427\transformed\emoji2-1.3.0\AndroidManifest.xml:26:13-68
+140            android:exported="false" >
+140-->[androidx.emoji2:emoji2:1.3.0] C:\Users\admin\.gradle\caches\9.7.1\transforms\d8150e8b6f0f3d2aca8f0d1515982427\transformed\emoji2-1.3.0\AndroidManifest.xml:27:13-37
+141            <meta-data
+141-->[androidx.emoji2:emoji2:1.3.0] C:\Users\admin\.gradle\caches\9.7.1\transforms\d8150e8b6f0f3d2aca8f0d1515982427\transformed\emoji2-1.3.0\AndroidManifest.xml:29:13-31:52
+142                android:name="androidx.emoji2.text.EmojiCompatInitializer"
+142-->[androidx.emoji2:emoji2:1.3.0] C:\Users\admin\.gradle\caches\9.7.1\transforms\d8150e8b6f0f3d2aca8f0d1515982427\transformed\emoji2-1.3.0\AndroidManifest.xml:30:17-75
+143                android:value="androidx.startup" />
+143-->[androidx.emoji2:emoji2:1.3.0] C:\Users\admin\.gradle\caches\9.7.1\transforms\d8150e8b6f0f3d2aca8f0d1515982427\transformed\emoji2-1.3.0\AndroidManifest.xml:31:17-49
+144            <meta-data
+144-->[androidx.lifecycle:lifecycle-process:2.8.7] C:\Users\admin\.gradle\caches\9.7.1\transforms\b3cdc3ef95150d9a65e3740bead8c822\transformed\lifecycle-process-2.8.7\AndroidManifest.xml:29:13-31:52
+145                android:name="androidx.lifecycle.ProcessLifecycleInitializer"
+145-->[androidx.lifecycle:lifecycle-process:2.8.7] C:\Users\admin\.gradle\caches\9.7.1\transforms\b3cdc3ef95150d9a65e3740bead8c822\transformed\lifecycle-process-2.8.7\AndroidManifest.xml:30:17-78
+146                android:value="androidx.startup" />
+146-->[androidx.lifecycle:lifecycle-process:2.8.7] C:\Users\admin\.gradle\caches\9.7.1\transforms\b3cdc3ef95150d9a65e3740bead8c822\transformed\lifecycle-process-2.8.7\AndroidManifest.xml:31:17-49
+147            <meta-data
+147-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\admin\.gradle\caches\9.7.1\transforms\db327ed4071b76eb0d096733b65439f2\transformed\profileinstaller-1.3.1\AndroidManifest.xml:29:13-31:52
+148                android:name="androidx.profileinstaller.ProfileInstallerInitializer"
+148-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\admin\.gradle\caches\9.7.1\transforms\db327ed4071b76eb0d096733b65439f2\transformed\profileinstaller-1.3.1\AndroidManifest.xml:30:17-85
+149                android:value="androidx.startup" />
+149-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\admin\.gradle\caches\9.7.1\transforms\db327ed4071b76eb0d096733b65439f2\transformed\profileinstaller-1.3.1\AndroidManifest.xml:31:17-49
+150        </provider>
+151
+152        <activity
+152-->[androidx.compose.ui:ui-test-manifest:1.7.5] C:\Users\admin\.gradle\caches\9.7.1\transforms\6e1426d801fb82ed030ecfe81b8e8b98\transformed\ui-test-manifest-1.7.5\AndroidManifest.xml:23:9-25:39
+153            android:name="androidx.activity.ComponentActivity"
+153-->[androidx.compose.ui:ui-test-manifest:1.7.5] C:\Users\admin\.gradle\caches\9.7.1\transforms\6e1426d801fb82ed030ecfe81b8e8b98\transformed\ui-test-manifest-1.7.5\AndroidManifest.xml:24:13-63
+154            android:exported="true" />
+154-->[androidx.compose.ui:ui-test-manifest:1.7.5] C:\Users\admin\.gradle\caches\9.7.1\transforms\6e1426d801fb82ed030ecfe81b8e8b98\transformed\ui-test-manifest-1.7.5\AndroidManifest.xml:25:13-36
+155        <activity
+155-->[androidx.compose.ui:ui-tooling-android:1.7.5] C:\Users\admin\.gradle\caches\9.7.1\transforms\2c110117d97ffca5bd09db6e3a6defb8\transformed\ui-tooling-release\AndroidManifest.xml:23:9-25:39
+156            android:name="androidx.compose.ui.tooling.PreviewActivity"
+156-->[androidx.compose.ui:ui-tooling-android:1.7.5] C:\Users\admin\.gradle\caches\9.7.1\transforms\2c110117d97ffca5bd09db6e3a6defb8\transformed\ui-tooling-release\AndroidManifest.xml:24:13-71
+157            android:exported="true" />
+157-->[androidx.compose.ui:ui-tooling-android:1.7.5] C:\Users\admin\.gradle\caches\9.7.1\transforms\2c110117d97ffca5bd09db6e3a6defb8\transformed\ui-tooling-release\AndroidManifest.xml:25:13-36
 158
-159        <provider
-159-->[androidx.emoji2:emoji2:1.3.0] C:\Users\admin\.gradle\caches\8.13\transforms\dce9f647a7190d46fa06adcdfd424caf\transformed\emoji2-1.3.0\AndroidManifest.xml:24:9-32:20
-160            android:name="androidx.startup.InitializationProvider"
-160-->[androidx.emoji2:emoji2:1.3.0] C:\Users\admin\.gradle\caches\8.13\transforms\dce9f647a7190d46fa06adcdfd424caf\transformed\emoji2-1.3.0\AndroidManifest.xml:25:13-67
-161            android:authorities="com.halo.player.androidx-startup"
-161-->[androidx.emoji2:emoji2:1.3.0] C:\Users\admin\.gradle\caches\8.13\transforms\dce9f647a7190d46fa06adcdfd424caf\transformed\emoji2-1.3.0\AndroidManifest.xml:26:13-68
-162            android:exported="false" >
-162-->[androidx.emoji2:emoji2:1.3.0] C:\Users\admin\.gradle\caches\8.13\transforms\dce9f647a7190d46fa06adcdfd424caf\transformed\emoji2-1.3.0\AndroidManifest.xml:27:13-37
-163            <meta-data
-163-->[androidx.emoji2:emoji2:1.3.0] C:\Users\admin\.gradle\caches\8.13\transforms\dce9f647a7190d46fa06adcdfd424caf\transformed\emoji2-1.3.0\AndroidManifest.xml:29:13-31:52
-164                android:name="androidx.emoji2.text.EmojiCompatInitializer"
-164-->[androidx.emoji2:emoji2:1.3.0] C:\Users\admin\.gradle\caches\8.13\transforms\dce9f647a7190d46fa06adcdfd424caf\transformed\emoji2-1.3.0\AndroidManifest.xml:30:17-75
-165                android:value="androidx.startup" />
-165-->[androidx.emoji2:emoji2:1.3.0] C:\Users\admin\.gradle\caches\8.13\transforms\dce9f647a7190d46fa06adcdfd424caf\transformed\emoji2-1.3.0\AndroidManifest.xml:31:17-49
-166            <meta-data
-166-->[androidx.lifecycle:lifecycle-process:2.8.7] C:\Users\admin\.gradle\caches\8.13\transforms\5bfa1cbb2df0c5ad2dfb90aafa1d775e\transformed\lifecycle-process-2.8.7\AndroidManifest.xml:29:13-31:52
-167                android:name="androidx.lifecycle.ProcessLifecycleInitializer"
-167-->[androidx.lifecycle:lifecycle-process:2.8.7] C:\Users\admin\.gradle\caches\8.13\transforms\5bfa1cbb2df0c5ad2dfb90aafa1d775e\transformed\lifecycle-process-2.8.7\AndroidManifest.xml:30:17-78
-168                android:value="androidx.startup" />
-168-->[androidx.lifecycle:lifecycle-process:2.8.7] C:\Users\admin\.gradle\caches\8.13\transforms\5bfa1cbb2df0c5ad2dfb90aafa1d775e\transformed\lifecycle-process-2.8.7\AndroidManifest.xml:31:17-49
-169            <meta-data
-169-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\admin\.gradle\caches\8.13\transforms\dc2851bf1a6140425d169278b85dbc71\transformed\profileinstaller-1.3.1\AndroidManifest.xml:29:13-31:52
-170                android:name="androidx.profileinstaller.ProfileInstallerInitializer"
-170-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\admin\.gradle\caches\8.13\transforms\dc2851bf1a6140425d169278b85dbc71\transformed\profileinstaller-1.3.1\AndroidManifest.xml:30:17-85
-171                android:value="androidx.startup" />
-171-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\admin\.gradle\caches\8.13\transforms\dc2851bf1a6140425d169278b85dbc71\transformed\profileinstaller-1.3.1\AndroidManifest.xml:31:17-49
-172        </provider>
-173
-174        <activity
-174-->[androidx.compose.ui:ui-test-manifest:1.7.5] C:\Users\admin\.gradle\caches\8.13\transforms\88b9ec3c43ba7a07d7e4ccba520b9bec\transformed\ui-test-manifest-1.7.5\AndroidManifest.xml:23:9-25:39
-175            android:name="androidx.activity.ComponentActivity"
-175-->[androidx.compose.ui:ui-test-manifest:1.7.5] C:\Users\admin\.gradle\caches\8.13\transforms\88b9ec3c43ba7a07d7e4ccba520b9bec\transformed\ui-test-manifest-1.7.5\AndroidManifest.xml:24:13-63
-176            android:exported="true" />
-176-->[androidx.compose.ui:ui-test-manifest:1.7.5] C:\Users\admin\.gradle\caches\8.13\transforms\88b9ec3c43ba7a07d7e4ccba520b9bec\transformed\ui-test-manifest-1.7.5\AndroidManifest.xml:25:13-36
-177        <activity
-177-->[androidx.compose.ui:ui-tooling-android:1.7.5] C:\Users\admin\.gradle\caches\8.13\transforms\3027a10c908930b1431d50910a9ffe1a\transformed\ui-tooling-release\AndroidManifest.xml:23:9-25:39
-178            android:name="androidx.compose.ui.tooling.PreviewActivity"
-178-->[androidx.compose.ui:ui-tooling-android:1.7.5] C:\Users\admin\.gradle\caches\8.13\transforms\3027a10c908930b1431d50910a9ffe1a\transformed\ui-tooling-release\AndroidManifest.xml:24:13-71
-179            android:exported="true" />
-179-->[androidx.compose.ui:ui-tooling-android:1.7.5] C:\Users\admin\.gradle\caches\8.13\transforms\3027a10c908930b1431d50910a9ffe1a\transformed\ui-tooling-release\AndroidManifest.xml:25:13-36
-180
-181        <service
-181-->[androidx.room:room-runtime:2.6.1] C:\Users\admin\.gradle\caches\8.13\transforms\6c0587dd7c9a5df1d6997f1f9effa9ba\transformed\room-runtime-2.6.1\AndroidManifest.xml:24:9-28:63
-182            android:name="androidx.room.MultiInstanceInvalidationService"
-182-->[androidx.room:room-runtime:2.6.1] C:\Users\admin\.gradle\caches\8.13\transforms\6c0587dd7c9a5df1d6997f1f9effa9ba\transformed\room-runtime-2.6.1\AndroidManifest.xml:25:13-74
-183            android:directBootAware="true"
-183-->[androidx.room:room-runtime:2.6.1] C:\Users\admin\.gradle\caches\8.13\transforms\6c0587dd7c9a5df1d6997f1f9effa9ba\transformed\room-runtime-2.6.1\AndroidManifest.xml:26:13-43
-184            android:exported="false" />
-184-->[androidx.room:room-runtime:2.6.1] C:\Users\admin\.gradle\caches\8.13\transforms\6c0587dd7c9a5df1d6997f1f9effa9ba\transformed\room-runtime-2.6.1\AndroidManifest.xml:27:13-37
-185
-186        <receiver
-186-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\admin\.gradle\caches\8.13\transforms\dc2851bf1a6140425d169278b85dbc71\transformed\profileinstaller-1.3.1\AndroidManifest.xml:34:9-52:20
-187            android:name="androidx.profileinstaller.ProfileInstallReceiver"
-187-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\admin\.gradle\caches\8.13\transforms\dc2851bf1a6140425d169278b85dbc71\transformed\profileinstaller-1.3.1\AndroidManifest.xml:35:13-76
-188            android:directBootAware="false"
-188-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\admin\.gradle\caches\8.13\transforms\dc2851bf1a6140425d169278b85dbc71\transformed\profileinstaller-1.3.1\AndroidManifest.xml:36:13-44
-189            android:enabled="true"
-189-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\admin\.gradle\caches\8.13\transforms\dc2851bf1a6140425d169278b85dbc71\transformed\profileinstaller-1.3.1\AndroidManifest.xml:37:13-35
-190            android:exported="true"
-190-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\admin\.gradle\caches\8.13\transforms\dc2851bf1a6140425d169278b85dbc71\transformed\profileinstaller-1.3.1\AndroidManifest.xml:38:13-36
-191            android:permission="android.permission.DUMP" >
-191-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\admin\.gradle\caches\8.13\transforms\dc2851bf1a6140425d169278b85dbc71\transformed\profileinstaller-1.3.1\AndroidManifest.xml:39:13-57
-192            <intent-filter>
-192-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\admin\.gradle\caches\8.13\transforms\dc2851bf1a6140425d169278b85dbc71\transformed\profileinstaller-1.3.1\AndroidManifest.xml:40:13-42:29
-193                <action android:name="androidx.profileinstaller.action.INSTALL_PROFILE" />
-193-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\admin\.gradle\caches\8.13\transforms\dc2851bf1a6140425d169278b85dbc71\transformed\profileinstaller-1.3.1\AndroidManifest.xml:41:17-91
-193-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\admin\.gradle\caches\8.13\transforms\dc2851bf1a6140425d169278b85dbc71\transformed\profileinstaller-1.3.1\AndroidManifest.xml:41:25-88
-194            </intent-filter>
-195            <intent-filter>
-195-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\admin\.gradle\caches\8.13\transforms\dc2851bf1a6140425d169278b85dbc71\transformed\profileinstaller-1.3.1\AndroidManifest.xml:43:13-45:29
-196                <action android:name="androidx.profileinstaller.action.SKIP_FILE" />
-196-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\admin\.gradle\caches\8.13\transforms\dc2851bf1a6140425d169278b85dbc71\transformed\profileinstaller-1.3.1\AndroidManifest.xml:44:17-85
-196-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\admin\.gradle\caches\8.13\transforms\dc2851bf1a6140425d169278b85dbc71\transformed\profileinstaller-1.3.1\AndroidManifest.xml:44:25-82
-197            </intent-filter>
-198            <intent-filter>
-198-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\admin\.gradle\caches\8.13\transforms\dc2851bf1a6140425d169278b85dbc71\transformed\profileinstaller-1.3.1\AndroidManifest.xml:46:13-48:29
-199                <action android:name="androidx.profileinstaller.action.SAVE_PROFILE" />
-199-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\admin\.gradle\caches\8.13\transforms\dc2851bf1a6140425d169278b85dbc71\transformed\profileinstaller-1.3.1\AndroidManifest.xml:47:17-88
-199-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\admin\.gradle\caches\8.13\transforms\dc2851bf1a6140425d169278b85dbc71\transformed\profileinstaller-1.3.1\AndroidManifest.xml:47:25-85
-200            </intent-filter>
-201            <intent-filter>
-201-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\admin\.gradle\caches\8.13\transforms\dc2851bf1a6140425d169278b85dbc71\transformed\profileinstaller-1.3.1\AndroidManifest.xml:49:13-51:29
-202                <action android:name="androidx.profileinstaller.action.BENCHMARK_OPERATION" />
-202-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\admin\.gradle\caches\8.13\transforms\dc2851bf1a6140425d169278b85dbc71\transformed\profileinstaller-1.3.1\AndroidManifest.xml:50:17-95
-202-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\admin\.gradle\caches\8.13\transforms\dc2851bf1a6140425d169278b85dbc71\transformed\profileinstaller-1.3.1\AndroidManifest.xml:50:25-92
-203            </intent-filter>
-204        </receiver>
-205    </application>
-206
-207</manifest>
+159        <service
+159-->[androidx.room:room-runtime:2.6.1] C:\Users\admin\.gradle\caches\9.7.1\transforms\1013cfef232987d18579b7f9a8e7c6c6\transformed\room-runtime-2.6.1\AndroidManifest.xml:24:9-28:63
+160            android:name="androidx.room.MultiInstanceInvalidationService"
+160-->[androidx.room:room-runtime:2.6.1] C:\Users\admin\.gradle\caches\9.7.1\transforms\1013cfef232987d18579b7f9a8e7c6c6\transformed\room-runtime-2.6.1\AndroidManifest.xml:25:13-74
+161            android:directBootAware="true"
+161-->[androidx.room:room-runtime:2.6.1] C:\Users\admin\.gradle\caches\9.7.1\transforms\1013cfef232987d18579b7f9a8e7c6c6\transformed\room-runtime-2.6.1\AndroidManifest.xml:26:13-43
+162            android:exported="false" />
+162-->[androidx.room:room-runtime:2.6.1] C:\Users\admin\.gradle\caches\9.7.1\transforms\1013cfef232987d18579b7f9a8e7c6c6\transformed\room-runtime-2.6.1\AndroidManifest.xml:27:13-37
+163
+164        <receiver
+164-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\admin\.gradle\caches\9.7.1\transforms\db327ed4071b76eb0d096733b65439f2\transformed\profileinstaller-1.3.1\AndroidManifest.xml:34:9-52:20
+165            android:name="androidx.profileinstaller.ProfileInstallReceiver"
+165-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\admin\.gradle\caches\9.7.1\transforms\db327ed4071b76eb0d096733b65439f2\transformed\profileinstaller-1.3.1\AndroidManifest.xml:35:13-76
+166            android:directBootAware="false"
+166-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\admin\.gradle\caches\9.7.1\transforms\db327ed4071b76eb0d096733b65439f2\transformed\profileinstaller-1.3.1\AndroidManifest.xml:36:13-44
+167            android:enabled="true"
+167-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\admin\.gradle\caches\9.7.1\transforms\db327ed4071b76eb0d096733b65439f2\transformed\profileinstaller-1.3.1\AndroidManifest.xml:37:13-35
+168            android:exported="true"
+168-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\admin\.gradle\caches\9.7.1\transforms\db327ed4071b76eb0d096733b65439f2\transformed\profileinstaller-1.3.1\AndroidManifest.xml:38:13-36
+169            android:permission="android.permission.DUMP" >
+169-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\admin\.gradle\caches\9.7.1\transforms\db327ed4071b76eb0d096733b65439f2\transformed\profileinstaller-1.3.1\AndroidManifest.xml:39:13-57
+170            <intent-filter>
+170-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\admin\.gradle\caches\9.7.1\transforms\db327ed4071b76eb0d096733b65439f2\transformed\profileinstaller-1.3.1\AndroidManifest.xml:40:13-42:29
+171                <action android:name="androidx.profileinstaller.action.INSTALL_PROFILE" />
+171-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\admin\.gradle\caches\9.7.1\transforms\db327ed4071b76eb0d096733b65439f2\transformed\profileinstaller-1.3.1\AndroidManifest.xml:41:17-91
+171-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\admin\.gradle\caches\9.7.1\transforms\db327ed4071b76eb0d096733b65439f2\transformed\profileinstaller-1.3.1\AndroidManifest.xml:41:25-88
+172            </intent-filter>
+173            <intent-filter>
+173-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\admin\.gradle\caches\9.7.1\transforms\db327ed4071b76eb0d096733b65439f2\transformed\profileinstaller-1.3.1\AndroidManifest.xml:43:13-45:29
+174                <action android:name="androidx.profileinstaller.action.SKIP_FILE" />
+174-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\admin\.gradle\caches\9.7.1\transforms\db327ed4071b76eb0d096733b65439f2\transformed\profileinstaller-1.3.1\AndroidManifest.xml:44:17-85
+174-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\admin\.gradle\caches\9.7.1\transforms\db327ed4071b76eb0d096733b65439f2\transformed\profileinstaller-1.3.1\AndroidManifest.xml:44:25-82
+175            </intent-filter>
+176            <intent-filter>
+176-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\admin\.gradle\caches\9.7.1\transforms\db327ed4071b76eb0d096733b65439f2\transformed\profileinstaller-1.3.1\AndroidManifest.xml:46:13-48:29
+177                <action android:name="androidx.profileinstaller.action.SAVE_PROFILE" />
+177-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\admin\.gradle\caches\9.7.1\transforms\db327ed4071b76eb0d096733b65439f2\transformed\profileinstaller-1.3.1\AndroidManifest.xml:47:17-88
+177-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\admin\.gradle\caches\9.7.1\transforms\db327ed4071b76eb0d096733b65439f2\transformed\profileinstaller-1.3.1\AndroidManifest.xml:47:25-85
+178            </intent-filter>
+179            <intent-filter>
+179-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\admin\.gradle\caches\9.7.1\transforms\db327ed4071b76eb0d096733b65439f2\transformed\profileinstaller-1.3.1\AndroidManifest.xml:49:13-51:29
+180                <action android:name="androidx.profileinstaller.action.BENCHMARK_OPERATION" />
+180-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\admin\.gradle\caches\9.7.1\transforms\db327ed4071b76eb0d096733b65439f2\transformed\profileinstaller-1.3.1\AndroidManifest.xml:50:17-95
+180-->[androidx.profileinstaller:profileinstaller:1.3.1] C:\Users\admin\.gradle\caches\9.7.1\transforms\db327ed4071b76eb0d096733b65439f2\transformed\profileinstaller-1.3.1\AndroidManifest.xml:50:25-92
+181            </intent-filter>
+182        </receiver>
+183    </application>
+184
+185</manifest>

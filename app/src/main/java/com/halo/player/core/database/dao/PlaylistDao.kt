@@ -9,10 +9,26 @@ import com.halo.player.core.database.entity.PlaylistTrackCrossRef
 import com.halo.player.core.database.entity.TrackEntity
 import kotlinx.coroutines.flow.Flow
 
+data class PlaylistWithCount(
+    val id: Long,
+    val name: String,
+    val createdAt: Long,
+    val trackCount: Int
+)
+
 @Dao
 interface PlaylistDao {
     @Query("SELECT * FROM playlists ORDER BY name ASC")
     fun getAllPlaylists(): Flow<List<PlaylistEntity>>
+
+    @Query("""
+        SELECT p.id, p.name, p.createdAt, COUNT(pt.trackId) AS trackCount
+        FROM playlists p
+        LEFT JOIN playlist_tracks pt ON p.id = pt.playlistId
+        GROUP BY p.id
+        ORDER BY p.name ASC
+    """)
+    fun getAllPlaylistsWithCount(): Flow<List<PlaylistWithCount>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertPlaylist(playlist: PlaylistEntity): Long

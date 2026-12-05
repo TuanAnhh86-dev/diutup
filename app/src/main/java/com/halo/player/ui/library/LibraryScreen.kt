@@ -325,7 +325,7 @@ fun PlaylistItem(
                     color = TextPrimary
                 )
                 Text(
-                    text = "Danh sách phát cá nhân",
+                    text = if (playlist.trackCount > 0) "${playlist.trackCount} bài hát" else "Chưa có bài hát",
                     style = MaterialTheme.typography.bodyMedium,
                     color = TextSecondary
                 )

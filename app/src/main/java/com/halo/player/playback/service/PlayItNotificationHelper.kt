@@ -12,19 +12,16 @@ import android.graphics.PorterDuffXfermode
 import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.drawable.BitmapDrawable
-import android.net.Uri
 import android.util.LruCache
 import androidx.annotation.OptIn
 import androidx.core.app.NotificationCompat
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaStyleNotificationHelper
-import coil.ImageLoader
+import coil.imageLoader
 import coil.request.ImageRequest
 import coil.request.SuccessResult
-import com.halo.player.MainActivity
 import com.halo.player.R
-import com.halo.player.companion.youtube.YouTubeBackgroundEngine
 import com.halo.player.domain.model.AudioSourceType
 import com.halo.player.domain.model.Track
 import kotlinx.coroutines.Dispatchers
@@ -38,17 +35,12 @@ object PlayItNotificationHelper {
     const val ACTION_FAVORITE = "com.halo.player.ACTION_FAVORITE"
     const val ACTION_OPEN_CONTENT = "com.halo.player.ACTION_OPEN_CONTENT"
 
-    // Bộ nhớ đệm Bitmap tức thì trong RAM để không bao giờ phải tải lại ảnh khi đổi trạng thái Play/Pause
     private val bitmapCache = LruCache<String, Bitmap>(20)
 
     fun formatTitle(title: String?): String = (if (title.isNullOrBlank()) "Play It" else title).uppercase()
 
     fun formatArtist(artist: String?): String = artist ?: "Sẵn sàng phát nhạc"
 
-    /**
-     * Làm sạch tiêu đề video YouTube, loại bỏ các tag rác [Official MV], (Lyrics), (Audio)
-     * giúp thông báo trông cực kỳ gọn gàng, thanh lịch và dễ nhìn như Spotify.
-     */
     fun cleanDisplayTitle(raw: String?): String {
         if (raw.isNullOrBlank()) return "Play It"
         var title = raw.trim()
@@ -107,18 +99,20 @@ object PlayItNotificationHelper {
         isPlaying: Boolean,
         largeIcon: Bitmap? = null
     ): Notification {
-        // Nhấn vào thân thông báo: Kích hoạt ActionReceiver để chuyển mượt sang YouTube hoặc app với mốc thời gian thời gian thực
         val contentPendingIntent = createActionPendingIntent(context, ACTION_OPEN_CONTENT, 0)
-
         val prevPendingIntent = createActionPendingIntent(context, ACTION_PREVIOUS, 1)
         val playPausePendingIntent = createActionPendingIntent(context, ACTION_PLAY_PAUSE, 2)
         val nextPendingIntent = createActionPendingIntent(context, ACTION_NEXT, 3)
 
-        // Tiêu đề được làm sạch tinh tế, dễ đọc
         val displayTitle = cleanDisplayTitle(track?.title)
         val artist = formatArtist(track?.artist)
+        val subText = when (track?.sourceType) {
+            AudioSourceType.YOUTUBE -> "PLAY IT • YOUTUBE AUDIO"
+            AudioSourceType.DIRECT_URL -> "PLAY IT • STREAM"
+            AudioSourceType.LOCAL -> "PLAY IT • OFFLINE"
+            null -> "PLAY IT"
+        }
 
-        // MediaStyle chuẩn Android hiện đại (3 nút nổi bật: Prev, Play/Pause, Next)
         val mediaStyle = MediaStyleNotificationHelper.MediaStyle(mediaSession)
             .setShowActionsInCompactView(0, 1, 2)
 
@@ -127,14 +121,14 @@ object PlayItNotificationHelper {
             .setSmallIcon(R.drawable.ic_play)
             .setContentTitle(displayTitle)
             .setContentText(artist)
-            .setSubText("PLAY IT • NỀN YOUTUBE")
+            .setSubText(subText)
             .setContentIntent(contentPendingIntent)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setCategory(NotificationCompat.CATEGORY_TRANSPORT)
             .setPriority(NotificationCompat.PRIORITY_MAX)
-            .setColor(0xFF7C4DFF.toInt()) // Tím neon sang trọng, nổi bật trên cả nền sáng và tối
-            .setColorized(true) // Đồng bộ màu nền phát sáng mượt mà trên thanh trạng thái & màn hình khóa
-            .setShowWhen(false) // Ẩn mốc thời gian thừa thãi giúp giao diện gọn gàng tuyệt đối
+            .setColor(0xFF7C4DFF.toInt())
+            .setColorized(true)
+            .setShowWhen(false)
             .setOngoing(isPlaying)
             .addAction(R.drawable.ic_skip_previous, "Previous", prevPendingIntent)
             .addAction(
@@ -144,7 +138,6 @@ object PlayItNotificationHelper {
             )
             .addAction(R.drawable.ic_skip_next, "Next", nextPendingIntent)
 
-        // Ảnh bìa thumbnail YouTube sắc nét với góc bo Squircle sang trọng
         if (largeIcon != null) {
             val roundedIcon = try {
                 getRoundedSquareBitmap(largeIcon, 0.16f)
@@ -160,7 +153,6 @@ object PlayItNotificationHelper {
     suspend fun loadArtworkBitmap(context: Context, artworkUri: String?): Bitmap? = withContext(Dispatchers.IO) {
         if (artworkUri.isNullOrBlank()) return@withContext null
 
-        // 1. Kiểm tra RAM cache trước - tốc độ 0ms
         synchronized(bitmapCache) {
             val cached = bitmapCache.get(artworkUri)
             if (cached != null && !cached.isRecycled) {
@@ -168,13 +160,12 @@ object PlayItNotificationHelper {
             }
         }
 
-        // 2. Tải qua Coil với cấu hình tối ưu bộ nhớ
         try {
-            val loader = ImageLoader(context)
+            val loader = context.imageLoader
             val request = ImageRequest.Builder(context)
                 .data(artworkUri)
-                .allowHardware(false) // Software Bitmap cho RemoteViews
-                .size(320, 320) // Tối ưu kích thước chuẩn cho Notification, tiết kiệm RAM
+                .allowHardware(false)
+                .size(320, 320)
                 .build()
             val result = loader.execute(request)
             if (result is SuccessResult) {
@@ -187,7 +178,7 @@ object PlayItNotificationHelper {
                 }
             }
         } catch (e: Exception) {
-            // fallback
+            e.printStackTrace()
         }
         null
     }

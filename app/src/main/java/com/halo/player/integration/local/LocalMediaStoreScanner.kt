@@ -6,10 +6,16 @@ import android.net.Uri
 import android.provider.MediaStore
 import com.halo.player.domain.model.AudioSourceType
 import com.halo.player.domain.model.Track
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import javax.inject.Inject
+import javax.inject.Singleton
 
-class LocalMediaStoreScanner(private val context: Context) {
+@Singleton
+class LocalMediaStoreScanner @Inject constructor(
+    @ApplicationContext private val context: Context
+) {
 
     suspend fun scanAudioFiles(): List<Track> = withContext(Dispatchers.IO) {
         val trackList = mutableListOf<Track>()

@@ -7,8 +7,11 @@ import com.halo.player.domain.model.Track
 import com.halo.player.domain.repository.HistoryRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import javax.inject.Inject
+import javax.inject.Singleton
 
-class HistoryRepositoryImpl(
+@Singleton
+class HistoryRepositoryImpl @Inject constructor(
     private val historyDao: HistoryDao
 ) : HistoryRepository {
 

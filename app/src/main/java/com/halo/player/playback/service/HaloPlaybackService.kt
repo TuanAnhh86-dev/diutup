@@ -7,43 +7,44 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.graphics.Bitmap
-import android.media.AudioManager
 import android.os.Build
+import android.os.Bundle
 import androidx.annotation.OptIn
 import androidx.core.app.ServiceCompat
-import androidx.media3.common.ForwardingPlayer
-import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
+import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionResult
-import com.halo.player.HaloApplication
+import com.google.common.util.concurrent.Futures
+import com.google.common.util.concurrent.ListenableFuture
 import com.halo.player.MainActivity
 import com.halo.player.R
-import com.halo.player.companion.youtube.YouTubeBackgroundEngine
-import com.halo.player.companion.youtube.YouTubeHeadlessPlayer
-import com.halo.player.domain.model.AudioSourceType
-import com.halo.player.domain.model.Track
+import com.halo.player.domain.repository.AudioRepository
 import com.halo.player.playback.player.PlayerManager
-import com.halo.player.playback.queue.QueueManager
+import com.halo.player.playback.player.TrackMediaMapper
+import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
+@AndroidEntryPoint
 class HaloPlaybackService : MediaSessionService() {
 
-    private var mediaSession: MediaSession? = null
+    @Inject
     lateinit var playerManager: PlayerManager
-        private set
 
-    var youTubeHeadlessPlayer: YouTubeHeadlessPlayer? = null
-        private set
+    @Inject
+    lateinit var audioRepository: AudioRepository
 
-    var isYouTubeModeActive = false
+    private var mediaSession: MediaSession? = null
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
-    private val serviceScope = CoroutineScope(Dispatchers.Main + Job())
     private var lastArtworkUri: String? = null
     private var cachedLargeIcon: Bitmap? = null
     private var isForegroundService = false
@@ -51,23 +52,19 @@ class HaloPlaybackService : MediaSessionService() {
     companion object {
         const val CHANNEL_ID = "playit_playback_channel"
         const val NOTIFICATION_ID = 2002
-        const val ACTION_START_YOUTUBE_BACKGROUND = "com.halo.player.ACTION_START_YOUTUBE_BACKGROUND"
 
-        @Volatile
-        var instance: HaloPlaybackService? = null
-            private set
+        const val CMD_PLAY_TRACK = "com.halo.player.CMD_PLAY_TRACK"
+        const val CMD_PLAY_CURRENT_QUEUE = "com.halo.player.CMD_PLAY_CURRENT_QUEUE"
+        const val CMD_SET_VOLUME = "com.halo.player.CMD_SET_VOLUME"
+        const val EXTRA_START_POS_MS = "extra_start_pos_ms"
+        const val EXTRA_VOLUME = "extra_volume"
+        const val EXTRA_IS_RESOLVING = "extra_is_resolving"
+        const val EXTRA_ERROR_MESSAGE = "extra_error_message"
     }
 
     @OptIn(UnstableApi::class)
     override fun onCreate() {
         super.onCreate()
-        instance = this
-
-        val queueManager = QueueManager()
-        playerManager = PlayerManager(this, queueManager)
-        youTubeHeadlessPlayer = YouTubeHeadlessPlayer(this) {
-            updateYouTubeNotification()
-        }
 
         val sessionActivityPendingIntent = PendingIntent.getActivity(
             this,
@@ -78,228 +75,49 @@ class HaloPlaybackService : MediaSessionService() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
-        val forwardingPlayer = object : ForwardingPlayer(playerManager.exoPlayer) {
-            override fun play() {
-                if (isYouTubeModeActive) {
-                    YouTubeBackgroundEngine.resume()
-                } else {
-                    super.play()
-                }
-            }
-
-            override fun pause() {
-                if (isYouTubeModeActive) {
-                    YouTubeBackgroundEngine.pause()
-                } else {
-                    super.pause()
-                }
-            }
-
-            override fun setPlayWhenReady(playWhenReady: Boolean) {
-                if (isYouTubeModeActive) {
-                    if (playWhenReady) {
-                        YouTubeBackgroundEngine.resume()
-                    } else {
-                        YouTubeBackgroundEngine.pause()
-                    }
-                } else {
-                    super.setPlayWhenReady(playWhenReady)
-                }
-            }
-
-            override fun seekToNext() {
-                if (isYouTubeModeActive) {
-                    YouTubeBackgroundEngine.playNext()
-                } else {
-                    super.seekToNext()
-                }
-            }
-
-            override fun seekToNextMediaItem() {
-                if (isYouTubeModeActive) {
-                    YouTubeBackgroundEngine.playNext()
-                } else {
-                    super.seekToNextMediaItem()
-                }
-            }
-
-            override fun seekToPrevious() {
-                if (isYouTubeModeActive) {
-                    YouTubeBackgroundEngine.playPrevious()
-                } else {
-                    super.seekToPrevious()
-                }
-            }
-
-            override fun seekToPreviousMediaItem() {
-                if (isYouTubeModeActive) {
-                    YouTubeBackgroundEngine.playPrevious()
-                } else {
-                    super.seekToPreviousMediaItem()
-                }
-            }
-
-            override fun seekTo(positionMs: Long) {
-                if (isYouTubeModeActive) {
-                    YouTubeBackgroundEngine.seekTo(positionMs)
-                } else {
-                    super.seekTo(positionMs)
-                }
-            }
-
-            override fun seekTo(mediaItemIndex: Int, positionMs: Long) {
-                if (isYouTubeModeActive) {
-                    YouTubeBackgroundEngine.seekTo(positionMs)
-                } else {
-                    super.seekTo(mediaItemIndex, positionMs)
-                }
-            }
-
-            override fun isPlaying(): Boolean {
-                return if (isYouTubeModeActive) {
-                    YouTubeBackgroundEngine.isBackgroundPlaying.value
-                } else {
-                    super.isPlaying()
-                }
-            }
-
-            override fun getCurrentPosition(): Long {
-                return if (isYouTubeModeActive) {
-                    YouTubeBackgroundEngine.currentTimeSeconds.value * 1000L
-                } else {
-                    super.getCurrentPosition()
-                }
-            }
-
-            override fun getDuration(): Long {
-                return if (isYouTubeModeActive) {
-                    val sec = YouTubeBackgroundEngine.durationSeconds.value
-                    if (sec > 0) sec * 1000L else androidx.media3.common.C.TIME_UNSET
-                } else {
-                    super.getDuration()
-                }
-            }
-
-            override fun isCurrentMediaItemSeekable(): Boolean {
-                return if (isYouTubeModeActive) true else super.isCurrentMediaItemSeekable()
-            }
-
-            override fun isCurrentMediaItemDynamic(): Boolean {
-                return if (isYouTubeModeActive) false else super.isCurrentMediaItemDynamic()
-            }
-
-            override fun getPlaybackState(): Int {
-                return if (isYouTubeModeActive) {
-                    Player.STATE_READY
-                } else {
-                    super.getPlaybackState()
-                }
-            }
-
-            override fun getPlayWhenReady(): Boolean {
-                return if (isYouTubeModeActive) {
-                    YouTubeBackgroundEngine.isBackgroundPlaying.value
-                } else {
-                    super.getPlayWhenReady()
-                }
-            }
-
-            override fun isCommandAvailable(command: Int): Boolean {
-                if (isYouTubeModeActive) {
-                    return when (command) {
-                        Player.COMMAND_PLAY_PAUSE,
-                        Player.COMMAND_SEEK_TO_NEXT,
-                        Player.COMMAND_SEEK_TO_PREVIOUS,
-                        Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM,
-                        Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM,
-                        Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM,
-                        Player.COMMAND_SEEK_TO_MEDIA_ITEM,
-                        Player.COMMAND_PREPARE,
-                        Player.COMMAND_STOP,
-                        Player.COMMAND_GET_CURRENT_MEDIA_ITEM,
-                        Player.COMMAND_GET_TIMELINE,
-                        Player.COMMAND_GET_METADATA -> true
-                        else -> super.isCommandAvailable(command)
-                    }
-                }
-                return super.isCommandAvailable(command)
-            }
-
-            override fun getAvailableCommands(): Player.Commands {
-                if (isYouTubeModeActive) {
-                    return Player.Commands.Builder()
-                        .add(Player.COMMAND_PLAY_PAUSE)
-                        .add(Player.COMMAND_SEEK_TO_NEXT)
-                        .add(Player.COMMAND_SEEK_TO_PREVIOUS)
-                        .add(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM)
-                        .add(Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM)
-                        .add(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM)
-                        .add(Player.COMMAND_SEEK_TO_MEDIA_ITEM)
-                        .add(Player.COMMAND_PREPARE)
-                        .add(Player.COMMAND_STOP)
-                        .add(Player.COMMAND_GET_CURRENT_MEDIA_ITEM)
-                        .add(Player.COMMAND_GET_TIMELINE)
-                        .add(Player.COMMAND_GET_METADATA)
-                        .build()
-                }
-                return super.getAvailableCommands()
-            }
-        }
-
         val sessionCallback = object : MediaSession.Callback {
             override fun onConnect(
                 session: MediaSession,
                 controller: MediaSession.ControllerInfo
             ): MediaSession.ConnectionResult {
-                val connectionResult = super.onConnect(session, controller)
-                val playerCommands = connectionResult.availablePlayerCommands.buildUpon()
-                    .add(Player.COMMAND_PLAY_PAUSE)
-                    .add(Player.COMMAND_SEEK_TO_NEXT)
-                    .add(Player.COMMAND_SEEK_TO_PREVIOUS)
-                    .add(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM)
-                    .add(Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM)
-                    .add(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM)
-                    .add(Player.COMMAND_SEEK_TO_MEDIA_ITEM)
-                    .add(Player.COMMAND_PREPARE)
-                    .add(Player.COMMAND_STOP)
-                    .add(Player.COMMAND_GET_CURRENT_MEDIA_ITEM)
-                    .add(Player.COMMAND_GET_TIMELINE)
-                    .add(Player.COMMAND_GET_METADATA)
+                val sessionCommands = MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon()
+                    .add(SessionCommand(CMD_PLAY_TRACK, Bundle.EMPTY))
+                    .add(SessionCommand(CMD_PLAY_CURRENT_QUEUE, Bundle.EMPTY))
+                    .add(SessionCommand(CMD_SET_VOLUME, Bundle.EMPTY))
                     .build()
-                return MediaSession.ConnectionResult.accept(
-                    connectionResult.availableSessionCommands,
-                    playerCommands
-                )
+
+                return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
+                    .setAvailableSessionCommands(sessionCommands)
+                    .build()
             }
 
-            override fun onPlayerCommandRequest(
+            override fun onCustomCommand(
                 session: MediaSession,
                 controller: MediaSession.ControllerInfo,
-                playerCommand: Int
-            ): Int {
-                if (isYouTubeModeActive) {
-                    when (playerCommand) {
-                        Player.COMMAND_PLAY_PAUSE -> {
-                            YouTubeBackgroundEngine.togglePlayPause(this@HaloPlaybackService)
-                            return SessionResult.RESULT_SUCCESS
-                        }
-                        Player.COMMAND_SEEK_TO_NEXT,
-                        Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM -> {
-                            YouTubeBackgroundEngine.playNext()
-                            return SessionResult.RESULT_SUCCESS
-                        }
-                        Player.COMMAND_SEEK_TO_PREVIOUS,
-                        Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM -> {
-                            YouTubeBackgroundEngine.playPrevious()
-                            return SessionResult.RESULT_SUCCESS
+                customCommand: SessionCommand,
+                args: Bundle
+            ): ListenableFuture<SessionResult> {
+                when (customCommand.customAction) {
+                    CMD_PLAY_TRACK -> {
+                        val track = TrackMediaMapper.fromBundle(args)
+                        val startPos = args.getLong(EXTRA_START_POS_MS, 0L)
+                        if (track != null) {
+                            playerManager.playTrack(track, startPos)
                         }
                     }
+                    CMD_PLAY_CURRENT_QUEUE -> {
+                        playerManager.playCurrentQueue()
+                    }
+                    CMD_SET_VOLUME -> {
+                        val volume = args.getFloat(EXTRA_VOLUME, 1.0f)
+                        playerManager.setVolume(volume)
+                    }
                 }
-                return super.onPlayerCommandRequest(session, controller, playerCommand)
+                return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
             }
         }
 
-        mediaSession = MediaSession.Builder(this, forwardingPlayer)
+        mediaSession = MediaSession.Builder(this, playerManager.exoPlayer)
             .setSessionActivity(sessionActivityPendingIntent)
             .setCallback(sessionCallback)
             .build()
@@ -309,84 +127,17 @@ class HaloPlaybackService : MediaSessionService() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        ensureForegroundStartedIfNeeded()
+
         when (intent?.action) {
-            ACTION_START_YOUTUBE_BACKGROUND -> {
-                val videoId = intent.getStringExtra("EXTRA_VIDEO_ID")
-                val title = intent.getStringExtra("EXTRA_TITLE") ?: "YouTube Audio"
-                val artist = intent.getStringExtra("EXTRA_ARTIST") ?: "YouTube"
-                val artworkUri = intent.getStringExtra("EXTRA_ARTWORK_URI")
-                val startSeconds = intent.getIntExtra("EXTRA_START_SECONDS", 0)
-
-                isYouTubeModeActive = true
-                if (playerManager.exoPlayer.isPlaying) {
-                    playerManager.pause()
-                }
-
-                // Yêu cầu AudioFocus cho media playback
-                val audioManager = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
-                @Suppress("DEPRECATION")
-                audioManager?.requestAudioFocus(null, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN)
-
-                if (!videoId.isNullOrBlank()) {
-                    youTubeHeadlessPlayer?.playVideo(videoId, startSeconds)
-                } else {
-                    val resolvedId = YouTubeBackgroundEngine.currentVideoId.value
-                    if (!resolvedId.isNullOrBlank()) {
-                        youTubeHeadlessPlayer?.playVideo(resolvedId, startSeconds)
-                    } else if (title != "YouTube Audio") {
-                        // Service đang chạy Foreground an toàn -> resolve ID trên Coroutine IO và phát ngay!
-                        serviceScope.launch(Dispatchers.IO) {
-                            val exactId = YouTubeBackgroundEngine.resolveExactVideoId(title)
-                            if (!exactId.isNullOrBlank()) {
-                                YouTubeBackgroundEngine.updateMetadata(title = title, artist = artist, videoId = exactId)
-                                kotlinx.coroutines.withContext(Dispatchers.Main) {
-                                    youTubeHeadlessPlayer?.playVideo(exactId, startSeconds)
-                                    updateYouTubeNotification()
-                                }
-                            }
-                        }
-                    } else {
-                        youTubeHeadlessPlayer?.play()
-                    }
-                }
-                updateYouTubeNotification()
-            }
-            PlayItNotificationHelper.ACTION_PLAY_PAUSE -> {
-                val isYt = isYouTubeModeActive || (!YouTubeBackgroundEngine.currentTitle.value.isNullOrBlank() && YouTubeBackgroundEngine.currentTitle.value != "Sẵn sàng đồng hành")
-                if (isYt) {
-                    isYouTubeModeActive = true
-                    val audioManager = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
-                    @Suppress("DEPRECATION")
-                    audioManager?.requestAudioFocus(null, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN)
-
-                    YouTubeBackgroundEngine.togglePlayPause(this)
-                } else {
-                    playerManager.togglePlayPause()
-                }
-            }
-            PlayItNotificationHelper.ACTION_PREVIOUS -> {
-                val isYt = isYouTubeModeActive || (!YouTubeBackgroundEngine.currentTitle.value.isNullOrBlank() && YouTubeBackgroundEngine.currentTitle.value != "Sẵn sàng đồng hành")
-                if (isYt) {
-                    isYouTubeModeActive = true
-                    YouTubeBackgroundEngine.playPrevious()
-                } else {
-                    playerManager.playPrevious()
-                }
-            }
-            PlayItNotificationHelper.ACTION_NEXT -> {
-                val isYt = isYouTubeModeActive || (!YouTubeBackgroundEngine.currentTitle.value.isNullOrBlank() && YouTubeBackgroundEngine.currentTitle.value != "Sẵn sàng đồng hành")
-                if (isYt) {
-                    isYouTubeModeActive = true
-                    YouTubeBackgroundEngine.playNext()
-                } else {
-                    playerManager.playNext()
-                }
-            }
+            PlayItNotificationHelper.ACTION_PLAY_PAUSE -> playerManager.togglePlayPause()
+            PlayItNotificationHelper.ACTION_PREVIOUS -> playerManager.playPrevious()
+            PlayItNotificationHelper.ACTION_NEXT -> playerManager.playNext()
             PlayItNotificationHelper.ACTION_FAVORITE -> {
                 val track = playerManager.playbackState.value.currentTrack
                 if (track != null) {
                     serviceScope.launch {
-                        HaloApplication.instance.audioRepository.toggleFavorite(track.id, !track.isFavorite)
+                        audioRepository.toggleFavorite(track.id, !track.isFavorite)
                     }
                 }
             }
@@ -398,95 +149,79 @@ class HaloPlaybackService : MediaSessionService() {
         return mediaSession
     }
 
-    fun notifyProgressChanged(posMs: Long, durMs: Long) {
-        // ForwardingPlayer tự động đồng bộ thời gian và thanh tiến trình cho SystemUI
+    @OptIn(UnstableApi::class)
+    override fun onUpdateNotification(session: MediaSession, startInForegroundRequired: Boolean) {
+        // Notification lifecycle and custom MediaStyle styling are managed in observePlaybackState()
     }
 
-    fun updateYouTubeNotification() {
+    private fun ensureForegroundStartedIfNeeded() {
         val session = mediaSession ?: return
-        val title = YouTubeBackgroundEngine.currentTitle.value ?: "YouTube Audio"
-        val artist = YouTubeBackgroundEngine.currentArtist.value ?: "YouTube"
-        val artworkUri = YouTubeBackgroundEngine.currentArtworkUri.value
-        val isPlaying = YouTubeBackgroundEngine.isBackgroundPlaying.value
-        val durSec = YouTubeBackgroundEngine.durationSeconds.value
-
-        val virtualTrack = Track(
-            id = YouTubeBackgroundEngine.currentVideoId.value ?: "yt_bg",
-            title = title,
-            artist = artist,
-            album = "YouTube Background",
-            durationMs = if (durSec > 0) durSec * 1000L else 0L,
-            mediaUri = "https://youtube.com",
-            artworkUri = artworkUri,
-            sourceType = AudioSourceType.YOUTUBE
-        )
-
-        serviceScope.launch {
-            if (artworkUri != lastArtworkUri) {
-                lastArtworkUri = artworkUri
-                cachedLargeIcon = PlayItNotificationHelper.loadArtworkBitmap(
-                    this@HaloPlaybackService,
-                    artworkUri
-                )
-            }
-
+        if (!isForegroundService) {
+            val state = playerManager.playbackState.value
             val notification = PlayItNotificationHelper.buildMediaNotification(
-                context = this@HaloPlaybackService,
+                context = this,
                 mediaSession = session,
-                track = virtualTrack,
-                isPlaying = isPlaying,
+                track = state.currentTrack,
+                isPlaying = state.isPlaying,
                 largeIcon = cachedLargeIcon
             )
-
-            if (!isForegroundService) {
-                safeStartForeground(notification)
-                isForegroundService = true
-            } else {
-                val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-                notificationManager.notify(NOTIFICATION_ID, notification)
-            }
+            safeStartForeground(notification)
         }
     }
 
     private fun observePlaybackState() {
         serviceScope.launch {
-            playerManager.playbackState.collectLatest { state ->
-                val track = state.currentTrack
-                val session = mediaSession ?: return@collectLatest
-
-                // Khi local player phát nhạc thì tắt YouTube mode
-                if (state.isPlaying) {
-                    isYouTubeModeActive = false
-                    youTubeHeadlessPlayer?.pause()
+            playerManager.playbackState
+                .distinctUntilChangedBy { state ->
+                    Pair(state.isBuffering, state.errorMessage)
                 }
+                .collectLatest { state ->
+                    val extras = Bundle().apply {
+                        putBoolean(EXTRA_IS_RESOLVING, state.isBuffering)
+                        if (state.errorMessage != null) {
+                            putString(EXTRA_ERROR_MESSAGE, state.errorMessage)
+                        }
+                    }
+                    mediaSession?.setSessionExtras(extras)
+                }
+        }
 
-                if (isYouTubeModeActive) return@collectLatest
-                if (track == null) return@collectLatest
-
-                if (track.artworkUri != lastArtworkUri) {
-                    lastArtworkUri = track.artworkUri
-                    cachedLargeIcon = PlayItNotificationHelper.loadArtworkBitmap(
-                        this@HaloPlaybackService,
-                        track.artworkUri
+        serviceScope.launch {
+            playerManager.playbackState
+                .distinctUntilChangedBy { state ->
+                    Triple(
+                        state.currentTrack?.id,
+                        state.currentTrack?.title to state.currentTrack?.artworkUri,
+                        state.isPlaying to state.isBuffering
                     )
                 }
+                .collectLatest { state ->
+                    val track = state.currentTrack ?: return@collectLatest
+                    val session = mediaSession ?: return@collectLatest
 
-                val notification = PlayItNotificationHelper.buildMediaNotification(
-                    context = this@HaloPlaybackService,
-                    mediaSession = session,
-                    track = track,
-                    isPlaying = state.isPlaying,
-                    largeIcon = cachedLargeIcon
-                )
+                    if (track.artworkUri != lastArtworkUri) {
+                        lastArtworkUri = track.artworkUri
+                        cachedLargeIcon = PlayItNotificationHelper.loadArtworkBitmap(
+                            this@HaloPlaybackService,
+                            track.artworkUri
+                        )
+                    }
 
-                if (!isForegroundService) {
-                    safeStartForeground(notification)
-                    isForegroundService = true
-                } else {
-                    val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-                    notificationManager.notify(NOTIFICATION_ID, notification)
+                    val notification = PlayItNotificationHelper.buildMediaNotification(
+                        context = this@HaloPlaybackService,
+                        mediaSession = session,
+                        track = track,
+                        isPlaying = state.isPlaying,
+                        largeIcon = cachedLargeIcon
+                    )
+
+                    if (!isForegroundService) {
+                        safeStartForeground(notification)
+                    } else {
+                        val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                        notificationManager.notify(NOTIFICATION_ID, notification)
+                    }
                 }
-            }
         }
     }
 
@@ -498,14 +233,11 @@ class HaloPlaybackService : MediaSessionService() {
                 0
             }
             ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, foregroundServiceType)
+            isForegroundService = true
         } catch (e: SecurityException) {
             e.printStackTrace()
         } catch (e: Exception) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && e is android.app.ForegroundServiceStartNotAllowedException) {
-                e.printStackTrace()
-            } else {
-                e.printStackTrace()
-            }
+            e.printStackTrace()
         }
     }
 
@@ -525,15 +257,14 @@ class HaloPlaybackService : MediaSessionService() {
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         super.onTaskRemoved(rootIntent)
-        if (isYouTubeModeActive && (YouTubeBackgroundEngine.isBackgroundPlaying.value || isForegroundService)) {
-            // Đang phát nền YouTube -> Giữ nguyên Foreground Service liên tục không ngắt nhạc!
+        if (::playerManager.isInitialized && playerManager.playbackState.value.isPlaying) {
+            // Keep foreground service running smoothly while audio is playing
             return
         }
         try {
             if (::playerManager.isInitialized) {
                 playerManager.stop()
             }
-            youTubeHeadlessPlayer?.stop()
             isForegroundService = false
             ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
             val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -546,17 +277,14 @@ class HaloPlaybackService : MediaSessionService() {
 
     override fun onDestroy() {
         isForegroundService = false
-        youTubeHeadlessPlayer?.release()
-        youTubeHeadlessPlayer = null
+        serviceScope.cancel()
         mediaSession?.run {
-            player.release()
             release()
             mediaSession = null
         }
         if (::playerManager.isInitialized) {
             playerManager.release()
         }
-        instance = null
         super.onDestroy()
     }
 }

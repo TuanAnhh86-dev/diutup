@@ -9,19 +9,22 @@ import com.halo.player.domain.model.Track
 import com.halo.player.domain.repository.PlaylistRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import javax.inject.Inject
+import javax.inject.Singleton
 
-class PlaylistRepositoryImpl(
+@Singleton
+class PlaylistRepositoryImpl @Inject constructor(
     private val playlistDao: PlaylistDao
 ) : PlaylistRepository {
 
     override fun getPlaylists(): Flow<List<Playlist>> {
-        return playlistDao.getAllPlaylists().map { entities ->
-            entities.map { entity ->
+        return playlistDao.getAllPlaylistsWithCount().map { items ->
+            items.map { item ->
                 Playlist(
-                    id = entity.id,
-                    name = entity.name,
-                    createdAt = entity.createdAt,
-                    trackCount = 0 // Updated dynamically
+                    id = item.id,
+                    name = item.name,
+                    createdAt = item.createdAt,
+                    trackCount = item.trackCount
                 )
             }
         }

@@ -5,8 +5,14 @@ import android.content.Context
 import android.provider.Settings
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 
+@AndroidEntryPoint
 class PlayItNotificationListenerService : NotificationListenerService() {
+
+    @Inject
+    lateinit var mediaSessionCompanion: MediaSessionCompanion
 
     override fun onListenerConnected() {
         super.onListenerConnected()
@@ -22,8 +28,9 @@ class PlayItNotificationListenerService : NotificationListenerService() {
         super.onNotificationPosted(sbn)
         sbn ?: return
         try {
-            val app = applicationContext as? com.halo.player.HaloApplication ?: return
-            app.mediaSessionCompanion.refreshActiveSessions()
+            if (::mediaSessionCompanion.isInitialized) {
+                mediaSessionCompanion.refreshActiveSessions()
+            }
         } catch (_: Exception) { }
     }
 
@@ -31,8 +38,9 @@ class PlayItNotificationListenerService : NotificationListenerService() {
         super.onNotificationRemoved(sbn)
         sbn ?: return
         try {
-            val app = applicationContext as? com.halo.player.HaloApplication ?: return
-            app.mediaSessionCompanion.refreshActiveSessions()
+            if (::mediaSessionCompanion.isInitialized) {
+                mediaSessionCompanion.refreshActiveSessions()
+            }
         } catch (_: Exception) { }
     }
 

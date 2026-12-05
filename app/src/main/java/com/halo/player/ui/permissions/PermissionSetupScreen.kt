@@ -24,7 +24,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Layers
@@ -51,14 +51,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
-import com.halo.player.companion.accessibility.PlayItAccessibilityService
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.halo.player.companion.media.PlayItNotificationListenerService
 import com.halo.player.ui.theme.AccentPrimary
 import com.halo.player.ui.theme.DarkBackground
@@ -75,7 +74,6 @@ fun PermissionSetupScreen(
 
     var hasOverlayPermission by remember { mutableStateOf(checkOverlayPermission(context)) }
     var hasNotificationListenerPermission by remember { mutableStateOf(checkNotificationListenerPermission(context)) }
-    var hasAccessibilityPermission by remember { mutableStateOf(checkAccessibilityPermission(context)) }
     var hasPostNotificationPermission by remember { mutableStateOf(checkPostNotificationPermission(context)) }
 
     val notificationLauncher = rememberLauncherForActivityResult(
@@ -89,7 +87,6 @@ fun PermissionSetupScreen(
             if (event == Lifecycle.Event.ON_RESUME) {
                 hasOverlayPermission = checkOverlayPermission(context)
                 hasNotificationListenerPermission = checkNotificationListenerPermission(context)
-                hasAccessibilityPermission = checkAccessibilityPermission(context)
                 hasPostNotificationPermission = checkPostNotificationPermission(context)
             }
         }
@@ -115,7 +112,7 @@ fun PermissionSetupScreen(
         ) {
             IconButton(onClick = onNavigateBack) {
                 Icon(
-                    imageVector = Icons.Rounded.ArrowBack,
+                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                     contentDescription = "Quay lại",
                     tint = TextPrimary
                 )
@@ -201,28 +198,12 @@ fun PermissionSetupScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Step 3: Accessibility Service (Tự động Skip Ads)
-        PermissionItemCard(
-            stepNumber = 3,
-            title = "Hỗ trợ tiếp cận (Tự động Bỏ qua quảng cáo)",
-            description = "Cho phép Play It nhận diện và tự động bấm nút 'Bỏ qua quảng cáo' ngay khi xuất hiện trên ứng dụng YouTube.",
-            icon = Icons.Rounded.Security,
-            isGranted = hasAccessibilityPermission,
-            onGrantClick = {
-                val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
-                context.startActivity(intent)
-                android.widget.Toast.makeText(context, "Tìm 'Play It - Tự động Bỏ qua quảng cáo' và BẬT công tắc", android.widget.Toast.LENGTH_LONG).show()
-            }
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // Step 4: Post Notifications (Android 13+)
+        // Step 3: Post Notifications (Android 13+)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             PermissionItemCard(
-                stepNumber = 4,
+                stepNumber = 3,
                 title = "Thông báo hệ thống",
-                description = "Giữ cho dịch vụ bong bóng nổi chạy ổn định trong nền mà không bị hệ điều hành tắt tiết kiệm pin.",
+                description = "Hiển thị thanh điều khiển Media3 phát nhạc nền và khóa màn hình ổn định.",
                 icon = Icons.Rounded.Notifications,
                 isGranted = hasPostNotificationPermission,
                 onGrantClick = {
@@ -235,7 +216,7 @@ fun PermissionSetupScreen(
         }
 
         // All Done Button
-        val allGranted = hasOverlayPermission && hasNotificationListenerPermission && hasAccessibilityPermission &&
+        val allGranted = hasOverlayPermission && hasNotificationListenerPermission &&
                 (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || hasPostNotificationPermission)
 
         Button(
@@ -370,10 +351,6 @@ private fun checkOverlayPermission(context: Context): Boolean {
 
 private fun checkNotificationListenerPermission(context: Context): Boolean {
     return PlayItNotificationListenerService.isEnabled(context)
-}
-
-private fun checkAccessibilityPermission(context: Context): Boolean {
-    return PlayItAccessibilityService.isAccessibilitySettingsEnabled(context)
 }
 
 private fun checkPostNotificationPermission(context: Context): Boolean {

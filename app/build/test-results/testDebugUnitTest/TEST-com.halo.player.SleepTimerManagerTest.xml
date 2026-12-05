@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.halo.player.SleepTimerManagerTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-11-16T12:25:26.312Z" hostname="TUANANHHH" time="0.099">
+<testsuite name="com.halo.player.SleepTimerManagerTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-04T15:59:36.959Z" hostname="TUANANHHH" time="0.084">
   <properties/>
-  <testcase name="testInitialStateIsInactive" classname="com.halo.player.SleepTimerManagerTest" time="0.06"/>
-  <testcase name="testStartTimerZeroOrNegativeCancelsTimer" classname="com.halo.player.SleepTimerManagerTest" time="0.001"/>
-  <testcase name="testCancelTimerDeactivatesState" classname="com.halo.player.SleepTimerManagerTest" time="0.036"/>
+  <testcase name="testInitialStateIsInactive" classname="com.halo.player.SleepTimerManagerTest" time="0.025"/>
+  <testcase name="testStopAfterCurrentTrackWaitsForTrackTransition" classname="com.halo.player.SleepTimerManagerTest" time="0.052"/>
+  <testcase name="testStartTimerZeroOrNegativeCancelsTimer" classname="com.halo.player.SleepTimerManagerTest" time="0.0"/>
+  <testcase name="testCancelTimerDeactivatesStateAndRestoresVolume" classname="com.halo.player.SleepTimerManagerTest" time="0.003"/>
   <testcase name="testStartTimerActivatesState" classname="com.halo.player.SleepTimerManagerTest" time="0.0"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>

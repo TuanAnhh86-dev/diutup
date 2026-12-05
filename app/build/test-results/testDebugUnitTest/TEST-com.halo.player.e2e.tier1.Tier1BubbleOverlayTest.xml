@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.halo.player.e2e.tier1.Tier1BubbleOverlayTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-11-16T12:25:26.504Z" hostname="TUANANHHH" time="0.004">
+<testsuite name="com.halo.player.e2e.tier1.Tier1BubbleOverlayTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-04T15:59:37.107Z" hostname="TUANANHHH" time="0.002">
   <properties/>
   <testcase name="testInitialVisualStateIsIdleWhenOverlayAttached" classname="com.halo.player.e2e.tier1.Tier1BubbleOverlayTest" time="0.0"/>
-  <testcase name="testVisualStateReflectsUnavailableWhenSessionDestroyed" classname="com.halo.player.e2e.tier1.Tier1BubbleOverlayTest" time="0.003"/>
+  <testcase name="testVisualStateReflectsUnavailableWhenSessionDestroyed" classname="com.halo.player.e2e.tier1.Tier1BubbleOverlayTest" time="0.001"/>
   <testcase name="testVisualStateTransitionsToPausedWhenPlaybackPaused" classname="com.halo.player.e2e.tier1.Tier1BubbleOverlayTest" time="0.0"/>
   <testcase name="testVisualStateTransitionsToActiveWhenPlaybackStarts" classname="com.halo.player.e2e.tier1.Tier1BubbleOverlayTest" time="0.0"/>
-  <testcase name="testVisualStateReflectsErrorStateOnMediaFailure" classname="com.halo.player.e2e.tier1.Tier1BubbleOverlayTest" time="0.001"/>
+  <testcase name="testVisualStateReflectsErrorStateOnMediaFailure" classname="com.halo.player.e2e.tier1.Tier1BubbleOverlayTest" time="0.0"/>
   <testcase name="testBubbleConfigurationScaleAndAlphaProperties" classname="com.halo.player.e2e.tier1.Tier1BubbleOverlayTest" time="0.0"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>

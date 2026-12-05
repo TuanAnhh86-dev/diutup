@@ -39,6 +39,8 @@ import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -350,22 +352,30 @@ fun NowPlayingScreen(
             }
         }
 
-        if (sleepTimerState.isActive) {
-            Spacer(modifier = Modifier.height(16.dp))
-            Text(
-                text = "Hẹn giờ tắt: ${sleepTimerState.formattedRemaining}",
-                style = MaterialTheme.typography.bodyMedium,
-                color = AccentPrimary
-            )
+    if (sleepTimerState.isActive) {
+        Spacer(modifier = Modifier.height(16.dp))
+        val timerLabel = if (sleepTimerState.remainingSeconds > 0L) {
+            val suffix = if (sleepTimerState.stopAfterCurrentTrack) " (+ hết bài)" else ""
+            "Hẹn giờ tắt: ${sleepTimerState.formattedRemaining}$suffix"
+        } else if (sleepTimerState.stopAfterCurrentTrack) {
+            "Sẽ dừng sau khi hết bài hiện tại"
+        } else {
+            "Hẹn giờ tắt đang bật"
         }
+        Text(
+            text = timerLabel,
+            style = MaterialTheme.typography.bodyMedium,
+            color = AccentPrimary
+        )
+    }
     }
 
     // Sleep Timer Dialog
     if (showSleepTimerDialog) {
         SleepTimerDialog(
             currentState = sleepTimerState,
-            onSetTimer = { minutes ->
-                playbackViewModel.startSleepTimer(minutes)
+            onSetTimer = { minutes, stopAfterTrack ->
+                playbackViewModel.startSleepTimer(minutes, stopAfterTrack)
                 showSleepTimerDialog = false
             },
             onCancelTimer = {
@@ -392,11 +402,12 @@ fun NowPlayingScreen(
 @Composable
 fun SleepTimerDialog(
     currentState: com.halo.player.domain.model.SleepTimerState,
-    onSetTimer: (Int) -> Unit,
+    onSetTimer: (minutes: Int, stopAfterTrack: Boolean) -> Unit,
     onCancelTimer: () -> Unit,
     onDismiss: () -> Unit
 ) {
     val presets = listOf(15, 30, 45, 60)
+    var stopAfterTrack by remember { mutableStateOf(currentState.stopAfterCurrentTrack) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -404,16 +415,50 @@ fun SleepTimerDialog(
         text = {
             Column {
                 if (currentState.isActive) {
+                    val activeText = if (currentState.remainingSeconds > 0L) {
+                        "Đang đếm ngược: ${currentState.formattedRemaining}"
+                    } else {
+                        "Đang chờ hết bài hiện tại..."
+                    }
                     Text(
-                        text = "Đang đếm ngược: ${currentState.formattedRemaining}",
+                        text = activeText,
                         color = AccentPrimary,
                         style = MaterialTheme.typography.titleMedium
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                 }
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Checkbox(
+                        checked = stopAfterTrack,
+                        onCheckedChange = { stopAfterTrack = it },
+                        colors = CheckboxDefaults.colors(
+                            checkedColor = AccentPrimary,
+                            uncheckedColor = TextSecondary
+                        )
+                    )
+                    Text(
+                        text = "Chờ hết bài đang phát mới dừng",
+                        color = TextPrimary,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(6.dp))
+
+                TextButton(
+                    onClick = { onSetTimer(0, true) },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Dừng ngay khi hết bài hiện tại", color = AccentPrimary)
+                }
+
                 presets.forEach { minutes ->
                     TextButton(
-                        onClick = { onSetTimer(minutes) },
+                        onClick = { onSetTimer(minutes, stopAfterTrack) },
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text("$minutes phút", color = TextPrimary)

@@ -17,7 +17,6 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
-import com.halo.player.companion.youtube.YouTubeBackgroundEngine
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -156,7 +155,6 @@ class BlackScreenOverlayService : Service() {
             windowManager?.addView(overlay, params)
             blackOverlayView = overlay
             _isBlackScreenActive.value = true
-            YouTubeBackgroundEngine.setOledBlackScreenEnabled(true)
             Toast.makeText(this, "Đã bật màn hình đen. Chạm nút sáng để mở lại!", Toast.LENGTH_SHORT).show()
         } catch (e: Exception) {
             e.printStackTrace()
@@ -174,7 +172,6 @@ class BlackScreenOverlayService : Service() {
             blackOverlayView = null
         }
         _isBlackScreenActive.value = false
-        YouTubeBackgroundEngine.setOledBlackScreenEnabled(false)
         super.onDestroy()
     }
 }

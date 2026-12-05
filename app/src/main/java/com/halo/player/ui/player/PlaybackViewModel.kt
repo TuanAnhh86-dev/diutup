@@ -2,22 +2,25 @@ package com.halo.player.ui.player
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.halo.player.HaloApplication
 import com.halo.player.domain.model.PlaybackState
 import com.halo.player.domain.model.SleepTimerState
 import com.halo.player.domain.model.Track
-import kotlinx.coroutines.flow.SharingStarted
+import com.halo.player.domain.repository.PlaybackRepository
+import com.halo.player.domain.usecase.PlayQueueUseCase
+import com.halo.player.domain.usecase.PlayTrackUseCase
+import com.halo.player.smart.timer.SleepTimerManager
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
-class PlaybackViewModel : ViewModel() {
-
-    private val app = HaloApplication.instance
-    private val playbackRepository = app.playbackRepository
-    private val sleepTimerManager = app.sleepTimerManager
-    private val playTrackUseCase = app.playTrackUseCase
-    private val playQueueUseCase = app.playQueueUseCase
+@HiltViewModel
+class PlaybackViewModel @Inject constructor(
+    private val playbackRepository: PlaybackRepository,
+    private val sleepTimerManager: SleepTimerManager,
+    private val playTrackUseCase: PlayTrackUseCase,
+    private val playQueueUseCase: PlayQueueUseCase
+) : ViewModel() {
 
     val playbackState: StateFlow<PlaybackState> = playbackRepository.playbackState
 

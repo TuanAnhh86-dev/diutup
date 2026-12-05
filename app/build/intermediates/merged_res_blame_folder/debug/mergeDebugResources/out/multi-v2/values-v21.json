@@ -1,29 +1,10 @@
 {
     "logs": [
         {
-            "outputFile": "com.halo.player.app-mergeDebugResources-66:/values-v21/values-v21.xml",
+            "outputFile": "com.halo.player.app-mergeDebugResources-71:/values-v21/values-v21.xml",
             "map": [
                 {
-                    "source": "C:\\Users\\admin\\.gradle\\caches\\8.13\\transforms\\b4d3dbad598ce01dedb41f6e9f52051d\\transformed\\media3-session-1.5.1\\res\\values-v21\\values-v21.xml",
-                    "from": {
-                        "startLines": "2,5,8,11",
-                        "startColumns": "4,4,4,4",
-                        "startOffsets": "55,217,374,536",
-                        "endLines": "4,7,10,13",
-                        "endColumns": "10,10,10,10",
-                        "endOffsets": "212,369,531,692"
-                    },
-                    "to": {
-                        "startLines": "14,17,21,25",
-                        "startColumns": "4,4,4,4",
-                        "startOffsets": "956,1118,1401,1691",
-                        "endLines": "16,19,23,27",
-                        "endColumns": "10,10,10,10",
-                        "endOffsets": "1113,1270,1558,1847"
-                    }
-                },
-                {
-                    "source": "C:\\Users\\admin\\.gradle\\caches\\8.13\\transforms\\97e993f0c8e703c220d83c37e1c43bda\\transformed\\media3-ui-1.5.1\\res\\values-v21\\values-v21.xml",
+                    "source": "C:\\Users\\admin\\.gradle\\caches\\9.7.1\\transforms\\d8897284cbb0543669f6681d9482ec43\\transformed\\media3-ui-1.5.1\\res\\values-v21\\values-v21.xml",
                     "from": {
                         "startLines": "2,3",
                         "startColumns": "4,4",
@@ -42,7 +23,26 @@
                     }
                 },
                 {
-                    "source": "C:\\Users\\admin\\.gradle\\caches\\8.13\\transforms\\5e772401e788df8300c35000b056f838\\transformed\\core-1.15.0\\res\\values-v21\\values-v21.xml",
+                    "source": "C:\\Users\\admin\\.gradle\\caches\\9.7.1\\transforms\\69d0833edf5499f823edca0341e9adcb\\transformed\\media3-session-1.5.1\\res\\values-v21\\values-v21.xml",
+                    "from": {
+                        "startLines": "2,5,8,11",
+                        "startColumns": "4,4,4,4",
+                        "startOffsets": "55,217,374,536",
+                        "endLines": "4,7,10,13",
+                        "endColumns": "10,10,10,10",
+                        "endOffsets": "212,369,531,692"
+                    },
+                    "to": {
+                        "startLines": "14,17,21,25",
+                        "startColumns": "4,4,4,4",
+                        "startOffsets": "956,1118,1401,1691",
+                        "endLines": "16,19,23,27",
+                        "endColumns": "10,10,10,10",
+                        "endOffsets": "1113,1270,1558,1847"
+                    }
+                },
+                {
+                    "source": "C:\\Users\\admin\\.gradle\\caches\\9.7.1\\transforms\\4592a94be38c19fca54ce341af08252f\\transformed\\core-1.15.0\\res\\values-v21\\values-v21.xml",
                     "from": {
                         "startLines": "2,3,4,5,6,7,8,9,10,13",
                         "startColumns": "4,4,4,4,4,4,4,4,4,4",

@@ -6,6 +6,7 @@ import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -16,9 +17,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import javax.inject.Inject
+import javax.inject.Singleton
 
-class MediaSessionCompanion(
-    private val context: Context
+@Singleton
+class MediaSessionCompanion @Inject constructor(
+    @ApplicationContext private val context: Context
 ) : MediaSessionCompanionController {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -172,14 +176,6 @@ class MediaSessionCompanion(
         )
 
         val isYouTube = pkg == PACKAGE_YOUTUBE || pkg == PACKAGE_YOUTUBE_MUSIC
-
-        if (isYouTube && title.isNotBlank()) {
-            com.halo.player.companion.youtube.YouTubeBackgroundEngine.updateMetadata(
-                title = title,
-                artist = artist,
-                artworkUri = artworkUri
-            )
-        }
 
         _activeSessionFlow.value = ActiveSessionSnapshot(
             state = companionState,

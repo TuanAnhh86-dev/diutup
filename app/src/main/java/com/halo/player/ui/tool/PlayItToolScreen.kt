@@ -66,17 +66,14 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -86,6 +83,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.halo.player.companion.bubble.PlayItFloatingBubbleService
+import com.halo.player.domain.model.AudioSourceType
+import com.halo.player.domain.model.Track
 import com.halo.player.domain.model.YouTubeItem
 import com.halo.player.integration.youtube.YouTubeUrlParser
 import com.halo.player.ui.player.PlaybackViewModel
@@ -96,7 +95,6 @@ import com.halo.player.ui.theme.DarkSurfaceVariant
 import com.halo.player.ui.theme.DividerColor
 import com.halo.player.ui.theme.TextPrimary
 import com.halo.player.ui.theme.TextSecondary
-import kotlinx.coroutines.launch
 
 @Composable
 fun PlayItToolScreen(
@@ -105,33 +103,26 @@ fun PlayItToolScreen(
     onOpenNowPlaying: () -> Unit
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     val playbackState by playbackViewModel.playbackState.collectAsState()
 
-    var searchQuery by remember { mutableStateOf(initialSharedUrl ?: "") }
+    var searchQuery by remember(initialSharedUrl) { mutableStateOf(initialSharedUrl ?: "") }
     var searchResults by remember { mutableStateOf<List<YouTubeItem>>(emptyList()) }
-    var isLoading by remember { mutableStateOf(false) }
+    val isLoading = playbackState.isBuffering
 
     val isBubbleShowing by PlayItFloatingBubbleService.isBubbleShowing.collectAsState()
 
-    // Xử lý link chia sẻ từ YouTube gốc
-    DisposableEffect(initialSharedUrl) {
-        if (!initialSharedUrl.isNullOrBlank()) {
-            searchQuery = initialSharedUrl
-            val videoId = YouTubeUrlParser.extractVideoId(initialSharedUrl)
-            if (videoId != null) {
-                isLoading = true
-                scope.launch {
-                    val track = YouTubeUrlParser.resolveYouTubeTrack(initialSharedUrl)
-                    isLoading = false
-                    if (track != null) {
-                        playbackViewModel.playTrack(track)
-                        Toast.makeText(context, "Play It: Đã nhận diện liên kết YouTube!", Toast.LENGTH_SHORT).show()
-                    }
-                }
-            }
-        }
-        onDispose {}
+    fun buildTrackFromVideoId(videoId: String, title: String? = null, artist: String? = null): Track {
+        return Track(
+            id = videoId,
+            title = title ?: "YouTube Audio ($videoId)",
+            artist = artist ?: "YouTube",
+            album = "YouTube Audio",
+            durationMs = 0L,
+            mediaUri = "https://www.youtube.com/watch?v=$videoId",
+            artworkUri = YouTubeUrlParser.getThumbnailUrl(videoId),
+            sourceType = AudioSourceType.YOUTUBE,
+            dateAdded = System.currentTimeMillis()
+        )
     }
 
     Box(
@@ -307,18 +298,8 @@ fun PlayItToolScreen(
                     onClick = {
                         val videoId = YouTubeUrlParser.extractVideoId(searchQuery)
                         if (videoId != null) {
-                            // Phát trực tiếp từ URL
-                            isLoading = true
-                            scope.launch {
-                                val track = YouTubeUrlParser.resolveYouTubeTrack(searchQuery)
-                                isLoading = false
-                                if (track != null) {
-                                    playbackViewModel.playTrack(track)
-                                    Toast.makeText(context, "Đang phát: ${track.title}", Toast.LENGTH_SHORT).show()
-                                } else {
-                                    Toast.makeText(context, "Không thể kết nối bài hát này. Vui lòng thử link khác!", Toast.LENGTH_LONG).show()
-                                }
-                            }
+                            playbackViewModel.playTrack(buildTrackFromVideoId(videoId))
+                            Toast.makeText(context, "Đang kết nối luồng YouTube...", Toast.LENGTH_SHORT).show()
                         } else if (searchQuery.isNotBlank()) {
                             searchResults = emptyList()
                         }
@@ -345,17 +326,8 @@ fun PlayItToolScreen(
                 Spacer(modifier = Modifier.height(10.dp))
                 Button(
                     onClick = {
-                        isLoading = true
-                        scope.launch {
-                            val track = YouTubeUrlParser.resolveYouTubeTrack(searchQuery)
-                            isLoading = false
-                            if (track != null) {
-                                playbackViewModel.playTrack(track)
-                                Toast.makeText(context, "Đang phát: ${track.title}", Toast.LENGTH_SHORT).show()
-                            } else {
-                                Toast.makeText(context, "Không thể kết nối bài hát này. Vui lòng thử lại!", Toast.LENGTH_LONG).show()
-                            }
-                        }
+                        playbackViewModel.playTrack(buildTrackFromVideoId(detectedVideoId))
+                        Toast.makeText(context, "Đang kết nối luồng YouTube...", Toast.LENGTH_SHORT).show()
                     },
                     enabled = !isLoading,
                     shape = RoundedCornerShape(12.dp),
@@ -412,15 +384,10 @@ fun PlayItToolScreen(
                     SearchResultCard(
                         item = item,
                         onClick = {
-                            isLoading = true
-                            scope.launch {
-                                val track = YouTubeUrlParser.resolveYouTubeTrack(item.videoId)
-                                isLoading = false
-                                if (track != null) {
-                                    playbackViewModel.playTrack(track)
-                                    Toast.makeText(context, "Đã phát: ${track.title}", Toast.LENGTH_SHORT).show()
-                                }
-                            }
+                            playbackViewModel.playTrack(
+                                buildTrackFromVideoId(item.videoId, item.title, item.channelTitle)
+                            )
+                            Toast.makeText(context, "Đang phát: ${item.title}", Toast.LENGTH_SHORT).show()
                         }
                     )
                 }

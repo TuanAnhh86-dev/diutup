@@ -10,6 +10,7 @@
     resourceConfigurations="en,vi"
     partialResultsDir="build\intermediates\lint_vital_partial_results\release\lintVitalAnalyzeRelease\out">
   <buildFeatures
+      coreLibraryDesugaring="true"
       namespacing="REQUIRED"/>
   <sourceProviders>
     <sourceProvider
@@ -23,11 +24,11 @@
   <testFixturesSourceProviders>
   </testFixturesSourceProviders>
   <artifact
-      classOutputs="build\intermediates\javac\release\compileReleaseJavaWithJavac\classes;build\tmp\kotlin-classes\release;build\kotlinToolingMetadata;build\generated\ksp\release\resources;build\intermediates\compile_and_runtime_not_namespaced_r_class_jar\release\processReleaseResources\R.jar"
+      classOutputs="build\intermediates\javac\release\compileReleaseJavaWithJavac\classes;build\tmp\kotlin-classes\release;build\kotlinToolingMetadata;build\intermediates\hilt\component_classes\release;build\generated\ksp\release\resources;build\intermediates\compile_and_runtime_not_namespaced_r_class_jar\release\processReleaseResources\R.jar"
       type="MAIN"
       applicationId="com.halo.player"
       generatedSourceFolders="build\generated\ksp\release\java;build\generated\ksp\release\kotlin;build\generated\ap_generated_sources\release\out"
       generatedResourceFolders="build\generated\res\resValues\release"
-      desugaredMethodsFiles="C:\Users\admin\.gradle\caches\8.13\transforms\3254cb04d93882e2811d30818d3aa2f5\transformed\D8BackportedDesugaredMethods.txt">
+      desugaredMethodsFiles="C:\Users\admin\.gradle\caches\9.7.1\transforms\9bd675d8e77468773e64562664170994\transformed\desugar_jdk_libs_configuration_nio-2.1.4-desugar-lint.txt;C:\Users\admin\.gradle\caches\9.7.1\transforms\55221c8be1a55743ca136811d649a5c2\transformed\D8BackportedDesugaredMethods.txt">
   </artifact>
 </variant>

@@ -27,11 +27,19 @@ import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.app.NotificationCompat
-import com.halo.player.HaloApplication
 import com.halo.player.MainActivity
 import com.halo.player.R
+import com.halo.player.companion.blackscreen.BlackScreenOverlayService
+import com.halo.player.companion.media.ActiveMediaMetadata
 import com.halo.player.companion.media.ActiveSessionSnapshot
 import com.halo.player.companion.media.MediaCompanionState
+import com.halo.player.companion.media.MediaSessionCompanion
+import com.halo.player.companion.media.SupportedMediaActions
+import com.halo.player.core.datastore.PlayItPreferencesRepository
+import com.halo.player.domain.model.AudioSourceType
+import com.halo.player.domain.model.PlaybackState
+import com.halo.player.domain.repository.PlaybackRepository
+import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -39,11 +47,23 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 import kotlin.math.hypot
 
+@AndroidEntryPoint
 class PlayItFloatingBubbleService : Service() {
+
+    @Inject
+    lateinit var overlayPreferences: PlayItPreferencesRepository
+
+    @Inject
+    lateinit var playbackRepository: PlaybackRepository
+
+    @Inject
+    lateinit var mediaSessionCompanion: MediaSessionCompanion
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var windowManager: WindowManager? = null
@@ -76,6 +96,8 @@ class PlayItFloatingBubbleService : Service() {
     private var bubbleSizeScale = 1.0f
     private var bubbleAlpha = 0.9f
     private var edgeSnappingEnabled = true
+    private var isUsingInternalPlayer = false
+    private var latestSnapshot: ActiveSessionSnapshot = ActiveSessionSnapshot()
 
     companion object {
         private const val NOTIFICATION_ID = 2001
@@ -113,7 +135,7 @@ class PlayItFloatingBubbleService : Service() {
         if (bubbleView == null) {
             serviceScope.launch {
                 val prefs = try {
-                    HaloApplication.instance.overlayPreferences.overlayPreferences.firstOrNull()
+                    overlayPreferences.overlayPreferences.firstOrNull()
                 } catch (_: Exception) {
                     null
                 }
@@ -154,7 +176,7 @@ class PlayItFloatingBubbleService : Service() {
         val notification: Notification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle("Play It Media Companion")
             .setContentText("Bong bóng điều khiển phương tiện đang hoạt động")
-            .setSmallIcon(android.R.drawable.ic_media_play)
+            .setSmallIcon(R.drawable.ic_play)
             .setContentIntent(pendingIntent)
             .setOngoing(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
@@ -174,7 +196,7 @@ class PlayItFloatingBubbleService : Service() {
     private fun observePreferencesAndState() {
         serviceScope.launch {
             try {
-                HaloApplication.instance.overlayPreferences.overlayPreferences.collect { prefs ->
+                overlayPreferences.overlayPreferences.collect { prefs ->
                     bubbleSizeScale = prefs.bubbleSizeScale
                     bubbleAlpha = prefs.bubbleAlpha
                     edgeSnappingEnabled = prefs.edgeSnapping
@@ -185,7 +207,14 @@ class PlayItFloatingBubbleService : Service() {
 
         serviceScope.launch {
             try {
-                HaloApplication.instance.mediaSessionCompanion.activeSessionFlow.collect { snapshot ->
+                combine(
+                    playbackRepository.playbackState,
+                    mediaSessionCompanion.activeSessionFlow
+                ) { internalState, companionSnapshot ->
+                    buildUnifiedSnapshot(internalState, companionSnapshot)
+                }.collect { (internalActive, snapshot) ->
+                    isUsingInternalPlayer = internalActive
+                    latestSnapshot = snapshot
                     updateBubbleVisualState(snapshot.state)
                     updateQuickPanelUi(snapshot)
                 }
@@ -193,17 +222,59 @@ class PlayItFloatingBubbleService : Service() {
         }
     }
 
+    private fun buildUnifiedSnapshot(
+        internalState: PlaybackState,
+        companionSnapshot: ActiveSessionSnapshot
+    ): Pair<Boolean, ActiveSessionSnapshot> {
+        val track = internalState.currentTrack
+        if (track != null) {
+            val state = when {
+                internalState.errorMessage != null -> MediaCompanionState.ERROR
+                internalState.isPlaying || internalState.isBuffering -> MediaCompanionState.ACTIVE
+                else -> MediaCompanionState.PAUSED
+            }
+            val snapshot = ActiveSessionSnapshot(
+                state = state,
+                metadata = ActiveMediaMetadata(
+                    title = track.title,
+                    artistOrSource = track.artist,
+                    album = track.album,
+                    durationMs = internalState.durationMs,
+                    currentPositionMs = internalState.currentPositionMs,
+                    sourcePackage = packageName
+                ),
+                actions = SupportedMediaActions(
+                    canPlay = !internalState.isPlaying,
+                    canPause = internalState.isPlaying,
+                    canSkipToNext = true,
+                    canSkipToPrevious = true,
+                    canSeek = internalState.durationMs > 0L
+                ),
+                isYouTube = track.sourceType == AudioSourceType.YOUTUBE
+            )
+            return true to snapshot
+        }
+        return false to companionSnapshot
+    }
+
+    private fun getWindowSize(): Pair<Int, Int> {
+        val wm = windowManager ?: return resources.displayMetrics.widthPixels to resources.displayMetrics.heightPixels
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val bounds = wm.currentWindowMetrics.bounds
+            bounds.width() to bounds.height()
+        } else {
+            val dm = DisplayMetrics()
+            @Suppress("DEPRECATION")
+            wm.defaultDisplay.getMetrics(dm)
+            dm.widthPixels to dm.heightPixels
+        }
+    }
+
     @SuppressLint("ClickableViewAccessibility")
     private fun createFloatingBubble(startX: Int, startY: Int) {
         val wm = windowManager ?: return
 
-        val layoutType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-        } else {
-            @Suppress("DEPRECATION")
-            WindowManager.LayoutParams.TYPE_PHONE
-        }
-
+        val layoutType = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
         val density = resources.displayMetrics.density
         val baseSizePx = (56 * density * bubbleSizeScale).toInt().coerceAtLeast(100)
 
@@ -272,7 +343,7 @@ class PlayItFloatingBubbleService : Service() {
                         }
                         serviceScope.launch {
                             try {
-                                HaloApplication.instance.overlayPreferences.updateBubblePosition(params.x, params.y)
+                                overlayPreferences.updateBubblePosition(params.x, params.y)
                             } catch (_: Exception) { }
                         }
                     } else {
@@ -296,10 +367,7 @@ class PlayItFloatingBubbleService : Service() {
 
     private fun snapToNearestEdge(params: WindowManager.LayoutParams, view: View) {
         val wm = windowManager ?: return
-        val displayMetrics = DisplayMetrics()
-        @Suppress("DEPRECATION")
-        wm.defaultDisplay.getMetrics(displayMetrics)
-        val screenWidth = displayMetrics.widthPixels
+        val (screenWidth, _) = getWindowSize()
         val density = resources.displayMetrics.density
         val marginPx = (16 * density).toInt()
 
@@ -314,14 +382,10 @@ class PlayItFloatingBubbleService : Service() {
     }
 
     private fun clampPosition(params: WindowManager.LayoutParams) {
-        val wm = windowManager ?: return
-        val displayMetrics = DisplayMetrics()
-        @Suppress("DEPRECATION")
-        wm.defaultDisplay.getMetrics(displayMetrics)
-        val screenHeight = displayMetrics.heightPixels
+        val (_, screenHeight) = getWindowSize()
         val density = resources.displayMetrics.density
         val topBound = (32 * density).toInt()
-        val bottomBound = screenHeight - (100 * density).toInt()
+        val bottomBound = (screenHeight - (100 * density).toInt()).coerceAtLeast(topBound)
         params.y = params.y.coerceIn(topBound, bottomBound)
     }
 
@@ -367,6 +431,7 @@ class PlayItFloatingBubbleService : Service() {
         icon.setColorFilter(iconColor)
     }
 
+    @SuppressLint("ClickableViewAccessibility")
     private fun toggleQuickPanel(bubbleX: Int, bubbleY: Int) {
         if (quickPanelView != null) {
             dismissQuickPanel()
@@ -374,27 +439,18 @@ class PlayItFloatingBubbleService : Service() {
         }
 
         val wm = windowManager ?: return
-        val layoutType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-        } else {
-            @Suppress("DEPRECATION")
-            WindowManager.LayoutParams.TYPE_PHONE
-        }
-
+        val layoutType = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
         val density = resources.displayMetrics.density
-        val displayMetrics = DisplayMetrics()
-        @Suppress("DEPRECATION")
-        wm.defaultDisplay.getMetrics(displayMetrics)
-        val screenWidth = displayMetrics.widthPixels
+        val (screenWidth, screenHeight) = getWindowSize()
         val panelWidth = (320 * density).toInt().coerceAtMost(screenWidth - (32 * density).toInt())
 
         val targetX = (bubbleX - panelWidth / 4).coerceIn(
             (16 * density).toInt(),
-            screenWidth - panelWidth - (16 * density).toInt()
+            (screenWidth - panelWidth - (16 * density).toInt()).coerceAtLeast((16 * density).toInt())
         )
         val targetY = (bubbleY + (64 * density).toInt()).coerceIn(
             (60 * density).toInt(),
-            displayMetrics.heightPixels - (360 * density).toInt()
+            (screenHeight - (360 * density).toInt()).coerceAtLeast((60 * density).toInt())
         )
 
         val params = WindowManager.LayoutParams(
@@ -424,9 +480,7 @@ class PlayItFloatingBubbleService : Service() {
         try {
             wm.addView(panel, params)
             quickPanelView = panel
-
-            val currentSnapshot = HaloApplication.instance.mediaSessionCompanion.activeSessionFlow.value
-            updateQuickPanelUi(currentSnapshot)
+            updateQuickPanelUi(latestSnapshot)
         } catch (e: Exception) {
             e.printStackTrace()
         }
@@ -446,7 +500,6 @@ class PlayItFloatingBubbleService : Service() {
             elevation = 30f * density
         }
 
-        // Header Row: App name & YouTube Badge & Close Button
         val headerRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -496,7 +549,6 @@ class PlayItFloatingBubbleService : Service() {
         headerRow.addView(closeBtn)
         root.addView(headerRow)
 
-        // Metadata Row: Artwork + Title & Artist
         val metaRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -545,7 +597,7 @@ class PlayItFloatingBubbleService : Service() {
         textCol.addView(titleText)
 
         val artistText = TextView(this).apply {
-            text = "Mở YouTube hoặc ứng dụng media để đồng bộ"
+            text = "Mở Play It hoặc ứng dụng media để đồng bộ"
             setTextColor(Color.parseColor("#8E92A8"))
             textSize = 12f
             maxLines = 1
@@ -558,7 +610,6 @@ class PlayItFloatingBubbleService : Service() {
         metaRow.addView(textCol)
         root.addView(metaRow)
 
-        // Progress bar
         val progressBar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -573,7 +624,6 @@ class PlayItFloatingBubbleService : Service() {
         panelProgressBar = progressBar
         root.addView(progressBar)
 
-        // Controls Row: Prev, Play/Pause, Next
         val controlsRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
@@ -597,7 +647,11 @@ class PlayItFloatingBubbleService : Service() {
                 setColor(Color.parseColor("#222533"))
             }
             setOnClickListener {
-                HaloApplication.instance.mediaSessionCompanion.skipToPrevious()
+                if (isUsingInternalPlayer) {
+                    playbackRepository.playPrevious()
+                } else {
+                    mediaSessionCompanion.skipToPrevious()
+                }
             }
         }
         panelPrevButton = prevBtn
@@ -612,17 +666,14 @@ class PlayItFloatingBubbleService : Service() {
                 setColor(Color.parseColor("#7C4DFF"))
             }
             setOnClickListener {
-                val current = HaloApplication.instance.mediaSessionCompanion.activeSessionFlow.value
-                if (current.state == MediaCompanionState.ACTIVE) {
-                    HaloApplication.instance.mediaSessionCompanion.pause()
+                if (isUsingInternalPlayer) {
+                    playbackRepository.togglePlayPause()
                 } else {
-                    HaloApplication.instance.mediaSessionCompanion.play()
-                    if (current.isYouTube) {
-                        Toast.makeText(
-                            this@PlayItFloatingBubbleService,
-                            "Gợi ý: Bấm '🌙 Tắt màn hình' để nghe YouTube không bị dừng!",
-                            Toast.LENGTH_SHORT
-                        ).show()
+                    val current = mediaSessionCompanion.activeSessionFlow.value
+                    if (current.state == MediaCompanionState.ACTIVE) {
+                        mediaSessionCompanion.pause()
+                    } else {
+                        mediaSessionCompanion.play()
                     }
                 }
             }
@@ -641,14 +692,17 @@ class PlayItFloatingBubbleService : Service() {
                 setColor(Color.parseColor("#222533"))
             }
             setOnClickListener {
-                HaloApplication.instance.mediaSessionCompanion.skipToNext()
+                if (isUsingInternalPlayer) {
+                    playbackRepository.playNext()
+                } else {
+                    mediaSessionCompanion.skipToNext()
+                }
             }
         }
         panelNextButton = nextBtn
         controlsRow.addView(nextBtn)
         root.addView(controlsRow)
 
-        // Nút "🌙 Tắt màn hình nghe nhạc"
         val blackScreenBtn = TextView(this).apply {
             text = "🌙 Tắt màn hình nghe nhạc (OLED)"
             setTextColor(Color.WHITE)
@@ -672,45 +726,17 @@ class PlayItFloatingBubbleService : Service() {
             isClickable = true
             setOnClickListener {
                 dismissQuickPanel()
-                com.halo.player.companion.blackscreen.BlackScreenOverlayService.start(this@PlayItFloatingBubbleService)
+                BlackScreenOverlayService.start(this@PlayItFloatingBubbleService)
             }
         }
         root.addView(blackScreenBtn)
 
-        // Trạng thái Tự động Skip Ads
-        val isA11yEnabled = com.halo.player.companion.accessibility.PlayItAccessibilityService.isAccessibilitySettingsEnabled(this)
-        val skipAdsBtn = TextView(this).apply {
-            val count = com.halo.player.companion.accessibility.PlayItAccessibilityService.skippedAdsCount.value
-            text = if (isA11yEnabled) {
-                "⚡ Đang tự động Skip quảng cáo ($count)"
-            } else {
-                "⚠️ Bật tự động Bỏ qua quảng cáo YouTube"
-            }
-            setTextColor(if (isA11yEnabled) Color.parseColor("#4CAF50") else Color.parseColor("#FFB74D"))
-            textSize = 11f
-            gravity = Gravity.CENTER
-            val sPad = (6 * density).toInt()
-            setPadding(0, sPad, 0, sPad)
-            isClickable = !isA11yEnabled
-            setOnClickListener {
-                if (!isA11yEnabled) {
-                    val intent = Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS).apply {
-                        flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                    }
-                    startActivity(intent)
-                    Toast.makeText(this@PlayItFloatingBubbleService, "Tìm 'Play It' và BẬT công tắc để tự động bỏ qua quảng cáo!", Toast.LENGTH_LONG).show()
-                }
-            }
-        }
-        root.addView(skipAdsBtn)
-
-        // Stop Bubble Button
         val stopBtn = TextView(this).apply {
             text = "✕ Tắt bong bóng"
             setTextColor(Color.parseColor("#8E92A8"))
             textSize = 12f
             gravity = Gravity.CENTER
-            val btnPad = (6 * density).toInt()
+            val btnPad = (8 * density).toInt()
             setPadding(0, btnPad, 0, 0)
             isClickable = true
             setOnClickListener {
@@ -724,9 +750,8 @@ class PlayItFloatingBubbleService : Service() {
     }
 
     private fun updateQuickPanelUi(snapshot: ActiveSessionSnapshot) {
-        val root = quickPanelView ?: return
+        if (quickPanelView == null) return
 
-        // Metadata
         val hasTitle = snapshot.metadata.title.isNotBlank()
         panelTitleView?.text = if (hasTitle) snapshot.metadata.title else "Chưa phát media nào"
         panelArtistView?.text = if (snapshot.metadata.artistOrSource.isNotBlank()) {
@@ -734,17 +759,11 @@ class PlayItFloatingBubbleService : Service() {
         } else if (hasTitle) {
             snapshot.metadata.sourcePackage
         } else {
-            "Mở YouTube hoặc ứng dụng media để đồng bộ"
+            "Mở Play It hoặc ứng dụng media để đồng bộ"
         }
 
-        // YouTube badge
-        if (snapshot.isYouTube) {
-            panelSourceBadge?.visibility = View.VISIBLE
-        } else {
-            panelSourceBadge?.visibility = View.GONE
-        }
+        panelSourceBadge?.visibility = if (snapshot.isYouTube) View.VISIBLE else View.GONE
 
-        // Artwork
         if (snapshot.metadata.artworkBitmap != null) {
             panelArtworkView?.setImageBitmap(snapshot.metadata.artworkBitmap)
             panelArtworkView?.clearColorFilter()
@@ -753,7 +772,6 @@ class PlayItFloatingBubbleService : Service() {
             panelArtworkView?.setColorFilter(Color.parseColor("#7C4DFF"))
         }
 
-        // Progress bar
         val dur = snapshot.metadata.durationMs
         val pos = snapshot.metadata.currentPositionMs
         if (dur > 0) {
@@ -763,7 +781,6 @@ class PlayItFloatingBubbleService : Service() {
             panelProgressBar?.visibility = View.GONE
         }
 
-        // Transport controls
         val isPlaying = snapshot.state == MediaCompanionState.ACTIVE
         panelPlayPauseButton?.setImageResource(if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play)
 

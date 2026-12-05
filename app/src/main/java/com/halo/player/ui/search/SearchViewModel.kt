@@ -3,11 +3,13 @@ package com.halo.player.ui.search
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.halo.player.HaloApplication
 import com.halo.player.domain.model.Track
 import com.halo.player.domain.model.YouTubeItem
+import com.halo.player.domain.repository.AudioRepository
 import com.halo.player.integration.direct.DirectUrlValidator
 import com.halo.player.integration.youtube.YouTubeHandoffHelper
+import com.halo.player.integration.youtube.YouTubeStreamExtractor
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -17,12 +19,14 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class SearchViewModel : ViewModel() {
-
-    private val app = HaloApplication.instance
-    private val audioRepository = app.audioRepository
+@HiltViewModel
+class SearchViewModel @Inject constructor(
+    private val audioRepository: AudioRepository,
+    private val youTubeStreamExtractor: YouTubeStreamExtractor
+) : ViewModel() {
 
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
@@ -43,6 +47,23 @@ class SearchViewModel : ViewModel() {
 
     fun updateQuery(query: String) {
         _searchQuery.value = query
+    }
+
+    fun resolveYouTubeTrack(urlOrId: String, onResolved: (Track?) -> Unit) {
+        viewModelScope.launch {
+            val track = youTubeStreamExtractor.resolveTrack(urlOrId)
+            onResolved(track)
+        }
+    }
+
+    fun searchYouTube(query: String) {
+        if (query.isBlank()) return
+        viewModelScope.launch {
+            val items = youTubeStreamExtractor.searchYouTube(query)
+            if (items.isNotEmpty()) {
+                _youtubeItems.value = items
+            }
+        }
     }
 
     fun addDirectAudioUrl(url: String, title: String? = null, onAdded: (Track) -> Unit) {

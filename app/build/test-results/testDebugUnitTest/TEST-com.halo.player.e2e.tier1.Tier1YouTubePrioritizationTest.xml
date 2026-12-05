@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.halo.player.e2e.tier1.Tier1YouTubePrioritizationTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-11-16T12:25:26.619Z" hostname="TUANANHHH" time="0.004">
+<testsuite name="com.halo.player.e2e.tier1.Tier1YouTubePrioritizationTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-04T15:59:37.153Z" hostname="TUANANHHH" time="0.0">
   <properties/>
-  <testcase name="testYouTubeMusicPackagePrioritized" classname="com.halo.player.e2e.tier1.Tier1YouTubePrioritizationTest" time="0.001"/>
-  <testcase name="testYouTubePrioritizedOverGenericMediaSessions" classname="com.halo.player.e2e.tier1.Tier1YouTubePrioritizationTest" time="0.001"/>
-  <testcase name="testYouTubeTakesPrecedenceRegardlessOfRegistrationOrder" classname="com.halo.player.e2e.tier1.Tier1YouTubePrioritizationTest" time="0.001"/>
+  <testcase name="testYouTubeMusicPackagePrioritized" classname="com.halo.player.e2e.tier1.Tier1YouTubePrioritizationTest" time="0.0"/>
+  <testcase name="testYouTubePrioritizedOverGenericMediaSessions" classname="com.halo.player.e2e.tier1.Tier1YouTubePrioritizationTest" time="0.0"/>
+  <testcase name="testYouTubeTakesPrecedenceRegardlessOfRegistrationOrder" classname="com.halo.player.e2e.tier1.Tier1YouTubePrioritizationTest" time="0.0"/>
   <testcase name="testFlagIsYouTubeCorrectlyTagged" classname="com.halo.player.e2e.tier1.Tier1YouTubePrioritizationTest" time="0.0"/>
   <testcase name="testFailoverToGenericSessionWhenYouTubeTerminates" classname="com.halo.player.e2e.tier1.Tier1YouTubePrioritizationTest" time="0.0"/>
   <system-out><![CDATA[]]></system-out>

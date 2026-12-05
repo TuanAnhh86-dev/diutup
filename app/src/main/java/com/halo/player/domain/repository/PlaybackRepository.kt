@@ -20,6 +20,7 @@ interface PlaybackRepository {
     fun seekForward(intervalMs: Long)
     fun seekBackward(intervalMs: Long)
     fun setPlaybackSpeed(speed: Float)
+    fun setVolume(volume: Float) {}
     fun toggleShuffle()
     fun toggleRepeatMode()
     fun stop()

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.halo.player.e2e.tier1.Tier1SupportedActionsTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-11-16T12:25:26.611Z" hostname="TUANANHHH" time="0.001">
+<testsuite name="com.halo.player.e2e.tier1.Tier1SupportedActionsTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-04T15:59:37.148Z" hostname="TUANANHHH" time="0.0">
   <properties/>
-  <testcase name="testFullActionCapabilitiesBinding" classname="com.halo.player.e2e.tier1.Tier1SupportedActionsTest" time="0.001"/>
+  <testcase name="testFullActionCapabilitiesBinding" classname="com.halo.player.e2e.tier1.Tier1SupportedActionsTest" time="0.0"/>
   <testcase name="testSkipToNextActionIndependentBinding" classname="com.halo.player.e2e.tier1.Tier1SupportedActionsTest" time="0.0"/>
   <testcase name="testSkipToPreviousActionIndependentBinding" classname="com.halo.player.e2e.tier1.Tier1SupportedActionsTest" time="0.0"/>
   <testcase name="testPlayPauseCombinedBindingRule" classname="com.halo.player.e2e.tier1.Tier1SupportedActionsTest" time="0.0"/>

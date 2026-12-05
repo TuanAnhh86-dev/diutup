@@ -8,12 +8,18 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import javax.inject.Inject
+import javax.inject.Singleton
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "halo_preferences")
 
-class HaloPreferences(private val context: Context) {
+@Singleton
+class HaloPreferences @Inject constructor(
+    @ApplicationContext private val context: Context
+) {
 
     companion object {
         val KEY_SEEK_INTERVAL = intPreferencesKey("seek_interval")

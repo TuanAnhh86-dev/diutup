@@ -16,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.lifecycleScope
+import com.halo.player.integration.youtube.YouTubeStreamExtractor
 import com.halo.player.integration.youtube.YouTubeUrlParser
 import com.halo.player.ui.home.HomeViewModel
 import com.halo.player.ui.library.LibraryViewModel
@@ -24,9 +25,15 @@ import com.halo.player.ui.player.PlaybackViewModel
 import com.halo.player.ui.search.SearchViewModel
 import com.halo.player.ui.settings.SettingsViewModel
 import com.halo.player.ui.theme.HaloPlayerTheme
+import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
+@AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+
+    @Inject
+    lateinit var youTubeStreamExtractor: YouTubeStreamExtractor
 
     private val playbackViewModel: PlaybackViewModel by viewModels()
     private val homeViewModel: HomeViewModel by viewModels()
@@ -90,12 +97,18 @@ class MainActivity : ComponentActivity() {
             val fullUrl = "https://www.youtube.com/watch?v=$videoId"
             sharedYouTubeUrl = fullUrl
             lifecycleScope.launch {
-                val track = YouTubeUrlParser.resolveYouTubeTrack(fullUrl)
+                val track = youTubeStreamExtractor.resolveTrack(fullUrl)
                 if (track != null) {
                     playbackViewModel.playTrack(track)
                     Toast.makeText(
                         this@MainActivity,
-                        "Play It: Đã nhận diện liên kết YouTube!",
+                        "Play It: Đang phát nền ${track.title}",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                } else {
+                    Toast.makeText(
+                        this@MainActivity,
+                        "Không thể phân giải luồng âm thanh YouTube",
                         Toast.LENGTH_SHORT
                     ).show()
                 }

@@ -3,8 +3,11 @@ package com.halo.player.playback.queue
 import com.halo.player.domain.model.RepeatMode
 import com.halo.player.domain.model.Track
 import java.util.Collections
+import javax.inject.Inject
+import javax.inject.Singleton
 
-class QueueManager {
+@Singleton
+class QueueManager @Inject constructor() {
 
     private val originalQueue = mutableListOf<Track>()
     private val shuffledIndices = mutableListOf<Int>()
@@ -36,6 +39,27 @@ class QueueManager {
         if (index in originalQueue.indices) {
             currentIndex = index
         }
+    }
+
+    fun setShuffleEnabled(enabled: Boolean) {
+        isShuffle = enabled
+        if (enabled) {
+            rebuildShuffledIndices()
+        }
+    }
+
+    fun setRepeatMode(mode: RepeatMode) {
+        repeatMode = mode
+    }
+
+    fun appendTracksIfAbsent(tracks: List<Track>): List<Track> {
+        val existingIds = originalQueue.mapTo(HashSet()) { it.id }
+        val added = tracks.filter { existingIds.add(it.id) }
+        if (added.isNotEmpty()) {
+            originalQueue.addAll(added)
+            rebuildShuffledIndices()
+        }
+        return added
     }
 
     fun toggleShuffle(): Boolean {

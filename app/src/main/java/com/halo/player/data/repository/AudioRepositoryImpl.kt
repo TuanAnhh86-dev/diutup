@@ -9,8 +9,11 @@ import com.halo.player.domain.repository.AudioRepository
 import com.halo.player.integration.local.LocalMediaStoreScanner
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import javax.inject.Inject
+import javax.inject.Singleton
 
-class AudioRepositoryImpl(
+@Singleton
+class AudioRepositoryImpl @Inject constructor(
     private val trackDao: TrackDao,
     private val localScanner: LocalMediaStoreScanner
 ) : AudioRepository {

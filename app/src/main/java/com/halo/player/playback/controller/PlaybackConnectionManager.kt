@@ -4,37 +4,118 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.Bundle
+import androidx.core.content.ContextCompat
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.PlaybackParameters
+import androidx.media3.common.Player
+import androidx.media3.common.Timeline
 import androidx.media3.session.MediaController
+import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
-import com.google.common.util.concurrent.MoreExecutors
+import com.halo.player.domain.model.AudioSourceType
 import com.halo.player.domain.model.PlaybackState
+import com.halo.player.domain.model.RepeatMode
 import com.halo.player.domain.model.Track
 import com.halo.player.domain.repository.PlaybackRepository
+import com.halo.player.playback.player.TrackMediaMapper
+import com.halo.player.playback.queue.QueueManager
 import com.halo.player.playback.service.HaloPlaybackService
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+import javax.inject.Singleton
 
-class PlaybackConnectionManager(private val context: Context) : PlaybackRepository {
+@Singleton
+class PlaybackConnectionManager @Inject constructor(
+    @ApplicationContext private val context: Context,
+    private val queueManager: QueueManager
+) : PlaybackRepository {
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var progressPollingJob: Job? = null
 
     private var controllerFuture: ListenableFuture<MediaController>? = null
     private var mediaController: MediaController? = null
+    private val pendingActions = ArrayDeque<(MediaController) -> Unit>()
 
-    private val fallbackState = MutableStateFlow(PlaybackState())
+    private val _playbackState = MutableStateFlow(PlaybackState())
+    override val playbackState: StateFlow<PlaybackState> = _playbackState.asStateFlow()
 
-    override val playbackState: StateFlow<PlaybackState>
-        get() = HaloPlaybackService.instance?.playerManager?.playbackState ?: fallbackState.asStateFlow()
+    private val playerListener = object : Player.Listener {
+        override fun onPlaybackStateChanged(state: Int) {
+            mediaController?.let { syncFromController(it) }
+        }
+
+        override fun onIsPlayingChanged(isPlaying: Boolean) {
+            mediaController?.let { syncFromController(it) }
+            if (isPlaying) {
+                startProgressPolling()
+            } else {
+                stopProgressPolling()
+            }
+        }
+
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            mediaController?.let { syncFromController(it) }
+        }
+
+        override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
+            mediaController?.let { syncFromController(it) }
+        }
+
+        override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
+            mediaController?.let { syncFromController(it) }
+        }
+
+        override fun onRepeatModeChanged(repeatMode: Int) {
+            mediaController?.let { syncFromController(it) }
+        }
+
+        override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) {
+            mediaController?.let { syncFromController(it) }
+        }
+
+        override fun onTimelineChanged(timeline: Timeline, reason: Int) {
+            mediaController?.let { syncFromController(it) }
+        }
+
+        override fun onPlayerError(error: PlaybackException) {
+            _playbackState.update { current ->
+                current.copy(
+                    isPlaying = false,
+                    isBuffering = false,
+                    errorMessage = error.localizedMessage ?: "Lỗi phát nhạc"
+                )
+            }
+            stopProgressPolling()
+        }
+    }
 
     init {
         connectToSession()
     }
 
-    fun ensureServiceStarted() {
+    private fun ensureServiceStarted() {
         try {
             val intent = Intent(context, HaloPlaybackService::class.java)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                context.startForegroundService(intent)
+                ContextCompat.startForegroundService(context, intent)
             } else {
                 context.startService(intent)
             }
@@ -44,72 +125,315 @@ class PlaybackConnectionManager(private val context: Context) : PlaybackReposito
     }
 
     private fun connectToSession() {
+        if (controllerFuture != null) return
+
         val sessionToken = SessionToken(
             context,
             ComponentName(context, HaloPlaybackService::class.java)
         )
-        controllerFuture = MediaController.Builder(context, sessionToken).buildAsync()
-        controllerFuture?.addListener({
+        val future = MediaController.Builder(context, sessionToken)
+            .setListener(object : MediaController.Listener {
+                override fun onExtrasChanged(controller: MediaController, extras: Bundle) {
+                    val resolving = extras.getBoolean(HaloPlaybackService.EXTRA_IS_RESOLVING, false)
+                    val err = extras.getString(HaloPlaybackService.EXTRA_ERROR_MESSAGE)
+                    _playbackState.update { current ->
+                        current.copy(
+                            isBuffering = resolving || controller.playbackState == Player.STATE_BUFFERING,
+                            errorMessage = err
+                        )
+                    }
+                }
+
+                override fun onDisconnected(controller: MediaController) {
+                    if (mediaController === controller) {
+                        mediaController?.removeListener(playerListener)
+                        mediaController = null
+                        controllerFuture = null
+                        stopProgressPolling()
+                    }
+                }
+            })
+            .buildAsync()
+        controllerFuture = future
+
+        future.addListener({
             try {
-                mediaController = controllerFuture?.get()
+                val controller = future.get()
+                mediaController?.removeListener(playerListener)
+                mediaController = controller
+                controller.addListener(playerListener)
+
+                syncFromController(controller)
+                if (controller.isPlaying) {
+                    startProgressPolling()
+                }
+
+                while (pendingActions.isNotEmpty()) {
+                    val action = pendingActions.removeFirst()
+                    action(controller)
+                }
             } catch (e: Exception) {
                 e.printStackTrace()
+                controllerFuture = null
+                mediaController = null
             }
-        }, MoreExecutors.directExecutor())
+        }, ContextCompat.getMainExecutor(context))
+    }
+
+    private fun withController(
+        startServiceIfNeeded: Boolean = false,
+        action: (MediaController) -> Unit
+    ) {
+        scope.launch {
+            if (startServiceIfNeeded) {
+                ensureServiceStarted()
+            }
+            val controller = mediaController
+            if (controller != null && controller.isConnected) {
+                action(controller)
+            } else {
+                pendingActions.addLast(action)
+                if (controller != null && !controller.isConnected) {
+                    controllerFuture?.let { MediaController.releaseFuture(it) }
+                    controllerFuture = null
+                    mediaController = null
+                }
+                connectToSession()
+            }
+        }
+    }
+
+    private fun syncFromController(controller: MediaController) {
+        val currentIdx = controller.currentMediaItemIndex
+        val controllerTrack = TrackMediaMapper.fromMediaItem(controller.currentMediaItem)
+        val currentTrack = controllerTrack
+            ?: queueManager.getQueue().getOrNull(currentIdx)
+            ?: _playbackState.value.currentTrack
+
+        val controllerQueue = if (controller.mediaItemCount > 0) {
+            List(controller.mediaItemCount) { idx ->
+                TrackMediaMapper.fromMediaItem(controller.getMediaItemAt(idx))
+            }.filterNotNull()
+        } else {
+            queueManager.getQueue()
+        }
+
+        val duration = controller.duration.takeIf { it > 0L && it != C.TIME_UNSET }
+            ?: currentTrack?.durationMs ?: 0L
+
+        val mappedRepeat = when (controller.repeatMode) {
+            Player.REPEAT_MODE_ALL -> RepeatMode.ALL
+            Player.REPEAT_MODE_ONE -> RepeatMode.ONE
+            else -> RepeatMode.OFF
+        }
+
+        val isWaitingYouTubeResolve = currentTrack?.sourceType == AudioSourceType.YOUTUBE &&
+            controller.playbackState == Player.STATE_IDLE &&
+            _playbackState.value.isBuffering
+
+        _playbackState.update { current ->
+            current.copy(
+                currentTrack = currentTrack,
+                isPlaying = controller.isPlaying,
+                isBuffering = controller.playbackState == Player.STATE_BUFFERING || isWaitingYouTubeResolve,
+                currentPositionMs = controller.currentPosition.coerceAtLeast(0L),
+                durationMs = duration,
+                playbackSpeed = controller.playbackParameters.speed,
+                isShuffle = controller.shuffleModeEnabled,
+                repeatMode = mappedRepeat,
+                queue = controllerQueue,
+                queueIndex = currentIdx,
+                errorMessage = if (controller.playbackState == Player.STATE_READY) null else current.errorMessage
+            )
+        }
+    }
+
+    private fun startProgressPolling() {
+        if (progressPollingJob?.isActive == true) return
+        progressPollingJob = scope.launch {
+            while (isActive) {
+                val controller = mediaController
+                if (controller != null && controller.isConnected && controller.isPlaying) {
+                    val dur = controller.duration.takeIf { it > 0L && it != C.TIME_UNSET }
+                        ?: _playbackState.value.currentTrack?.durationMs ?: 0L
+                    _playbackState.update { current ->
+                        current.copy(
+                            currentPositionMs = controller.currentPosition.coerceAtLeast(0L),
+                            durationMs = dur
+                        )
+                    }
+                }
+                delay(500L)
+            }
+        }
+    }
+
+    private fun stopProgressPolling() {
+        progressPollingJob?.cancel()
+        progressPollingJob = null
     }
 
     override fun play(track: Track) {
-        ensureServiceStarted()
-        HaloPlaybackService.instance?.playerManager?.playTrack(track)
+        _playbackState.update { current ->
+            current.copy(
+                currentTrack = track,
+                isPlaying = false,
+                isBuffering = track.sourceType == AudioSourceType.YOUTUBE,
+                currentPositionMs = 0L,
+                durationMs = track.durationMs,
+                errorMessage = null
+            )
+        }
+        withController(startServiceIfNeeded = true) { controller ->
+            val args = TrackMediaMapper.toBundle(track).apply {
+                putLong(HaloPlaybackService.EXTRA_START_POS_MS, 0L)
+            }
+            controller.sendCustomCommand(
+                SessionCommand(HaloPlaybackService.CMD_PLAY_TRACK, Bundle.EMPTY),
+                args
+            )
+        }
     }
 
     override fun playQueue(tracks: List<Track>, startIndex: Int) {
-        ensureServiceStarted()
-        HaloPlaybackService.instance?.playerManager?.playQueue(tracks, startIndex)
+        if (tracks.isEmpty()) return
+        val safeIndex = startIndex.coerceIn(0, tracks.lastIndex)
+        queueManager.setQueue(tracks, safeIndex)
+
+        val target = tracks[safeIndex]
+        _playbackState.update { current ->
+            current.copy(
+                currentTrack = target,
+                isPlaying = false,
+                isBuffering = target.sourceType == AudioSourceType.YOUTUBE,
+                currentPositionMs = 0L,
+                durationMs = target.durationMs,
+                queue = tracks,
+                queueIndex = safeIndex,
+                errorMessage = null
+            )
+        }
+
+        withController(startServiceIfNeeded = true) { controller ->
+            controller.sendCustomCommand(
+                SessionCommand(HaloPlaybackService.CMD_PLAY_CURRENT_QUEUE, Bundle.EMPTY),
+                Bundle.EMPTY
+            )
+        }
     }
 
     override fun togglePlayPause() {
-        HaloPlaybackService.instance?.playerManager?.togglePlayPause()
+        withController(startServiceIfNeeded = true) { controller ->
+            if (controller.isPlaying) {
+                controller.pause()
+            } else {
+                if (controller.playbackState == Player.STATE_IDLE) {
+                    controller.prepare()
+                }
+                controller.play()
+            }
+        }
+    }
+
+    override fun pause() {
+        withController(startServiceIfNeeded = false) { controller ->
+            controller.pause()
+        }
     }
 
     override fun playNext() {
-        HaloPlaybackService.instance?.playerManager?.playNext()
+        withController(startServiceIfNeeded = false) { controller ->
+            if (controller.hasNextMediaItem()) {
+                controller.seekToNextMediaItem()
+                controller.play()
+            } else {
+                controller.pause()
+                controller.seekTo(0L)
+            }
+        }
     }
 
     override fun playPrevious() {
-        HaloPlaybackService.instance?.playerManager?.playPrevious()
+        withController(startServiceIfNeeded = false) { controller ->
+            controller.seekToPrevious()
+        }
     }
 
     override fun seekTo(positionMs: Long) {
-        HaloPlaybackService.instance?.playerManager?.seekTo(positionMs)
+        withController(startServiceIfNeeded = false) { controller ->
+            val dur = controller.duration.takeIf { it > 0L && it != C.TIME_UNSET } ?: Long.MAX_VALUE
+            val target = positionMs.coerceIn(0L, dur)
+            controller.seekTo(target)
+            _playbackState.update { it.copy(currentPositionMs = target) }
+        }
     }
 
     override fun seekForward(intervalMs: Long) {
-        HaloPlaybackService.instance?.playerManager?.seekForward(intervalMs)
+        withController(startServiceIfNeeded = false) { controller ->
+            val dur = controller.duration.takeIf { it > 0L && it != C.TIME_UNSET } ?: Long.MAX_VALUE
+            val target = (controller.currentPosition + intervalMs).coerceIn(0L, dur)
+            controller.seekTo(target)
+        }
     }
 
     override fun seekBackward(intervalMs: Long) {
-        HaloPlaybackService.instance?.playerManager?.seekBackward(intervalMs)
+        withController(startServiceIfNeeded = false) { controller ->
+            val target = (controller.currentPosition - intervalMs).coerceAtLeast(0L)
+            controller.seekTo(target)
+        }
     }
 
     override fun setPlaybackSpeed(speed: Float) {
-        HaloPlaybackService.instance?.playerManager?.setPlaybackSpeed(speed)
+        val safeSpeed = speed.coerceIn(0.25f, 2.0f)
+        withController(startServiceIfNeeded = false) { controller ->
+            controller.setPlaybackSpeed(safeSpeed)
+        }
+    }
+
+    override fun setVolume(volume: Float) {
+        val safeVolume = volume.coerceIn(0f, 1f)
+        withController(startServiceIfNeeded = false) { controller ->
+            val args = Bundle().apply {
+                putFloat(HaloPlaybackService.EXTRA_VOLUME, safeVolume)
+            }
+            controller.sendCustomCommand(
+                SessionCommand(HaloPlaybackService.CMD_SET_VOLUME, Bundle.EMPTY),
+                args
+            )
+        }
     }
 
     override fun toggleShuffle() {
-        HaloPlaybackService.instance?.playerManager?.toggleShuffle()
+        withController(startServiceIfNeeded = false) { controller ->
+            controller.shuffleModeEnabled = !controller.shuffleModeEnabled
+        }
     }
 
     override fun toggleRepeatMode() {
-        HaloPlaybackService.instance?.playerManager?.toggleRepeatMode()
+        withController(startServiceIfNeeded = false) { controller ->
+            val nextMode = when (controller.repeatMode) {
+                Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
+                Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
+                else -> Player.REPEAT_MODE_OFF
+            }
+            controller.repeatMode = nextMode
+        }
     }
 
     override fun stop() {
-        HaloPlaybackService.instance?.playerManager?.stop()
+        withController(startServiceIfNeeded = false) { controller ->
+            controller.stop()
+        }
+        stopProgressPolling()
+        _playbackState.update { it.copy(isPlaying = false, isBuffering = false, currentPositionMs = 0L) }
     }
 
     fun release() {
+        stopProgressPolling()
+        scope.cancel()
+        mediaController?.removeListener(playerListener)
         controllerFuture?.let { MediaController.releaseFuture(it) }
+        controllerFuture = null
         mediaController = null
     }
 }

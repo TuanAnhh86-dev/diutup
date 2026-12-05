@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.halo.player.PlayItNotificationTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-11-16T12:25:26.284Z" hostname="TUANANHHH" time="0.008">
+<testsuite name="com.halo.player.PlayItNotificationTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-04T15:59:37.073Z" hostname="TUANANHHH" time="0.004">
   <properties/>
-  <testcase name="testUppercaseTitleFormatting" classname="com.halo.player.PlayItNotificationTest" time="0.004"/>
+  <testcase name="testUppercaseTitleFormatting" classname="com.halo.player.PlayItNotificationTest" time="0.002"/>
   <testcase name="testServiceChannelAndNotificationIds" classname="com.halo.player.PlayItNotificationTest" time="0.0"/>
   <testcase name="testArtistFormatting" classname="com.halo.player.PlayItNotificationTest" time="0.0"/>
   <testcase name="testNotificationActionConstants" classname="com.halo.player.PlayItNotificationTest" time="0.0"/>
-  <testcase name="testActionReceiverClassResolution" classname="com.halo.player.PlayItNotificationTest" time="0.003"/>
+  <testcase name="testActionReceiverClassResolution" classname="com.halo.player.PlayItNotificationTest" time="0.001"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

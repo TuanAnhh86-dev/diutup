@@ -1,0 +1,3 @@
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.home.HomeViewModel
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.home.HomeViewModel
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.library.LibraryViewModel

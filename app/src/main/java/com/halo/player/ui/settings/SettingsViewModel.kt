@@ -2,18 +2,21 @@ package com.halo.player.ui.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.halo.player.HaloApplication
+import com.halo.player.core.datastore.HaloPreferences
 import com.halo.player.core.datastore.PlayItOverlayPreferences
+import com.halo.player.core.datastore.PlayItPreferencesRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
-class SettingsViewModel : ViewModel() {
-
-    private val app = HaloApplication.instance
-    private val preferences = app.preferences
-    private val overlayPrefsRepo = app.overlayPreferences
+@HiltViewModel
+class SettingsViewModel @Inject constructor(
+    private val preferences: HaloPreferences,
+    private val overlayPrefsRepo: PlayItPreferencesRepository
+) : ViewModel() {
 
     val isDarkMode: StateFlow<Boolean> = preferences.isDarkModeFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)

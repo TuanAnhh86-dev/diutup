@@ -1,6 +1,8 @@
 package com.halo.player.ui.home
 
 import android.Manifest
+import android.content.ClipDescription
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -10,7 +12,6 @@ import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -33,15 +34,24 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.BubbleChart
+import androidx.compose.material.icons.rounded.Clear
+import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Headphones
-import androidx.compose.material.icons.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.LibraryMusic
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.OpenInFull
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Security
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material.icons.rounded.WarningAmber
@@ -49,12 +59,14 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Divider
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
@@ -73,57 +85,63 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import coil.compose.AsyncImage
-import com.halo.player.HaloApplication
-import com.halo.player.companion.accessibility.PlayItAccessibilityService
 import com.halo.player.companion.blackscreen.BlackScreenOverlayService
-import com.halo.player.companion.media.PlayItNotificationListenerService
-import com.halo.player.companion.youtube.YouTubeBackgroundEngine
+import com.halo.player.companion.bubble.PlayItFloatingBubbleService
+import com.halo.player.domain.model.AudioSourceType
+import com.halo.player.integration.youtube.YouTubeUrlParser
 import com.halo.player.ui.player.PlaybackViewModel
 import com.halo.player.ui.theme.AccentPrimary
 import com.halo.player.ui.theme.DarkBackground
 import com.halo.player.ui.theme.DarkSurface
 import com.halo.player.ui.theme.DarkSurfaceVariant
+import com.halo.player.ui.theme.DividerColor
 import com.halo.player.ui.theme.TextPrimary
 import com.halo.player.ui.theme.TextSecondary
 
 @Composable
 fun HomeScreen(
-    homeViewModel: HomeViewModel? = null,
-    playbackViewModel: PlaybackViewModel? = null,
+    homeViewModel: HomeViewModel,
+    playbackViewModel: PlaybackViewModel,
     onNavigateToPlayer: () -> Unit = {},
-    onNavigateToPermissions: () -> Unit = {}
+    onNavigateToPermissions: () -> Unit = {},
+    onNavigateToLibrary: () -> Unit = {},
+    onNavigateToSettings: () -> Unit = {},
+    onNavigateToAbout: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val scrollState = rememberScrollState()
 
-    // State quan sát từ YouTubeBackgroundEngine
-    val isEngineEnabled by YouTubeBackgroundEngine.isEngineEnabled.collectAsState()
-    val isAutoSkipAds by YouTubeBackgroundEngine.isAutoSkipAds.collectAsState()
-    val isBackgroundPlayEnabled by YouTubeBackgroundEngine.isBackgroundPlayEnabled.collectAsState()
+    val playbackState by playbackViewModel.playbackState.collectAsState()
+    val localTracks by homeViewModel.tracks.collectAsState()
+    val isScanning by homeViewModel.isScanning.collectAsState()
+    val youtubeResults by homeViewModel.youtubeSearchResults.collectAsState()
+    val isSearchingYouTube by homeViewModel.isSearchingYouTube.collectAsState()
+    val statusMessage by homeViewModel.statusMessage.collectAsState()
+
     val isOledBlackScreen by BlackScreenOverlayService.isBlackScreenActive.collectAsState()
-    val skippedAdsCount by YouTubeBackgroundEngine.skippedAdsCount.collectAsState()
-    val currentTitle by YouTubeBackgroundEngine.currentTitle.collectAsState()
-    val currentArtist by YouTubeBackgroundEngine.currentArtist.collectAsState()
-    val currentArtworkUri by YouTubeBackgroundEngine.currentArtworkUri.collectAsState()
-    val isBackgroundPlaying by YouTubeBackgroundEngine.isBackgroundPlaying.collectAsState()
-    val currentTimeSeconds by YouTubeBackgroundEngine.currentTimeSeconds.collectAsState()
-    val durationSeconds by YouTubeBackgroundEngine.durationSeconds.collectAsState()
+    val isBubbleShowing by PlayItFloatingBubbleService.isBubbleShowing.collectAsState()
+
+    var youtubeInput by remember { mutableStateOf("") }
+
+    val currentTrack = playbackState.currentTrack
+    val isPlaying = playbackState.isPlaying
+    val isBuffering = playbackState.isBuffering
 
     val infiniteTransition = rememberInfiniteTransition(label = "pulse")
     val pulseScale by infiniteTransition.animateFloat(
         initialValue = 1f,
-        targetValue = if (isBackgroundPlaying) 1.06f else 1f,
+        targetValue = if (isPlaying) 1.06f else 1f,
         animationSpec = infiniteRepeatable(
             animation = tween(900),
             repeatMode = RepeatMode.Reverse
@@ -132,7 +150,7 @@ fun HomeScreen(
     )
     val glowAlpha by infiniteTransition.animateFloat(
         initialValue = 0.25f,
-        targetValue = if (isBackgroundPlaying) 0.85f else 0.25f,
+        targetValue = if (isPlaying) 0.85f else 0.25f,
         animationSpec = infiniteRepeatable(
             animation = tween(900),
             repeatMode = RepeatMode.Reverse
@@ -140,14 +158,8 @@ fun HomeScreen(
         label = "glowAlpha"
     )
 
-    // Trạng thái các quyền hệ thống
-    var isAccessibilityGranted by remember { mutableStateOf(false) }
-    var isNotificationListenerGranted by remember { mutableStateOf(false) }
-    var isPostNotificationGranted by remember { mutableStateOf(false) }
-
-    fun refreshPermissions() {
-        isAccessibilityGranted = PlayItAccessibilityService.isAccessibilitySettingsEnabled(context)
-        isNotificationListenerGranted = PlayItNotificationListenerService.isEnabled(context)
+    var isPostNotificationGranted by remember { mutableStateOf(true) }
+    fun refreshNotificationPermission() {
         isPostNotificationGranted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             ContextCompat.checkSelfPermission(
                 context,
@@ -159,13 +171,28 @@ fun HomeScreen(
     }
 
     LaunchedEffect(Unit) {
-        refreshPermissions()
+        refreshNotificationPermission()
+    }
+
+    LaunchedEffect(statusMessage) {
+        statusMessage?.let { msg ->
+            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+            homeViewModel.clearStatusMessage()
+        }
     }
 
     val requestNotificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) {
-        refreshPermissions()
+        refreshNotificationPermission()
+    }
+
+    fun submitYouTubeQuery() {
+        if (youtubeInput.isBlank()) return
+        homeViewModel.searchOrResolveYouTube(youtubeInput) { track ->
+            playbackViewModel.playTrack(track)
+            youtubeInput = ""
+        }
     }
 
     Column(
@@ -173,8 +200,8 @@ fun HomeScreen(
             .fillMaxSize()
             .background(DarkBackground)
             .verticalScroll(scrollState)
-            .padding(horizontal = 20.dp, vertical = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp)
+            .padding(horizontal = 20.dp, vertical = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
         // --- 1. HEADER ---
         Row(
@@ -182,7 +209,7 @@ fun HomeScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "PLAY IT",
                     style = MaterialTheme.typography.headlineMedium.copy(
@@ -192,241 +219,263 @@ fun HomeScreen(
                     color = TextPrimary
                 )
                 Text(
-                    text = "Bỏ qua quảng cáo & Phát nền YouTube",
+                    text = "Nghe YouTube nền không quảng cáo • Media3",
                     style = MaterialTheme.typography.bodySmall,
                     color = TextSecondary
                 )
             }
 
-            // Trạng thái hoạt động
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = if (isEngineEnabled && isAccessibilityGranted) Color(0xFF1B382B) else Color(0xFF382D1B)
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(8.dp)
-                            .clip(CircleShape)
-                            .background(if (isEngineEnabled && isAccessibilityGranted) Color(0xFF4CAF50) else Color(0xFFFFB300))
-                    )
-                    Text(
-                        text = if (isEngineEnabled && isAccessibilityGranted) "Đang hoạt động" else "Chờ kích hoạt",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (isEngineEnabled && isAccessibilityGranted) Color(0xFF81C784) else Color(0xFFFFD54F)
-                    )
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                IconButton(onClick = onNavigateToLibrary) {
+                    Icon(Icons.Rounded.LibraryMusic, contentDescription = "Thư viện", tint = TextPrimary)
+                }
+                IconButton(onClick = onNavigateToSettings) {
+                    Icon(Icons.Rounded.Settings, contentDescription = "Cài đặt", tint = TextPrimary)
+                }
+                IconButton(onClick = onNavigateToAbout) {
+                    Icon(Icons.Rounded.Info, contentDescription = "Giới thiệu", tint = TextSecondary)
                 }
             }
         }
 
-        // --- 2. CÔNG TẮC TỔNG (MASTER TOGGLE) ---
-        Card(
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = DarkSurface
-            ),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier.padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                        Text(
-                            text = "Chế độ đồng hành YouTube",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            color = TextPrimary
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "Tự động bỏ qua quảng cáo trong nền và phát tiếp nhạc lên thanh thông báo khi bạn thoát YouTube.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = TextSecondary,
-                            lineHeight = 18.sp
-                        )
-                    }
-
-                    Switch(
-                        checked = isEngineEnabled,
-                        onCheckedChange = { enabled ->
-                            YouTubeBackgroundEngine.setEngineEnabled(enabled)
-                            if (enabled) {
-                                refreshPermissions()
-                                if (!PlayItAccessibilityService.isAccessibilitySettingsEnabled(context)) {
-                                    Toast.makeText(context, "Vui lòng tìm 'Play It' và BẬT quyền Trợ năng!", Toast.LENGTH_LONG).show()
-                                    try {
-                                        context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).apply {
-                                            flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                                        })
-                                    } catch (_: Exception) {}
-                                }
-                            }
-                        },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Color.White,
-                            checkedTrackColor = AccentPrimary,
-                            uncheckedThumbColor = Color.Gray,
-                            uncheckedTrackColor = DarkSurfaceVariant
-                        )
-                    )
-                }
-
-                // Cảnh báo nếu chưa bật Trợ năng
-                if (!isAccessibilityGranted) {
-                    Card(
-                        shape = RoundedCornerShape(12.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color(0xFF331B1B)),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFF5252)),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                try {
-                                    context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).apply {
-                                        flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                                    })
-                                } catch (_: Exception) {}
-                            }
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            Icon(
-                                Icons.Rounded.WarningAmber,
-                                contentDescription = null,
-                                tint = Color(0xFFFF5252),
-                                modifier = Modifier.size(28.dp)
-                            )
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "CHƯA BẬT QUYỀN TRỢ NĂNG",
-                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                    color = Color(0xFFFF5252)
-                                )
-                                Spacer(modifier = Modifier.height(2.dp))
-                                Text(
-                                    text = "Bắt buộc để Play It nhận diện được khi bạn thoát YouTube và phát nhạc ngầm. Nhấn vào đây để bật ngay!",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = Color(0xFFFFCDD2),
-                                    fontSize = 12.sp
-                                )
-                            }
-                        }
-                    }
-                }
-
-                // Nút mở YouTube nhanh
-                Button(
-                    onClick = {
-                        try {
-                            val intent = context.packageManager.getLaunchIntentForPackage("com.google.android.youtube")
-                            if (intent != null) {
-                                context.startActivity(intent)
-                            } else {
-                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com")))
-                            }
-                        } catch (e: Exception) {
-                            Toast.makeText(context, "Không thể mở YouTube", Toast.LENGTH_SHORT).show()
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = AccentPrimary
-                    )
-                ) {
-                    Icon(Icons.Rounded.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Mở YouTube để trải nghiệm ngay", fontWeight = FontWeight.Bold)
-                }
-            }
-        }
-
-        // --- 3. BẢNG THEO DÕI THỜI GIAN THỰC (LIVE STATS & CURRENT TRACK) ---
+        // --- 2. TÌM KIẾM & DÁN LINK YOUTUBE PHÁT NỀN KHÔNG QUẢNG CÁO ---
         Card(
             shape = RoundedCornerShape(20.dp),
             colors = CardDefaults.cardColors(containerColor = DarkSurface),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
-                modifier = Modifier.padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                modifier = Modifier.padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                // Thống kê quảng cáo đã skip
-                Row(
+                Text(
+                    text = "Phát nhạc YouTube nền không quảng cáo",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = TextPrimary
+                )
+                Text(
+                    text = "Tìm kiếm bài hát hoặc dán link YouTube (hoặc bấm Chia sẻ từ YouTube -> Play It) để phát âm thanh Opus/M4A chất lượng cao.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextSecondary,
+                    lineHeight = 18.sp
+                )
+
+                val isUrl = remember(youtubeInput) { YouTubeUrlParser.isYouTubeUrl(youtubeInput) }
+
+                OutlinedTextField(
+                    value = youtubeInput,
+                    onValueChange = { youtubeInput = it },
+                    placeholder = { Text("Tên bài hát hoặc dán link YouTube...", color = TextSecondary) },
+                    singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { submitYouTubeQuery() }),
+                    trailingIcon = {
+                        if (youtubeInput.isNotEmpty()) {
+                            IconButton(onClick = { youtubeInput = "" }) {
+                                Icon(Icons.Rounded.Clear, contentDescription = "Xóa", tint = TextSecondary)
+                            }
+                        } else {
+                            IconButton(onClick = {
+                                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                if (clipboard.hasPrimaryClip() &&
+                                    clipboard.primaryClipDescription?.hasMimeType(ClipDescription.MIMETYPE_TEXT_PLAIN) == true
+                                ) {
+                                    val clip = clipboard.primaryClip?.getItemAt(0)?.text?.toString() ?: ""
+                                    if (clip.isNotBlank()) {
+                                        youtubeInput = clip
+                                    }
+                                }
+                            }) {
+                                Icon(Icons.Rounded.ContentPaste, contentDescription = "Dán link", tint = AccentPrimary)
+                            }
+                        }
+                    },
+                    shape = RoundedCornerShape(14.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = AccentPrimary,
+                        unfocusedBorderColor = DividerColor,
+                        focusedContainerColor = DarkSurfaceVariant,
+                        unfocusedContainerColor = DarkSurfaceVariant,
+                        focusedTextColor = TextPrimary,
+                        unfocusedTextColor = TextPrimary
+                    )
+                )
+
+                Button(
+                    onClick = { submitYouTubeQuery() },
+                    enabled = youtubeInput.isNotBlank() && !isSearchingYouTube,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = AccentPrimary)
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = Color(0xFF1E293B),
-                            modifier = Modifier.size(44.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
+                    if (isSearchingYouTube) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            color = Color.White,
+                            strokeWidth = 2.dp
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            if (isUrl) "Đang trích xuất luồng âm thanh..." else "Đang tìm kiếm trên YouTube...",
+                            color = Color.White,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    } else {
+                        Icon(
+                            imageVector = if (isUrl) Icons.Rounded.PlayArrow else Icons.Rounded.Search,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = if (isUrl) "Phát âm thanh nền ngay" else "Tìm kiếm trên YouTube",
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+
+                // Danh sách kết quả tìm kiếm YouTube ngay tại trang chủ
+                if (youtubeResults.isNotEmpty()) {
+                    HorizontalDivider(color = DarkSurfaceVariant, thickness = 1.dp)
+                    Text(
+                        text = "Kết quả YouTube (${youtubeResults.size})",
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                        color = AccentPrimary
+                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        youtubeResults.take(8).forEach { item ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(DarkSurfaceVariant.copy(alpha = 0.65f))
+                                    .clickable {
+                                        homeViewModel.playSearchResult(item) { track ->
+                                            playbackViewModel.playTrack(track)
+                                        }
+                                    }
+                                    .padding(10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                AsyncImage(
+                                    model = item.thumbnailUrl,
+                                    contentDescription = item.title,
+                                    modifier = Modifier
+                                        .size(56.dp)
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(DarkBackground),
+                                    contentScale = ContentScale.Crop
+                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = item.title,
+                                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                        color = TextPrimary,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = buildString {
+                                            append(item.channelTitle)
+                                            if (item.description.isNotBlank()) {
+                                                append(" • ")
+                                                append(item.description)
+                                            }
+                                        },
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = TextSecondary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
                                 Icon(
-                                    Icons.Rounded.Security,
-                                    contentDescription = null,
+                                    imageVector = Icons.Rounded.PlayArrow,
+                                    contentDescription = "Phát",
                                     tint = AccentPrimary,
-                                    modifier = Modifier.size(24.dp)
+                                    modifier = Modifier.size(26.dp)
                                 )
                             }
                         }
-                        Column {
-                            Text(
-                                text = "Quảng cáo đã tự động bỏ qua",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = TextSecondary
-                            )
-                            Text(
-                                text = "$skippedAdsCount quảng cáo",
-                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Black),
-                                color = TextPrimary
+                    }
+                }
+            }
+        }
+
+        // --- 3. TRÌNH ĐIỀU KHIỂN PHÁT NHẠC TRỰC TIẾP (MEDIA3) ---
+        Card(
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = DarkSurface),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(enabled = currentTrack != null) { onNavigateToPlayer() }
+        ) {
+            Column(
+                modifier = Modifier.padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    val sourceLabel = when (currentTrack?.sourceType) {
+                        AudioSourceType.YOUTUBE -> "YOUTUBE AUDIO • KHÔNG QUẢNG CÁO"
+                        AudioSourceType.DIRECT_URL -> "DIRECT STREAM"
+                        AudioSourceType.LOCAL -> "NHẠC TRÊN MÁY"
+                        null -> "CHƯA CÓ BÀI HÁT ĐANG PHÁT"
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = DarkSurfaceVariant
+                    ) {
+                        Text(
+                            text = sourceLabel,
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            color = if (currentTrack != null) AccentPrimary else TextSecondary,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                        )
+                    }
+
+                    if (currentTrack != null) {
+                        IconButton(
+                            onClick = onNavigateToPlayer,
+                            modifier = Modifier.size(28.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.OpenInFull,
+                                contentDescription = "Mở trình phát đầy đủ",
+                                tint = TextSecondary,
+                                modifier = Modifier.size(18.dp)
                             )
                         }
                     }
                 }
 
-                Divider(color = DarkSurfaceVariant, thickness = 1.dp)
-
-                // Bài hát đang theo dõi / phát nền
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    // Thumbnail với hiệu ứng viền phát sáng nhịp thở khi đang phát
                     Box(
                         modifier = Modifier
-                            .size(56.dp)
+                            .size(58.dp)
                             .clip(RoundedCornerShape(12.dp))
                             .border(
                                 2.dp,
-                                if (isBackgroundPlaying) AccentPrimary.copy(alpha = glowAlpha) else Color.Transparent,
+                                if (isPlaying) AccentPrimary.copy(alpha = glowAlpha) else Color.Transparent,
                                 RoundedCornerShape(12.dp)
                             )
                             .background(DarkSurfaceVariant),
                         contentAlignment = Alignment.Center
                     ) {
-                        if (!currentArtworkUri.isNullOrBlank()) {
+                        if (!currentTrack?.artworkUri.isNullOrBlank()) {
                             AsyncImage(
-                                model = currentArtworkUri,
-                                contentDescription = null,
+                                model = currentTrack?.artworkUri,
+                                contentDescription = currentTrack?.title,
                                 modifier = Modifier.fillMaxSize(),
                                 contentScale = ContentScale.Crop
                             )
@@ -440,10 +489,9 @@ fun HomeScreen(
                         }
                     }
 
-                    // Tên bài & Nghệ sĩ
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = currentTitle ?: "Sẵn sàng đồng hành",
+                            text = currentTrack?.title ?: "Chọn bài hát hoặc tìm kiếm ở trên",
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                             color = TextPrimary,
                             maxLines = 1,
@@ -451,7 +499,7 @@ fun HomeScreen(
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = currentArtist ?: "Mở YouTube để bắt đầu",
+                            text = currentTrack?.artist ?: "Media3 ExoPlayer sẵn sàng",
                             style = MaterialTheme.typography.bodySmall,
                             color = TextSecondary,
                             maxLines = 1,
@@ -459,87 +507,96 @@ fun HomeScreen(
                         )
                     }
 
-                    // Cụm nút điều khiển: Lùi bài (Prev), Play/Pause (Animated Scale), Tiến bài (Next)
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         IconButton(
-                            onClick = { YouTubeBackgroundEngine.playPrevious() },
+                            onClick = { playbackViewModel.playPrevious() },
+                            enabled = currentTrack != null,
                             modifier = Modifier.size(36.dp)
                         ) {
                             Icon(
                                 Icons.Rounded.SkipPrevious,
                                 contentDescription = "Previous",
-                                tint = TextPrimary,
+                                tint = if (currentTrack != null) TextPrimary else TextSecondary,
                                 modifier = Modifier.size(22.dp)
                             )
                         }
 
-                        IconButton(
-                            onClick = {
-                                YouTubeBackgroundEngine.togglePlayPause(context)
-                            },
+                        Box(
                             modifier = Modifier
                                 .size(44.dp)
-                                .scale(if (isBackgroundPlaying) pulseScale else 1f)
+                                .scale(if (isPlaying) pulseScale else 1f)
                                 .clip(CircleShape)
-                                .background(AccentPrimary)
+                                .background(if (currentTrack != null) AccentPrimary else DarkSurfaceVariant)
+                                .clickable(enabled = currentTrack != null && !isBuffering) {
+                                    playbackViewModel.togglePlayPause()
+                                },
+                            contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                imageVector = if (isBackgroundPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                                contentDescription = "Play/Pause",
-                                tint = Color.White,
-                                modifier = Modifier.size(24.dp)
-                            )
+                            if (isBuffering) {
+                                CircularProgressIndicator(
+                                    color = Color.White,
+                                    modifier = Modifier.size(20.dp),
+                                    strokeWidth = 2.dp
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                                    contentDescription = "Play/Pause",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                            }
                         }
 
                         IconButton(
-                            onClick = { YouTubeBackgroundEngine.playNext() },
+                            onClick = { playbackViewModel.playNext() },
+                            enabled = currentTrack != null,
                             modifier = Modifier.size(36.dp)
                         ) {
                             Icon(
                                 Icons.Rounded.SkipNext,
                                 contentDescription = "Next",
-                                tint = TextPrimary,
+                                tint = if (currentTrack != null) TextPrimary else TextSecondary,
                                 modifier = Modifier.size(22.dp)
                             )
                         }
                     }
                 }
 
-                // Thanh tiến trình video dễ kéo để tua tới bất kì đoạn nào muốn
-                if (durationSeconds > 0 || currentTimeSeconds > 0) {
+                if (!playbackState.errorMessage.isNullOrBlank()) {
+                    Text(
+                        text = playbackState.errorMessage ?: "",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color(0xFFFF8A80)
+                    )
+                }
+
+                // Thanh tua tiến trình tương tác thời gian thực
+                val durationMs = playbackState.durationMs
+                val currentPosMs = playbackState.currentPositionMs
+                if (currentTrack != null && (durationMs > 0L || currentPosMs > 0L)) {
                     var isUserDragging by remember { mutableStateOf(false) }
-                    var draggedProgress by remember { mutableFloatStateOf(0f) }
+                    var draggedRatio by remember { mutableFloatStateOf(0f) }
 
-                    val progressRatio = if (durationSeconds > 0) {
-                        (currentTimeSeconds.toFloat() / durationSeconds.toFloat()).coerceIn(0f, 1f)
+                    val ratio = if (durationMs > 0L) {
+                        (currentPosMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
                     } else 0f
+                    val displayRatio = if (isUserDragging) draggedRatio else ratio
+                    val displayMs = if (isUserDragging) (draggedRatio * durationMs).toLong() else currentPosMs
 
-                    val displayProgress = if (isUserDragging) draggedProgress else progressRatio
-                    val displayCurrentSec = if (isUserDragging) {
-                        (draggedProgress * durationSeconds).toInt()
-                    } else {
-                        currentTimeSeconds
-                    }
-
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 4.dp),
-                        verticalArrangement = Arrangement.spacedBy(0.dp)
-                    ) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
                         Slider(
-                            value = displayProgress,
+                            value = displayRatio,
                             onValueChange = { newVal ->
                                 isUserDragging = true
-                                draggedProgress = newVal
+                                draggedRatio = newVal
                             },
                             onValueChangeFinished = {
-                                if (durationSeconds > 0) {
-                                    val targetMs = (draggedProgress * durationSeconds * 1000L).toLong()
-                                    YouTubeBackgroundEngine.seekTo(targetMs)
+                                if (durationMs > 0L) {
+                                    playbackViewModel.seekTo((draggedRatio * durationMs).toLong())
                                 }
                                 isUserDragging = false
                             },
@@ -558,87 +615,66 @@ fun HomeScreen(
                                 .padding(horizontal = 4.dp),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            val curM = displayCurrentSec / 60
-                            val curS = displayCurrentSec % 60
-                            val durM = durationSeconds / 60
-                            val durS = durationSeconds % 60
                             Text(
-                                text = String.format("%02d:%02d", curM, curS),
+                                text = playbackViewModel.formatDuration(displayMs),
                                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                color = if (isUserDragging) AccentPrimary else TextSecondary,
-                                fontSize = 11.sp
+                                color = if (isUserDragging) AccentPrimary else TextSecondary
                             )
-                            if (durationSeconds > 0) {
-                                Text(
-                                    text = String.format("%02d:%02d", durM, durS),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = TextSecondary,
-                                    fontSize = 11.sp
-                                )
-                            }
+                            Text(
+                                text = playbackViewModel.formatDuration(durationMs),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = TextSecondary
+                            )
                         }
                     }
                 }
             }
         }
 
-        // --- 4. TRẠNG THÁI QUYỀN HỆ THỐNG (SYSTEM PERMISSIONS) ---
-        Text(
-            text = "YÊU CẦU QUYỀN HỆ THỐNG",
-            style = MaterialTheme.typography.labelMedium.copy(
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.sp
-            ),
-            color = TextSecondary
-        )
-
-        // Quyền 1: Trợ năng (Accessibility)
-        PermissionItemCard(
-            title = "Quyền Trợ năng (Accessibility)",
-            subtitle = "Bắt buộc để tự động bấm 'Bỏ qua quảng cáo' trong nền không cần chạm.",
-            isGranted = isAccessibilityGranted,
-            onActionClick = {
-                try {
-                    context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).apply {
-                        flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                    })
-                } catch (e: Exception) {
-                    Toast.makeText(context, "Không thể mở Cài đặt Trợ năng", Toast.LENGTH_SHORT).show()
+        // --- 4. CẢNH BÁO QUYỀN THÔNG BÁO (NẾU CHƯA CẤP TRÊN ANDROID 13+) ---
+        if (!isPostNotificationGranted && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            Card(
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = DarkSurface),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Icon(
+                        Icons.Rounded.Notifications,
+                        contentDescription = null,
+                        tint = AccentPrimary,
+                        modifier = Modifier.size(26.dp)
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Bật quyền hiển thị thông báo",
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                            color = TextPrimary
+                        )
+                        Text(
+                            text = "Giúp điều khiển nhạc trên thanh trạng thái và màn hình khóa.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextSecondary
+                        )
+                    }
+                    Button(
+                        onClick = { requestNotificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) },
+                        shape = RoundedCornerShape(10.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = AccentPrimary)
+                    ) {
+                        Text("Cấp quyền", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
-        )
-
-        // Quyền 2: Truy cập Thông báo (Notification Listener)
-        PermissionItemCard(
-            title = "Quyền Truy cập Thông báo (Notification Access)",
-            subtitle = "Để nhận diện bài hát, ca sĩ và ảnh bìa YouTube để đưa lên thanh thông báo.",
-            isGranted = isNotificationListenerGranted,
-            onActionClick = {
-                try {
-                    context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).apply {
-                        flags = Intent.FLAG_ACTIVITY_NEW_TASK
-                    })
-                } catch (e: Exception) {
-                    Toast.makeText(context, "Không thể mở Cài đặt Thông báo", Toast.LENGTH_SHORT).show()
-                }
-            }
-        )
-
-        // Quyền 3: Gửi thông báo (POST_NOTIFICATIONS)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            PermissionItemCard(
-                title = "Quyền Hiển thị Thông báo",
-                subtitle = "Để hiển thị thanh điều khiển phát nhạc kiểu Spotify trên thanh trạng thái.",
-                isGranted = isPostNotificationGranted,
-                onActionClick = {
-                    requestNotificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                }
-            )
         }
 
-        // --- 5. CÀI ĐẶT & TIỆN ÍCH (SETTINGS INLINE) ---
+        // --- 5. TIỆN ÍCH & QUẢN LÝ ---
         Text(
-            text = "CÀI ĐẶT & TÙY CHỌN",
+            text = "TIỆN ÍCH & TÙY CHỌN",
             style = MaterialTheme.typography.labelMedium.copy(
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 1.sp
@@ -651,155 +687,105 @@ fun HomeScreen(
             colors = CardDefaults.cardColors(containerColor = DarkSurface),
             modifier = Modifier.fillMaxWidth()
         ) {
-            Column(
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp)
-            ) {
-                // Tùy chọn 1: Tự động skip ads
-                SettingRow(
-                    icon = Icons.Rounded.Security,
-                    title = "Tự động bỏ qua quảng cáo",
-                    subtitle = "Tự động bấm Skip Ad sau 0 giây khi nút xuất hiện",
-                    checked = isAutoSkipAds,
-                    onCheckedChange = { YouTubeBackgroundEngine.setAutoSkipAds(it) }
-                )
-
-                Divider(color = DarkSurfaceVariant, thickness = 1.dp)
-
-                // Tùy chọn 2: Phát nhạc dưới nền khi thoát
-                SettingRow(
-                    icon = Icons.Rounded.Headphones,
-                    title = "Phát tiếp dưới nền khi thoát YouTube",
-                    subtitle = "Tự động đưa bài hát lên thanh thông báo kiểu Spotify khi về màn hình chính",
-                    checked = isBackgroundPlayEnabled,
-                    onCheckedChange = { YouTubeBackgroundEngine.setBackgroundPlayEnabled(it) }
-                )
-
-                Divider(color = DarkSurfaceVariant, thickness = 1.dp)
-
-                // Tùy chọn 3: Màn hình đen OLED tiết kiệm pin
+            Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp)) {
                 SettingRow(
                     icon = Icons.Rounded.DarkMode,
                     title = "Màn hình đen tiết kiệm pin OLED",
-                    subtitle = "Phủ đen màn hình khi nghe nhạc YouTube giúp tiết kiệm 90% pin",
+                    subtitle = "Phủ đen màn hình trong khi nhạc vẫn phát mượt dưới nền",
                     checked = isOledBlackScreen,
                     onCheckedChange = { enabled ->
-                        YouTubeBackgroundEngine.setOledBlackScreenEnabled(enabled)
                         if (enabled) {
                             if (Settings.canDrawOverlays(context)) {
                                 BlackScreenOverlayService.start(context)
                             } else {
-                                val intent = Intent(
-                                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                                    Uri.parse("package:${context.packageName}")
+                                context.startActivity(
+                                    Intent(
+                                        Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                        Uri.parse("package:${context.packageName}")
+                                    )
                                 )
-                                context.startActivity(intent)
                             }
                         } else {
                             BlackScreenOverlayService.stop(context)
                         }
                     }
                 )
+
+                HorizontalDivider(color = DarkSurfaceVariant, thickness = 1.dp)
+
+                SettingRow(
+                    icon = Icons.Rounded.BubbleChart,
+                    title = "Bong bóng điều khiển nổi",
+                    subtitle = "Hiển thị điều khiển nhạc nhanh trên mọi ứng dụng",
+                    checked = isBubbleShowing,
+                    onCheckedChange = { enabled ->
+                        if (enabled) {
+                            if (Settings.canDrawOverlays(context)) {
+                                PlayItFloatingBubbleService.start(context)
+                            } else {
+                                Toast.makeText(context, "Cấp quyền hiển thị trên ứng dụng khác", Toast.LENGTH_LONG).show()
+                                context.startActivity(
+                                    Intent(
+                                        Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                        Uri.parse("package:${context.packageName}")
+                                    )
+                                )
+                            }
+                        } else {
+                            PlayItFloatingBubbleService.stop(context)
+                        }
+                    }
+                )
+
+                HorizontalDivider(color = DarkSurfaceVariant, thickness = 1.dp)
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Nhạc trên thiết bị (${localTracks.size} bài)",
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = TextPrimary
+                        )
+                        Text(
+                            text = "Quét tệp âm thanh lưu trữ trên máy",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextSecondary
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = { homeViewModel.scanLocalMusic() },
+                        enabled = !isScanning,
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        if (isScanning) {
+                            CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                        } else {
+                            Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
+                        }
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(if (isScanning) "Đang quét..." else "Quét lại")
+                    }
+                }
             }
         }
 
-        // --- 6. HƯỚNG DẪN 3 BƯỚC SỬ DỤNG ---
-        Card(
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = DarkSurfaceVariant.copy(alpha = 0.5f)),
-            modifier = Modifier.fillMaxWidth()
+        OutlinedButton(
+            onClick = onNavigateToPermissions,
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp)
         ) {
-            Column(
-                modifier = Modifier.padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Text(
-                    text = "Cách sử dụng cực kỳ đơn giản:",
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                    color = TextPrimary
-                )
-
-                GuideStep(step = "1", text = "Bật Quyền Trợ năng và Quyền Thông báo ở trên.")
-                GuideStep(step = "2", text = "Mở ứng dụng YouTube và bấm phát video bạn muốn.")
-                GuideStep(step = "3", text = "Quảng cáo sẽ tự động được bỏ qua; khi thoát ra màn hình chính, nhạc sẽ tự nhảy lên thanh thông báo để bạn tiếp tục nghe!")
-            }
+            Icon(Icons.Rounded.WarningAmber, contentDescription = null, modifier = Modifier.size(18.dp), tint = TextSecondary)
+            Spacer(modifier = Modifier.width(8.dp))
+            Text("Quản lý quyền ứng dụng nâng cao", color = TextSecondary)
         }
 
         Spacer(modifier = Modifier.height(24.dp))
-    }
-}
-
-@Composable
-private fun PermissionItemCard(
-    title: String,
-    subtitle: String,
-    isGranted: Boolean,
-    onActionClick: () -> Unit
-) {
-    Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = DarkSurface
-        ),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Icon(
-                        imageVector = if (isGranted) Icons.Rounded.CheckCircle else Icons.Rounded.WarningAmber,
-                        contentDescription = null,
-                        tint = if (isGranted) Color(0xFF4CAF50) else Color(0xFFFFB300),
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                        color = TextPrimary
-                    )
-                }
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = TextSecondary,
-                    lineHeight = 16.sp
-                )
-            }
-
-            if (!isGranted) {
-                Button(
-                    onClick = onActionClick,
-                    shape = RoundedCornerShape(10.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = AccentPrimary
-                    )
-                ) {
-                    Text("Kích hoạt", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                }
-            } else {
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = Color(0xFF1B382B)
-                ) {
-                    Text(
-                        text = "Đã bật",
-                        color = Color(0xFF81C784),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                    )
-                }
-            }
-        }
     }
 }
 
@@ -819,7 +805,9 @@ private fun SettingRow(
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Row(
-            modifier = Modifier.weight(1f).padding(end = 12.dp),
+            modifier = Modifier
+                .weight(1f)
+                .padding(end = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
@@ -854,36 +842,6 @@ private fun SettingRow(
                 uncheckedThumbColor = Color.Gray,
                 uncheckedTrackColor = DarkSurfaceVariant
             )
-        )
-    }
-}
-
-@Composable
-private fun GuideStep(step: String, text: String) {
-    Row(
-        verticalAlignment = Alignment.Top,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Surface(
-            shape = CircleShape,
-            color = AccentPrimary,
-            modifier = Modifier.size(22.dp)
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Text(
-                    text = step,
-                    color = Color.White,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-        }
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodySmall,
-            color = TextPrimary,
-            lineHeight = 18.sp,
-            modifier = Modifier.weight(1f)
         )
     }
 }

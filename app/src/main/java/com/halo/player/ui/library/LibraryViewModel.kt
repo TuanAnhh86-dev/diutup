@@ -2,20 +2,24 @@ package com.halo.player.ui.library
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.halo.player.HaloApplication
 import com.halo.player.domain.model.Playlist
 import com.halo.player.domain.model.Track
+import com.halo.player.domain.repository.AudioRepository
+import com.halo.player.domain.repository.HistoryRepository
+import com.halo.player.domain.usecase.PlaylistUseCases
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
-class LibraryViewModel : ViewModel() {
-
-    private val app = HaloApplication.instance
-    private val audioRepository = app.audioRepository
-    private val playlistUseCases = app.playlistUseCases
-    private val historyRepository = app.historyRepository
+@HiltViewModel
+class LibraryViewModel @Inject constructor(
+    private val audioRepository: AudioRepository,
+    private val playlistUseCases: PlaylistUseCases,
+    private val historyRepository: HistoryRepository
+) : ViewModel() {
 
     val allTracks: StateFlow<List<Track>> = audioRepository.getAllTracks()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())

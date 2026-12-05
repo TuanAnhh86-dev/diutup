@@ -179,15 +179,14 @@ fun SearchScreen(
                             if (directUrlInput.isNotBlank()) {
                                 if (YouTubeUrlParser.isYouTubeUrl(directUrlInput)) {
                                     isResolving = true
-                                    scope.launch {
-                                        val track = YouTubeUrlParser.resolveYouTubeTrack(directUrlInput)
+                                    searchViewModel.resolveYouTubeTrack(directUrlInput) { track ->
                                         isResolving = false
                                         if (track != null) {
                                             directUrlInput = ""
                                             playbackViewModel.playTrack(track)
                                             onNavigateToPlayer()
                                         } else {
-                                            Toast.makeText(context, "Không thể tải metadata YouTube", Toast.LENGTH_SHORT).show()
+                                            Toast.makeText(context, "Không thể tải luồng YouTube", Toast.LENGTH_SHORT).show()
                                         }
                                     }
                                 } else {

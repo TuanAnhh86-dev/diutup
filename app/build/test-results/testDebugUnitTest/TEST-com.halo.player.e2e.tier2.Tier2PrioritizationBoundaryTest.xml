@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.halo.player.e2e.tier2.Tier2PrioritizationBoundaryTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-11-16T12:25:26.723Z" hostname="TUANANHHH" time="0.005">
+<testsuite name="com.halo.player.e2e.tier2.Tier2PrioritizationBoundaryTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-04T15:59:37.191Z" hostname="TUANANHHH" time="0.001">
   <properties/>
-  <testcase name="testNonMediaOrInactiveSessionsDeprioritized" classname="com.halo.player.e2e.tier2.Tier2PrioritizationBoundaryTest" time="0.001"/>
+  <testcase name="testNonMediaOrInactiveSessionsDeprioritized" classname="com.halo.player.e2e.tier2.Tier2PrioritizationBoundaryTest" time="0.0"/>
   <testcase name="testExplicitIsYouTubeFlagPriorityWhenPackageNameCustom" classname="com.halo.player.e2e.tier2.Tier2PrioritizationBoundaryTest" time="0.0"/>
-  <testcase name="testMultipleYouTubePackagesSimultaneousPriority" classname="com.halo.player.e2e.tier2.Tier2PrioritizationBoundaryTest" time="0.001"/>
-  <testcase name="testRapidPreemptionAndFailoverSequence" classname="com.halo.player.e2e.tier2.Tier2PrioritizationBoundaryTest" time="0.001"/>
-  <testcase name="testRegistrationOrderIndependenceForYouTubePriority" classname="com.halo.player.e2e.tier2.Tier2PrioritizationBoundaryTest" time="0.002"/>
+  <testcase name="testMultipleYouTubePackagesSimultaneousPriority" classname="com.halo.player.e2e.tier2.Tier2PrioritizationBoundaryTest" time="0.0"/>
+  <testcase name="testRapidPreemptionAndFailoverSequence" classname="com.halo.player.e2e.tier2.Tier2PrioritizationBoundaryTest" time="0.0"/>
+  <testcase name="testRegistrationOrderIndependenceForYouTubePriority" classname="com.halo.player.e2e.tier2.Tier2PrioritizationBoundaryTest" time="0.001"/>
   <testcase name="testCleanRemovalOfYouTubeRestoresPreviousSessionWithoutFlicker" classname="com.halo.player.e2e.tier2.Tier2PrioritizationBoundaryTest" time="0.0"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>

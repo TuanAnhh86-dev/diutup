@@ -5,11 +5,9 @@
 -keep class androidx.startup.InitializationProvider { <init>(); }
 -keep class com.halo.player.HaloApplication { <init>(); }
 -keep class com.halo.player.MainActivity { <init>(); }
--keep class com.halo.player.companion.accessibility.PlayItAccessibilityService { <init>(); }
 -keep class com.halo.player.companion.blackscreen.BlackScreenOverlayService { <init>(); }
 -keep class com.halo.player.companion.bubble.PlayItFloatingBubbleService { <init>(); }
 -keep class com.halo.player.companion.media.PlayItNotificationListenerService { <init>(); }
--keep class com.halo.player.companion.overlay.FloatingOverlayService { <init>(); }
 -keep class com.halo.player.playback.service.HaloPlaybackService { <init>(); }
 -keep class com.halo.player.playback.service.PlayItMediaActionReceiver { <init>(); }
 -keep class androidx.media3.ui.AspectRatioFrameLayout { <init>(android.content.Context, android.util.AttributeSet); }
@@ -121,6 +119,25 @@
 -keep class androidx.media3.** { *; }
 -dontwarn androidx.media3.**
 
+# Hilt & Dagger
+-keep class dagger.hilt.** { *; }
+-dontwarn dagger.hilt.**
+-dontwarn javax.annotation.**
+
+# NewPipeExtractor & Mozilla Rhino JS Engine
+-keep class org.schabi.newpipe.** { *; }
+-dontwarn org.schabi.newpipe.**
+-keep class org.mozilla.javascript.** { *; }
+-keep class org.mozilla.classfile.ClassFileWriter
+-dontwarn org.mozilla.javascript.**
+
+# OkHttp & Okio
+-dontwarn okhttp3.**
+-dontwarn okio.**
+-dontwarn org.conscrypt.**
+-dontwarn org.bouncycastle.**
+-dontwarn org.openjsse.**
+
 # Room Database
 -keep class * extends androidx.room.RoomDatabase
 -dontwarn androidx.room.paging.**
@@ -129,24 +146,19 @@
 -keepnames class kotlinx.coroutines.internal.MainDispatcherFactory {}
 -keepnames class kotlinx.coroutines.CoroutineExceptionHandler {}
 
-# JavaScript Interface for YouTube Headless Player
--keepclassmembers class * {
-    @android.webkit.JavascriptInterface <methods>;
-}
-
-# Preserve Domain Models & Playback Services
+# Preserve Domain Models, DI, YouTube Extractor & Playback Services
 -keep class com.halo.player.domain.model.** { *; }
 -keep class com.halo.player.playback.service.** { *; }
--keep class com.halo.player.companion.youtube.** { *; }
--keep class com.halo.player.companion.accessibility.** { *; }
+-keep class com.halo.player.integration.youtube.** { *; }
 -keep class com.halo.player.companion.blackscreen.** { *; }
+-keep class com.halo.player.companion.bubble.** { *; }
 
 # Coil Image Loader
 -keep class coil.** { *; }
 -dontwarn coil.**
 
 # End of content from E:\diutup\app\proguard-rules.pro
-# The proguard configuration file for the following section is C:\Users\admin\.gradle\caches\8.13\transforms\97e993f0c8e703c220d83c37e1c43bda\transformed\media3-ui-1.5.1\proguard.txt
+# The proguard configuration file for the following section is C:\Users\admin\.gradle\caches\9.7.1\transforms\d8897284cbb0543669f6681d9482ec43\transformed\media3-ui-1.5.1\proguard.txt
 # Proguard rules specific to the UI module.
 
 # Constructor method and classes accessed via reflection in PlayerView
@@ -194,8 +206,17 @@
 -dontwarn kotlin.annotations.jvm.**
 -dontwarn javax.annotation.**
 
-# End of content from C:\Users\admin\.gradle\caches\8.13\transforms\97e993f0c8e703c220d83c37e1c43bda\transformed\media3-ui-1.5.1\proguard.txt
-# The proguard configuration file for the following section is C:\Users\admin\.gradle\caches\8.13\transforms\84a93102b8deeaaee2ec119af0477556\transformed\media3-extractor-1.5.1\proguard.txt
+# End of content from C:\Users\admin\.gradle\caches\9.7.1\transforms\d8897284cbb0543669f6681d9482ec43\transformed\media3-ui-1.5.1\proguard.txt
+# The proguard configuration file for the following section is C:\Users\admin\.gradle\caches\9.7.1\transforms\fc8a471032d0e99c9fb604501d4d97ac\transformed\media3-datasource-okhttp-1.5.1\proguard.txt
+# Proguard rules specific to the OkHttp extension.
+
+# Options specified by https://github.com/square/okhttp/blob/master/README.md
+-dontwarn okio.**
+-dontwarn javax.annotation.**
+-dontwarn org.conscrypt.**
+
+# End of content from C:\Users\admin\.gradle\caches\9.7.1\transforms\fc8a471032d0e99c9fb604501d4d97ac\transformed\media3-datasource-okhttp-1.5.1\proguard.txt
+# The proguard configuration file for the following section is C:\Users\admin\.gradle\caches\9.7.1\transforms\84b91920ca339970a2437e885baa9b05\transformed\media3-extractor-1.5.1\proguard.txt
 # Proguard rules specific to the extractor module.
 
 # Methods accessed via reflection in DefaultExtractorsFactory
@@ -217,8 +238,8 @@
 -dontwarn kotlin.annotations.jvm.**
 -dontwarn javax.annotation.**
 
-# End of content from C:\Users\admin\.gradle\caches\8.13\transforms\84a93102b8deeaaee2ec119af0477556\transformed\media3-extractor-1.5.1\proguard.txt
-# The proguard configuration file for the following section is C:\Users\admin\.gradle\caches\8.13\transforms\10f4f041dff9903e79e1f672b368dc7f\transformed\media3-datasource-1.5.1\proguard.txt
+# End of content from C:\Users\admin\.gradle\caches\9.7.1\transforms\84b91920ca339970a2437e885baa9b05\transformed\media3-extractor-1.5.1\proguard.txt
+# The proguard configuration file for the following section is C:\Users\admin\.gradle\caches\9.7.1\transforms\c22acd7e86ac0ab5e9ee70f9808aca3a\transformed\media3-datasource-1.5.1\proguard.txt
 # Proguard rules specific to the DataSource module.
 
 # Constant folding for resource integers may mean that a resource passed to this method appears to be unused. Keep the method to prevent this from happening.
@@ -232,8 +253,8 @@
   <init>();
 }
 
-# End of content from C:\Users\admin\.gradle\caches\8.13\transforms\10f4f041dff9903e79e1f672b368dc7f\transformed\media3-datasource-1.5.1\proguard.txt
-# The proguard configuration file for the following section is C:\Users\admin\.gradle\caches\8.13\transforms\070d9c80d9cdfd31a01cccfda4c7be1f\transformed\media3-common-1.5.1\proguard.txt
+# End of content from C:\Users\admin\.gradle\caches\9.7.1\transforms\c22acd7e86ac0ab5e9ee70f9808aca3a\transformed\media3-datasource-1.5.1\proguard.txt
+# The proguard configuration file for the following section is C:\Users\admin\.gradle\caches\9.7.1\transforms\0674b0e9f114a0d0ec3349204f56914c\transformed\media3-common-1.5.1\proguard.txt
 # Proguard rules specific to the common module.
 
 # Don't warn about checkerframework and Kotlin annotations
@@ -257,8 +278,8 @@
 # This is needed for ProGuard but not R8.
 -keepclassmembernames class com.google.common.base.Function { *; }
 
-# End of content from C:\Users\admin\.gradle\caches\8.13\transforms\070d9c80d9cdfd31a01cccfda4c7be1f\transformed\media3-common-1.5.1\proguard.txt
-# The proguard configuration file for the following section is C:\Users\admin\.gradle\caches\8.13\transforms\75876e7dcc4b7f176faba2d3a028cb16\transformed\media3-exoplayer-1.5.1\proguard.txt
+# End of content from C:\Users\admin\.gradle\caches\9.7.1\transforms\0674b0e9f114a0d0ec3349204f56914c\transformed\media3-common-1.5.1\proguard.txt
+# The proguard configuration file for the following section is C:\Users\admin\.gradle\caches\9.7.1\transforms\d7c58601891d172062c92df51a3ae81f\transformed\media3-exoplayer-1.5.1\proguard.txt
 # Proguard rules specific to the core module.
 
 # Constructors accessed via reflection in DefaultRenderersFactory
@@ -337,8 +358,8 @@
   androidx.media3.effect.DefaultVideoFrameProcessor$Factory build();
 }
 
-# End of content from C:\Users\admin\.gradle\caches\8.13\transforms\75876e7dcc4b7f176faba2d3a028cb16\transformed\media3-exoplayer-1.5.1\proguard.txt
-# The proguard configuration file for the following section is C:\Users\admin\.gradle\caches\8.13\transforms\fef7c71d51e95bbad1b5da6cfd67fcd6\transformed\media-1.7.0\proguard.txt
+# End of content from C:\Users\admin\.gradle\caches\9.7.1\transforms\d7c58601891d172062c92df51a3ae81f\transformed\media3-exoplayer-1.5.1\proguard.txt
+# The proguard configuration file for the following section is C:\Users\admin\.gradle\caches\9.7.1\transforms\5c29bc5fb03ba21d1c548cc673ce1057\transformed\media-1.7.0\proguard.txt
 # Copyright (C) 2017 The Android Open Source Project
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -362,8 +383,8 @@
 -keep class androidx.media.** implements android.os.Parcelable {
     public static final android.os.Parcelable$Creator *;
 }
-# End of content from C:\Users\admin\.gradle\caches\8.13\transforms\fef7c71d51e95bbad1b5da6cfd67fcd6\transformed\media-1.7.0\proguard.txt
-# The proguard configuration file for the following section is C:\Users\admin\.gradle\caches\8.13\transforms\56a2f16cfe120e1ae324c9ad5e560959\transformed\recyclerview-1.3.0\proguard.txt
+# End of content from C:\Users\admin\.gradle\caches\9.7.1\transforms\5c29bc5fb03ba21d1c548cc673ce1057\transformed\media-1.7.0\proguard.txt
+# The proguard configuration file for the following section is C:\Users\admin\.gradle\caches\9.7.1\transforms\6e8e7f35207f9b5a5e996e9b3a28959c\transformed\recyclerview-1.3.0\proguard.txt
 # Copyright (C) 2015 The Android Open Source Project
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -389,8 +410,8 @@
     public void suppressLayout(boolean);
     public boolean isLayoutSuppressed();
 }
-# End of content from C:\Users\admin\.gradle\caches\8.13\transforms\56a2f16cfe120e1ae324c9ad5e560959\transformed\recyclerview-1.3.0\proguard.txt
-# The proguard configuration file for the following section is C:\Users\admin\.gradle\caches\8.13\transforms\c11ba991d1e86717a731a7b93e4ae12e\transformed\navigation-common-2.8.5\proguard.txt
+# End of content from C:\Users\admin\.gradle\caches\9.7.1\transforms\6e8e7f35207f9b5a5e996e9b3a28959c\transformed\recyclerview-1.3.0\proguard.txt
+# The proguard configuration file for the following section is C:\Users\admin\.gradle\caches\9.7.1\transforms\8ec395703103cf1b0b0492fdabc6b8a8\transformed\navigation-common-2.8.5\proguard.txt
 # Copyright (C) 2019 The Android Open Source Project
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -420,12 +441,44 @@
 -keepattributes RuntimeVisibleAnnotations
 -keep,allowobfuscation,allowshrinking class * extends androidx.navigation.Navigator
 
-# End of content from C:\Users\admin\.gradle\caches\8.13\transforms\c11ba991d1e86717a731a7b93e4ae12e\transformed\navigation-common-2.8.5\proguard.txt
-# The proguard configuration file for the following section is C:\Users\admin\.gradle\caches\8.13\transforms\5bfa1cbb2df0c5ad2dfb90aafa1d775e\transformed\lifecycle-process-2.8.7\proguard.txt
+# End of content from C:\Users\admin\.gradle\caches\9.7.1\transforms\8ec395703103cf1b0b0492fdabc6b8a8\transformed\navigation-common-2.8.5\proguard.txt
+# The proguard configuration file for the following section is C:\Users\admin\.gradle\caches\9.7.1\transforms\5b7fedb1464cf4ae11b4b0d6dc1994ce\transformed\hilt-android-2.53\proguard.txt
+# Keep for the reflective cast done in EntryPoints.
+# See b/183070411#comment4 for more info.
+-keep,allowobfuscation,allowshrinking @dagger.hilt.EntryPoint class *# Keep for the reflective cast done in EntryPoints.
+# See b/183070411#comment4 for more info.
+-keep,allowobfuscation,allowshrinking @dagger.hilt.android.EarlyEntryPoint class *# Keep for the reflective cast done in EntryPoints.
+# See b/183070411#comment4 for more info.
+-keep,allowobfuscation,allowshrinking @dagger.hilt.internal.ComponentEntryPoint class *
+-keep,allowobfuscation,allowshrinking @dagger.hilt.internal.GeneratedEntryPoint class *
+# End of content from C:\Users\admin\.gradle\caches\9.7.1\transforms\5b7fedb1464cf4ae11b4b0d6dc1994ce\transformed\hilt-android-2.53\proguard.txt
+# The proguard configuration file for the following section is C:\Users\admin\.gradle\caches\9.7.1\transforms\4713cf95b98f2d78f6cf13dcadf5d04e\transformed\fragment-1.5.1\proguard.txt
+# Copyright (C) 2020 The Android Open Source Project
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#      http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# The default FragmentFactory creates Fragment instances using reflection
+-if public class ** extends androidx.fragment.app.Fragment
+-keepclasseswithmembers,allowobfuscation public class <1> {
+    public <init>();
+}
+
+# End of content from C:\Users\admin\.gradle\caches\9.7.1\transforms\4713cf95b98f2d78f6cf13dcadf5d04e\transformed\fragment-1.5.1\proguard.txt
+# The proguard configuration file for the following section is C:\Users\admin\.gradle\caches\9.7.1\transforms\b3cdc3ef95150d9a65e3740bead8c822\transformed\lifecycle-process-2.8.7\proguard.txt
 # this rule is need to work properly when app is compiled with api 28, see b/142778206
 -keepclassmembers class * extends androidx.lifecycle.EmptyActivityLifecycleCallbacks { *; }
-# End of content from C:\Users\admin\.gradle\caches\8.13\transforms\5bfa1cbb2df0c5ad2dfb90aafa1d775e\transformed\lifecycle-process-2.8.7\proguard.txt
-# The proguard configuration file for the following section is C:\Users\admin\.gradle\caches\8.13\transforms\dc3fb91e7f458e09fb71d177b3801c20\transformed\lifecycle-runtime-compose-release\proguard.txt
+# End of content from C:\Users\admin\.gradle\caches\9.7.1\transforms\b3cdc3ef95150d9a65e3740bead8c822\transformed\lifecycle-process-2.8.7\proguard.txt
+# The proguard configuration file for the following section is C:\Users\admin\.gradle\caches\9.7.1\transforms\fc1473f8106599761a6968868bde0f34\transformed\lifecycle-runtime-compose-release\proguard.txt
 # Workaround for https://issuetracker.google.com/issues/346808608
 #
 # `androidx.lifecycle.compose.LocalLifecycleOwner` will reflectively lookup for
@@ -445,8 +498,18 @@
     public static *** getLocalLifecycleOwner();
 }
 
-# End of content from C:\Users\admin\.gradle\caches\8.13\transforms\dc3fb91e7f458e09fb71d177b3801c20\transformed\lifecycle-runtime-compose-release\proguard.txt
-# The proguard configuration file for the following section is C:\Users\admin\.gradle\caches\8.13\transforms\5f2652da2cfccf95d6d120edda35947e\transformed\savedstate-1.2.1\proguard.txt
+# End of content from C:\Users\admin\.gradle\caches\9.7.1\transforms\fc1473f8106599761a6968868bde0f34\transformed\lifecycle-runtime-compose-release\proguard.txt
+# The proguard configuration file for the following section is C:\Users\admin\.gradle\caches\9.7.1\transforms\7db04a918a5f4f41e9425de8f5b12efe\transformed\lifecycle-viewmodel-release\proguard.txt
+-keepclassmembers,allowobfuscation class * extends androidx.lifecycle.ViewModel {
+    <init>();
+}
+
+-keepclassmembers,allowobfuscation class * extends androidx.lifecycle.AndroidViewModel {
+    <init>(android.app.Application);
+}
+
+# End of content from C:\Users\admin\.gradle\caches\9.7.1\transforms\7db04a918a5f4f41e9425de8f5b12efe\transformed\lifecycle-viewmodel-release\proguard.txt
+# The proguard configuration file for the following section is C:\Users\admin\.gradle\caches\9.7.1\transforms\56f14596d72474c9b2108430f6b600a8\transformed\savedstate-1.2.1\proguard.txt
 # Copyright (C) 2019 The Android Open Source Project
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -465,18 +528,8 @@
     <init>();
 }
 
-# End of content from C:\Users\admin\.gradle\caches\8.13\transforms\5f2652da2cfccf95d6d120edda35947e\transformed\savedstate-1.2.1\proguard.txt
-# The proguard configuration file for the following section is C:\Users\admin\.gradle\caches\8.13\transforms\851fd9df7dd8cb144a8f0e4e0a3a67fd\transformed\lifecycle-viewmodel-release\proguard.txt
--keepclassmembers,allowobfuscation class * extends androidx.lifecycle.ViewModel {
-    <init>();
-}
-
--keepclassmembers,allowobfuscation class * extends androidx.lifecycle.AndroidViewModel {
-    <init>(android.app.Application);
-}
-
-# End of content from C:\Users\admin\.gradle\caches\8.13\transforms\851fd9df7dd8cb144a8f0e4e0a3a67fd\transformed\lifecycle-viewmodel-release\proguard.txt
-# The proguard configuration file for the following section is C:\Users\admin\.gradle\caches\8.13\transforms\083da04bb0f54800449cce21d4bc5ec0\transformed\lifecycle-runtime-release\proguard.txt
+# End of content from C:\Users\admin\.gradle\caches\9.7.1\transforms\56f14596d72474c9b2108430f6b600a8\transformed\savedstate-1.2.1\proguard.txt
+# The proguard configuration file for the following section is C:\Users\admin\.gradle\caches\9.7.1\transforms\b320a81c2264620f94a482776ae45979\transformed\lifecycle-runtime-release\proguard.txt
 -keepattributes AnnotationDefault,
                 RuntimeVisibleAnnotations,
                 RuntimeVisibleParameterAnnotations,
@@ -504,8 +557,8 @@
 # Also this rule prevents registerIn from being inlined.
 -keepclassmembers class androidx.lifecycle.ReportFragment$LifecycleCallbacks { *; }
 
-# End of content from C:\Users\admin\.gradle\caches\8.13\transforms\083da04bb0f54800449cce21d4bc5ec0\transformed\lifecycle-runtime-release\proguard.txt
-# The proguard configuration file for the following section is C:\Users\admin\.gradle\caches\8.13\transforms\792d172d92c6a5e5d06bda3ef7cb847a\transformed\lifecycle-viewmodel-savedstate-2.8.7\proguard.txt
+# End of content from C:\Users\admin\.gradle\caches\9.7.1\transforms\b320a81c2264620f94a482776ae45979\transformed\lifecycle-runtime-release\proguard.txt
+# The proguard configuration file for the following section is C:\Users\admin\.gradle\caches\9.7.1\transforms\a9a7a88e45c3cafe7317676fb26219ea\transformed\lifecycle-viewmodel-savedstate-2.8.7\proguard.txt
 -keepclassmembers,allowobfuscation class * extends androidx.lifecycle.ViewModel {
     <init>(androidx.lifecycle.SavedStateHandle);
 }
@@ -514,8 +567,8 @@
     <init>(android.app.Application,androidx.lifecycle.SavedStateHandle);
 }
 
-# End of content from C:\Users\admin\.gradle\caches\8.13\transforms\792d172d92c6a5e5d06bda3ef7cb847a\transformed\lifecycle-viewmodel-savedstate-2.8.7\proguard.txt
-# The proguard configuration file for the following section is C:\Users\admin\.gradle\caches\8.13\transforms\ca925072aab2e44b83e7e9b0c0895ba2\transformed\ui-release\proguard.txt
+# End of content from C:\Users\admin\.gradle\caches\9.7.1\transforms\a9a7a88e45c3cafe7317676fb26219ea\transformed\lifecycle-viewmodel-savedstate-2.8.7\proguard.txt
+# The proguard configuration file for the following section is C:\Users\admin\.gradle\caches\9.7.1\transforms\4f542ebefd20a07a04357e9e511f25c2\transformed\ui-release\proguard.txt
 # Copyright (C) 2020 The Android Open Source Project
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -550,14 +603,14 @@
 # reflection to determine the class type. See b/265188224 for more context.
 -keep,allowshrinking class * extends androidx.compose.ui.node.ModifierNodeElement
 
-# End of content from C:\Users\admin\.gradle\caches\8.13\transforms\ca925072aab2e44b83e7e9b0c0895ba2\transformed\ui-release\proguard.txt
-# The proguard configuration file for the following section is C:\Users\admin\.gradle\caches\8.13\transforms\de792b79dc4dd56f5445b65979aaa37b\transformed\graphics-path-1.0.1\proguard.txt
+# End of content from C:\Users\admin\.gradle\caches\9.7.1\transforms\4f542ebefd20a07a04357e9e511f25c2\transformed\ui-release\proguard.txt
+# The proguard configuration file for the following section is C:\Users\admin\.gradle\caches\9.7.1\transforms\a59ac68a744a17106b087b8761671c83\transformed\graphics-path-1.0.1\proguard.txt
 -keepclasseswithmembers class androidx.graphics.path.** {
     native <methods>;
 }
 
-# End of content from C:\Users\admin\.gradle\caches\8.13\transforms\de792b79dc4dd56f5445b65979aaa37b\transformed\graphics-path-1.0.1\proguard.txt
-# The proguard configuration file for the following section is C:\Users\admin\.gradle\caches\8.13\transforms\2dbb1de9259a4853d9c4381d2f71e232\transformed\vectordrawable-animated-1.1.0\proguard.txt
+# End of content from C:\Users\admin\.gradle\caches\9.7.1\transforms\a59ac68a744a17106b087b8761671c83\transformed\graphics-path-1.0.1\proguard.txt
+# The proguard configuration file for the following section is C:\Users\admin\.gradle\caches\9.7.1\transforms\e4c6c0c2a423ef25733b99dfc48d50f1\transformed\vectordrawable-animated-1.1.0\proguard.txt
 # Copyright (C) 2016 The Android Open Source Project
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -578,8 +631,8 @@
    *** get*();
 }
 
-# End of content from C:\Users\admin\.gradle\caches\8.13\transforms\2dbb1de9259a4853d9c4381d2f71e232\transformed\vectordrawable-animated-1.1.0\proguard.txt
-# The proguard configuration file for the following section is C:\Users\admin\.gradle\caches\8.13\transforms\5e772401e788df8300c35000b056f838\transformed\core-1.15.0\proguard.txt
+# End of content from C:\Users\admin\.gradle\caches\9.7.1\transforms\e4c6c0c2a423ef25733b99dfc48d50f1\transformed\vectordrawable-animated-1.1.0\proguard.txt
+# The proguard configuration file for the following section is C:\Users\admin\.gradle\caches\9.7.1\transforms\4592a94be38c19fca54ce341af08252f\transformed\core-1.15.0\proguard.txt
 # Never inline methods, but allow shrinking and obfuscation.
 -keepclassmembernames,allowobfuscation,allowshrinking class androidx.core.view.ViewCompat$Api* {
   <methods>;
@@ -597,20 +650,20 @@
   <methods>;
 }
 
-# End of content from C:\Users\admin\.gradle\caches\8.13\transforms\5e772401e788df8300c35000b056f838\transformed\core-1.15.0\proguard.txt
-# The proguard configuration file for the following section is C:\Users\admin\.gradle\caches\8.13\transforms\6c0587dd7c9a5df1d6997f1f9effa9ba\transformed\room-runtime-2.6.1\proguard.txt
+# End of content from C:\Users\admin\.gradle\caches\9.7.1\transforms\4592a94be38c19fca54ce341af08252f\transformed\core-1.15.0\proguard.txt
+# The proguard configuration file for the following section is C:\Users\admin\.gradle\caches\9.7.1\transforms\1013cfef232987d18579b7f9a8e7c6c6\transformed\room-runtime-2.6.1\proguard.txt
 -keep class * extends androidx.room.RoomDatabase
 -dontwarn androidx.room.paging.**
 -dontwarn androidx.lifecycle.LiveData
 
-# End of content from C:\Users\admin\.gradle\caches\8.13\transforms\6c0587dd7c9a5df1d6997f1f9effa9ba\transformed\room-runtime-2.6.1\proguard.txt
-# The proguard configuration file for the following section is C:\Users\admin\.gradle\caches\8.13\transforms\edeea71980fe268c5f82338c1fd02915\transformed\rules\lib\META-INF\proguard\androidx.datastore_datastore-preferences-core.pro
+# End of content from C:\Users\admin\.gradle\caches\9.7.1\transforms\1013cfef232987d18579b7f9a8e7c6c6\transformed\room-runtime-2.6.1\proguard.txt
+# The proguard configuration file for the following section is C:\Users\admin\.gradle\caches\9.7.1\transforms\15321c0bcf5b2cc45f5e127343f50bf4\transformed\rules\lib\META-INF\proguard\androidx.datastore_datastore-preferences-core.pro
 -keepclassmembers class * extends androidx.datastore.preferences.protobuf.GeneratedMessageLite {
     <fields>;
 }
 
-# End of content from C:\Users\admin\.gradle\caches\8.13\transforms\edeea71980fe268c5f82338c1fd02915\transformed\rules\lib\META-INF\proguard\androidx.datastore_datastore-preferences-core.pro
-# The proguard configuration file for the following section is C:\Users\admin\.gradle\caches\8.13\transforms\2f100bc603a2febf3fa039631e23cb2f\transformed\runtime-release\proguard.txt
+# End of content from C:\Users\admin\.gradle\caches\9.7.1\transforms\15321c0bcf5b2cc45f5e127343f50bf4\transformed\rules\lib\META-INF\proguard\androidx.datastore_datastore-preferences-core.pro
+# The proguard configuration file for the following section is C:\Users\admin\.gradle\caches\9.7.1\transforms\2ebe6b7987fc1dddc5cb3c3fe5fbe9a4\transformed\runtime-release\proguard.txt
 -assumenosideeffects public class androidx.compose.runtime.ComposerKt {
     void sourceInformation(androidx.compose.runtime.Composer,java.lang.String);
     void sourceInformationMarkerStart(androidx.compose.runtime.Composer,int,java.lang.String);
@@ -626,8 +679,8 @@
 -assumenosideeffects public class androidx.compose.runtime.ComposerImpl {
     void <clinit>();
 }
-# End of content from C:\Users\admin\.gradle\caches\8.13\transforms\2f100bc603a2febf3fa039631e23cb2f\transformed\runtime-release\proguard.txt
-# The proguard configuration file for the following section is C:\Users\admin\.gradle\caches\8.13\transforms\1f068336b909202a9eb0dee7ca69fece\transformed\rules\lib\META-INF\com.android.tools\r8\coroutines.pro
+# End of content from C:\Users\admin\.gradle\caches\9.7.1\transforms\2ebe6b7987fc1dddc5cb3c3fe5fbe9a4\transformed\runtime-release\proguard.txt
+# The proguard configuration file for the following section is C:\Users\admin\.gradle\caches\9.7.1\transforms\c053666e0b6ae89ad83b114843625baa\transformed\rules\lib\META-INF\com.android.tools\r8\coroutines.pro
 # When editing this file, update the following files as well:
 # - META-INF/proguard/coroutines.pro
 # - META-INF/com.android.tools/proguard/coroutines.pro
@@ -655,8 +708,8 @@
 
 # An annotation used for build tooling, won't be directly accessed.
 -dontwarn org.codehaus.mojo.animal_sniffer.IgnoreJRERequirement
-# End of content from C:\Users\admin\.gradle\caches\8.13\transforms\1f068336b909202a9eb0dee7ca69fece\transformed\rules\lib\META-INF\com.android.tools\r8\coroutines.pro
-# The proguard configuration file for the following section is C:\Users\admin\.gradle\caches\8.13\transforms\5ec4ef9c579054ab5ce827d06d9933be\transformed\rules\lib\META-INF\com.android.tools\r8-from-1.6.0\coroutines.pro
+# End of content from C:\Users\admin\.gradle\caches\9.7.1\transforms\c053666e0b6ae89ad83b114843625baa\transformed\rules\lib\META-INF\com.android.tools\r8\coroutines.pro
+# The proguard configuration file for the following section is C:\Users\admin\.gradle\caches\9.7.1\transforms\5dfd38f7f28acb4d6736bb5101cddfc2\transformed\rules\lib\META-INF\com.android.tools\r8-from-1.6.0\coroutines.pro
 # Allow R8 to optimize away the FastServiceLoader.
 # Together with ServiceLoader optimization in R8
 # this results in direct instantiation when loading Dispatchers.Main
@@ -680,8 +733,8 @@
     boolean getRECOVER_STACK_TRACES() return false;
 }
 
-# End of content from C:\Users\admin\.gradle\caches\8.13\transforms\5ec4ef9c579054ab5ce827d06d9933be\transformed\rules\lib\META-INF\com.android.tools\r8-from-1.6.0\coroutines.pro
-# The proguard configuration file for the following section is C:\Users\admin\.gradle\caches\8.13\transforms\84db3d965d90b1df94f7216f7c2dfcaa\transformed\startup-runtime-1.1.1\proguard.txt
+# End of content from C:\Users\admin\.gradle\caches\9.7.1\transforms\5dfd38f7f28acb4d6736bb5101cddfc2\transformed\rules\lib\META-INF\com.android.tools\r8-from-1.6.0\coroutines.pro
+# The proguard configuration file for the following section is C:\Users\admin\.gradle\caches\9.7.1\transforms\fd2e8bf93ee880b88aab61b9e932c3f8\transformed\startup-runtime-1.1.1\proguard.txt
 # It's important that we preserve initializer names, given they are used in the AndroidManifest.xml.
 -keepnames class * extends androidx.startup.Initializer
 
@@ -695,15 +748,15 @@
 
 -assumenosideeffects class androidx.startup.StartupLogger { public static <methods>; }
 
-# End of content from C:\Users\admin\.gradle\caches\8.13\transforms\84db3d965d90b1df94f7216f7c2dfcaa\transformed\startup-runtime-1.1.1\proguard.txt
-# The proguard configuration file for the following section is C:\Users\admin\.gradle\caches\8.13\transforms\34f1d6dc0a46005e8e8fbd03bc9afec6\transformed\versionedparcelable-1.1.1\proguard.txt
+# End of content from C:\Users\admin\.gradle\caches\9.7.1\transforms\fd2e8bf93ee880b88aab61b9e932c3f8\transformed\startup-runtime-1.1.1\proguard.txt
+# The proguard configuration file for the following section is C:\Users\admin\.gradle\caches\9.7.1\transforms\5fcadd4cc368aff7b108eb4c59f5bedb\transformed\versionedparcelable-1.1.1\proguard.txt
 -keep class * implements androidx.versionedparcelable.VersionedParcelable
 -keep public class android.support.**Parcelizer { *; }
 -keep public class androidx.**Parcelizer { *; }
 -keep public class androidx.versionedparcelable.ParcelImpl
 
-# End of content from C:\Users\admin\.gradle\caches\8.13\transforms\34f1d6dc0a46005e8e8fbd03bc9afec6\transformed\versionedparcelable-1.1.1\proguard.txt
-# The proguard configuration file for the following section is C:\Users\admin\.gradle\caches\8.13\transforms\3a5166479387bfadce6e886a9c6ea7e5\transformed\rules\lib\META-INF\proguard\androidx-annotations.pro
+# End of content from C:\Users\admin\.gradle\caches\9.7.1\transforms\5fcadd4cc368aff7b108eb4c59f5bedb\transformed\versionedparcelable-1.1.1\proguard.txt
+# The proguard configuration file for the following section is C:\Users\admin\.gradle\caches\9.7.1\transforms\930d22400444d22d5b963fb4a93c3e44\transformed\rules\lib\META-INF\proguard\androidx-annotations.pro
 -keep,allowobfuscation @interface androidx.annotation.Keep
 -keep @androidx.annotation.Keep class * {*;}
 
@@ -723,8 +776,8 @@
   @androidx.annotation.DoNotInline <methods>;
 }
 
-# End of content from C:\Users\admin\.gradle\caches\8.13\transforms\3a5166479387bfadce6e886a9c6ea7e5\transformed\rules\lib\META-INF\proguard\androidx-annotations.pro
-# The proguard configuration file for the following section is C:\Users\admin\.gradle\caches\8.13\transforms\ab694e6ce1da336970371c16dd41b6e7\transformed\rules\lib\META-INF\com.android.tools\r8\kotlinx-serialization-common.pro
+# End of content from C:\Users\admin\.gradle\caches\9.7.1\transforms\930d22400444d22d5b963fb4a93c3e44\transformed\rules\lib\META-INF\proguard\androidx-annotations.pro
+# The proguard configuration file for the following section is C:\Users\admin\.gradle\caches\9.7.1\transforms\96796ed119397a100e4d0a4967b3ff97\transformed\rules\lib\META-INF\com.android.tools\r8\kotlinx-serialization-common.pro
 # Keep `Companion` object fields of serializable classes.
 # This avoids serializer lookup through `getDeclaredClasses` as done for named companion objects.
 -if @kotlinx.serialization.Serializable class **
@@ -761,8 +814,8 @@
 # However, since in this case they will not be used, we can disable these warnings
 -dontwarn kotlinx.serialization.internal.ClassValueReferences
 
-# End of content from C:\Users\admin\.gradle\caches\8.13\transforms\ab694e6ce1da336970371c16dd41b6e7\transformed\rules\lib\META-INF\com.android.tools\r8\kotlinx-serialization-common.pro
-# The proguard configuration file for the following section is C:\Users\admin\.gradle\caches\8.13\transforms\ab694e6ce1da336970371c16dd41b6e7\transformed\rules\lib\META-INF\com.android.tools\r8\kotlinx-serialization-r8.pro
+# End of content from C:\Users\admin\.gradle\caches\9.7.1\transforms\96796ed119397a100e4d0a4967b3ff97\transformed\rules\lib\META-INF\com.android.tools\r8\kotlinx-serialization-common.pro
+# The proguard configuration file for the following section is C:\Users\admin\.gradle\caches\9.7.1\transforms\96796ed119397a100e4d0a4967b3ff97\transformed\rules\lib\META-INF\com.android.tools\r8\kotlinx-serialization-r8.pro
 # Rule to save runtime annotations on serializable class.
 # If the R8 full mode is used, annotations are removed from classes-files.
 #
@@ -776,8 +829,8 @@
  -if @kotlinx.serialization.Serializable class **
  -keep, allowshrinking, allowoptimization, allowobfuscation, allowaccessmodification class <1>
 
-# End of content from C:\Users\admin\.gradle\caches\8.13\transforms\ab694e6ce1da336970371c16dd41b6e7\transformed\rules\lib\META-INF\com.android.tools\r8\kotlinx-serialization-r8.pro
-# The proguard configuration file for the following section is C:\Users\admin\.gradle\caches\8.13\transforms\129e361aff542129a4d6c6c54f9b6fd5\transformed\rules\lib\META-INF\proguard\okhttp3.pro
+# End of content from C:\Users\admin\.gradle\caches\9.7.1\transforms\96796ed119397a100e4d0a4967b3ff97\transformed\rules\lib\META-INF\com.android.tools\r8\kotlinx-serialization-r8.pro
+# The proguard configuration file for the following section is C:\Users\admin\.gradle\caches\9.7.1\transforms\03fa278e74f48fad9625dc8963bb8d4c\transformed\rules\lib\META-INF\proguard\okhttp3.pro
 # JSR 305 annotations are for embedding nullability information.
 -dontwarn javax.annotation.**
 
@@ -793,7 +846,84 @@
 -dontwarn org.bouncycastle.**
 -dontwarn org.openjsse.**
 
-# End of content from C:\Users\admin\.gradle\caches\8.13\transforms\129e361aff542129a4d6c6c54f9b6fd5\transformed\rules\lib\META-INF\proguard\okhttp3.pro
+# End of content from C:\Users\admin\.gradle\caches\9.7.1\transforms\03fa278e74f48fad9625dc8963bb8d4c\transformed\rules\lib\META-INF\proguard\okhttp3.pro
+# The proguard configuration file for the following section is C:\Users\admin\.gradle\caches\9.7.1\transforms\1f74d7a47b501ac696bca7ef17c6fcb6\transformed\rules\lib\META-INF\com.android.tools\r8\r8.pro
+-identifiernamestring @dagger.internal.IdentifierNameString class ** {
+    static java.lang.String *;
+}
+
+# End of content from C:\Users\admin\.gradle\caches\9.7.1\transforms\1f74d7a47b501ac696bca7ef17c6fcb6\transformed\rules\lib\META-INF\com.android.tools\r8\r8.pro
+# The proguard configuration file for the following section is C:\Users\admin\.gradle\caches\9.7.1\transforms\483fdae95d6134c3e100f60f60ce0a5c\transformed\rules\lib\META-INF\proguard\org.jsoup_jsoup.pro
+-dontwarn com.google.re2j.**
+
+# End of content from C:\Users\admin\.gradle\caches\9.7.1\transforms\483fdae95d6134c3e100f60f60ce0a5c\transformed\rules\lib\META-INF\proguard\org.jsoup_jsoup.pro
+# The proguard configuration file for the following section is E:\diutup\app\build\intermediates\generated_proguard_file\release\mergeReleaseGeneratedProguardFiles\proguard.txt
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.home.HomeViewModel
+
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.home.HomeViewModel
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.home.HomeViewModel
+
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.home.HomeViewModel
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.home.HomeViewModel
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.library.LibraryViewModel
+
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.home.HomeViewModel
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.home.HomeViewModel
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.library.LibraryViewModel
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.library.LibraryViewModel
+
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.home.HomeViewModel
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.home.HomeViewModel
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.library.LibraryViewModel
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.library.LibraryViewModel
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.player.PlaybackViewModel
+
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.home.HomeViewModel
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.home.HomeViewModel
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.library.LibraryViewModel
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.library.LibraryViewModel
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.player.PlaybackViewModel
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.player.PlaybackViewModel
+
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.home.HomeViewModel
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.home.HomeViewModel
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.library.LibraryViewModel
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.library.LibraryViewModel
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.player.PlaybackViewModel
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.player.PlaybackViewModel
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.search.SearchViewModel
+
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.home.HomeViewModel
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.home.HomeViewModel
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.library.LibraryViewModel
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.library.LibraryViewModel
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.player.PlaybackViewModel
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.player.PlaybackViewModel
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.search.SearchViewModel
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.search.SearchViewModel
+
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.home.HomeViewModel
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.home.HomeViewModel
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.library.LibraryViewModel
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.library.LibraryViewModel
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.player.PlaybackViewModel
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.player.PlaybackViewModel
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.search.SearchViewModel
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.search.SearchViewModel
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.settings.SettingsViewModel
+
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.home.HomeViewModel
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.home.HomeViewModel
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.library.LibraryViewModel
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.library.LibraryViewModel
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.player.PlaybackViewModel
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.player.PlaybackViewModel
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.search.SearchViewModel
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.search.SearchViewModel
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.settings.SettingsViewModel
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.settings.SettingsViewModel
+
+# End of content from E:\diutup\app\build\intermediates\generated_proguard_file\release\mergeReleaseGeneratedProguardFiles\proguard.txt
 # The proguard configuration file for the following section is <unknown>
 
 # End of content from <unknown>

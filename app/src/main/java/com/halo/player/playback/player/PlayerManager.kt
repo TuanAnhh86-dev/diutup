@@ -1,77 +1,108 @@
 package com.halo.player.playback.player
 
 import android.content.Context
-import android.net.Uri
+import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
-import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DataSource
+import androidx.media3.datasource.HttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import com.halo.player.core.datastore.HaloPreferences
+import com.halo.player.domain.model.AudioSourceType
 import com.halo.player.domain.model.PlaybackState
 import com.halo.player.domain.model.RepeatMode
 import com.halo.player.domain.model.Track
+import com.halo.player.integration.youtube.YouTubeStreamExtractor
+import com.halo.player.integration.youtube.YouTubeUrlParser
 import com.halo.player.playback.queue.QueueManager
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.android.scopes.ServiceScoped
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
-class PlayerManager(
-    private val context: Context,
-    val queueManager: QueueManager
+@OptIn(UnstableApi::class)
+@ServiceScoped
+class PlayerManager @Inject constructor(
+    @ApplicationContext private val context: Context,
+    val queueManager: QueueManager,
+    dataSourceFactory: DataSource.Factory,
+    audioAttributes: AudioAttributes,
+    private val youTubeStreamExtractor: YouTubeStreamExtractor,
+    private val preferences: HaloPreferences
 ) {
     val exoPlayer: ExoPlayer
 
     private val _playbackState = MutableStateFlow(PlaybackState())
     val playbackState: StateFlow<PlaybackState> = _playbackState.asStateFlow()
 
-    private val coroutineScope = CoroutineScope(Dispatchers.Main + Job())
+    private val coroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private var resolveJob: Job? = null
     private var progressTrackingJob: Job? = null
-
-    private val audioFocusHelper = AudioFocusHelper(
-        context = context,
-        onPausePlayback = { pause() },
-        onResumePlayback = { resume() },
-        onSetVolume = { volume -> exoPlayer.volume = volume }
-    )
+    private var hasRetriedHttp403 = false
 
     init {
-        val audioAttributes = AudioAttributes.Builder()
-            .setUsage(C.USAGE_MEDIA)
-            .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
-            .build()
-
         exoPlayer = ExoPlayer.Builder(context)
+            .setMediaSourceFactory(DefaultMediaSourceFactory(dataSourceFactory))
             .setAudioAttributes(audioAttributes, true)
             .setHandleAudioBecomingNoisy(true)
-            .setWakeMode(C.WAKE_MODE_LOCAL)
+            .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
+
+        coroutineScope.launch {
+            preferences.pauseOnHeadphoneDisconnectFlow.collect { enabled ->
+                exoPlayer.setHandleAudioBecomingNoisy(enabled)
+            }
+        }
+
+        coroutineScope.launch {
+            val defaultSpeed = preferences.defaultPlaybackSpeedFlow.first().coerceIn(0.25f, 2.0f)
+            if (defaultSpeed != 1.0f) {
+                exoPlayer.playbackParameters = PlaybackParameters(defaultSpeed)
+                _playbackState.update { it.copy(playbackSpeed = defaultSpeed) }
+            }
+        }
 
         exoPlayer.addListener(object : Player.Listener {
             override fun onPlaybackStateChanged(state: Int) {
                 val isBuffering = state == Player.STATE_BUFFERING
+                val duration = exoPlayer.duration.takeIf { it > 0L && it != C.TIME_UNSET }
+                    ?: _playbackState.value.currentTrack?.durationMs ?: 0L
+
                 _playbackState.update { current ->
                     current.copy(
                         isBuffering = isBuffering,
-                        durationMs = exoPlayer.duration.coerceAtLeast(0L),
-                        errorMessage = null
+                        durationMs = duration,
+                        errorMessage = if (state == Player.STATE_READY) null else current.errorMessage
                     )
                 }
 
                 if (state == Player.STATE_READY) {
+                    hasRetriedHttp403 = false
                     startProgressTracking()
                 } else if (state == Player.STATE_ENDED) {
                     stopProgressTracking()
-                    handleTrackEnded()
+                    if (exoPlayer.repeatMode == Player.REPEAT_MODE_OFF && !exoPlayer.hasNextMediaItem()) {
+                        _playbackState.update { it.copy(isPlaying = false, isBuffering = false, currentPositionMs = 0L) }
+                    }
                 }
             }
 
@@ -86,12 +117,60 @@ class PlayerManager(
                 }
             }
 
+            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+                hasRetriedHttp403 = false
+                val currentIdx = exoPlayer.currentMediaItemIndex
+                if (currentIdx in queueManager.getQueue().indices) {
+                    queueManager.setCurrentIndex(currentIdx)
+                }
+                val activeTrack = queueManager.getCurrentTrack() ?: TrackMediaMapper.fromMediaItem(mediaItem)
+                val duration = exoPlayer.duration.takeIf { it > 0L && it != C.TIME_UNSET }
+                    ?: activeTrack?.durationMs ?: 0L
+
+                _playbackState.update { current ->
+                    current.copy(
+                        currentTrack = activeTrack,
+                        queue = queueManager.getQueue(),
+                        queueIndex = currentIdx,
+                        durationMs = duration,
+                        currentPositionMs = exoPlayer.currentPosition.coerceAtLeast(0L),
+                        errorMessage = null
+                    )
+                }
+            }
+
+            override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
+                queueManager.setShuffleEnabled(shuffleModeEnabled)
+                _playbackState.update { it.copy(isShuffle = shuffleModeEnabled) }
+            }
+
+            override fun onRepeatModeChanged(repeatMode: Int) {
+                val mappedMode = when (repeatMode) {
+                    Player.REPEAT_MODE_ALL -> RepeatMode.ALL
+                    Player.REPEAT_MODE_ONE -> RepeatMode.ONE
+                    else -> RepeatMode.OFF
+                }
+                queueManager.setRepeatMode(mappedMode)
+                _playbackState.update { it.copy(repeatMode = mappedMode) }
+            }
+
+            override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) {
+                _playbackState.update { it.copy(playbackSpeed = playbackParameters.speed) }
+            }
+
             override fun onPlayerError(error: PlaybackException) {
+                val activeTrack = _playbackState.value.currentTrack
+                if (activeTrack != null && isYouTubeTrack(activeTrack) && isHttp403Error(error) && !hasRetriedHttp403) {
+                    hasRetriedHttp403 = true
+                    refreshExpiredYouTubeStream(activeTrack)
+                    return
+                }
+
                 _playbackState.update { current ->
                     current.copy(
                         isPlaying = false,
                         isBuffering = false,
-                        errorMessage = error.localizedMessage ?: "Playback error"
+                        errorMessage = error.localizedMessage ?: "Lỗi phát nhạc"
                     )
                 }
                 stopProgressTracking()
@@ -99,99 +178,161 @@ class PlayerManager(
         })
     }
 
-    companion object {
-        fun isDirectStreamUrl(uri: String): Boolean {
-            if (uri.isBlank()) return false
-            val lower = uri.lowercase()
-            // Strictly disallow web/watch URLs
-            if (lower.contains("youtube.com/watch") ||
-                lower.contains("youtu.be/") ||
-                lower.contains("youtube.com/shorts/") ||
-                lower.contains("youtube.com/embed/") ||
-                lower.contains("m.youtube.com/watch")
-            ) {
-                return false
-            }
-            if (lower.contains("googlevideo.com") ||
-                lower.contains(".m3u8")
-            ) return true
-            return com.halo.player.integration.direct.DirectUrlValidator.isValidAudioUrl(uri)
-        }
-    }
-
     fun playTrack(track: Track, startPositionMs: Long = 0L) {
-        if (!audioFocusHelper.requestAudioFocus()) return
+        resolveJob?.cancel()
+        queueManager.setQueue(listOf(track), 0)
 
-        // Nếu là URL web YouTube thì không tải trực tiếp vào ExoPlayer
-        if ((track.mediaUri.contains("youtube.com") || track.mediaUri.contains("youtu.be")) && !track.mediaUri.contains("googlevideo.com")) {
+        if (isYouTubeTrack(track)) {
             _playbackState.update { current ->
                 current.copy(
                     currentTrack = track,
                     isPlaying = false,
-                    isBuffering = false,
-                    errorMessage = "Phát YouTube qua ứng dụng chính thức hoặc Media Session Companion"
+                    isBuffering = true,
+                    errorMessage = null,
+                    currentPositionMs = startPositionMs,
+                    durationMs = track.durationMs,
+                    queue = queueManager.getQueue(),
+                    queueIndex = 0,
+                    isShuffle = queueManager.isShuffle,
+                    repeatMode = queueManager.repeatMode
                 )
             }
-            return
-        }
 
-        playDirectTrack(track, startPositionMs)
+            resolveJob = coroutineScope.launch {
+                try {
+                    val resolved = youTubeStreamExtractor.resolveStream(track.mediaUri)
+                    val enrichedTrack = resolved.track.copy(isFavorite = track.isFavorite)
+                    val fullQueue = listOf(enrichedTrack) + resolved.relatedTracks
+                    queueManager.setQueue(fullQueue, 0)
+
+                    loadQueueIntoExoPlayer(fullQueue, startIndex = 0, startPositionMs = startPositionMs)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    _playbackState.update { current ->
+                        current.copy(
+                            isPlaying = false,
+                            isBuffering = false,
+                            errorMessage = e.localizedMessage ?: "Không thể trích xuất luồng YouTube"
+                        )
+                    }
+                }
+            }
+        } else {
+            loadQueueIntoExoPlayer(listOf(track), startIndex = 0, startPositionMs = startPositionMs)
+        }
     }
 
-    fun playDirectTrack(track: Track, startPositionMs: Long = 0L) {
-        // Guard: watch URLs or non-direct stream URLs must NEVER reach ExoPlayer
-        if (!isDirectStreamUrl(track.mediaUri) && (track.mediaUri.contains("youtube.com") || track.mediaUri.contains("youtu.be"))) {
+    fun playQueue(tracks: List<Track>, startIndex: Int = 0) {
+        if (tracks.isEmpty()) return
+        resolveJob?.cancel()
+        val safeIndex = startIndex.coerceIn(0, tracks.lastIndex)
+        queueManager.setQueue(tracks, safeIndex)
+
+        val targetTrack = tracks[safeIndex]
+        if (isYouTubeTrack(targetTrack)) {
             _playbackState.update { current ->
                 current.copy(
+                    currentTrack = targetTrack,
                     isPlaying = false,
-                    isBuffering = false,
-                    errorMessage = "URL không hợp lệ: Không thể nạp trang web vào trình phát"
+                    isBuffering = true,
+                    errorMessage = null,
+                    currentPositionMs = 0L,
+                    durationMs = targetTrack.durationMs,
+                    queue = tracks,
+                    queueIndex = safeIndex,
+                    isShuffle = queueManager.isShuffle,
+                    repeatMode = queueManager.repeatMode
                 )
             }
-            return
+
+            resolveJob = coroutineScope.launch {
+                try {
+                    val resolved = youTubeStreamExtractor.resolveStream(targetTrack.mediaUri)
+                    val updatedList = tracks.toMutableList()
+                    updatedList[safeIndex] = resolved.track.copy(isFavorite = targetTrack.isFavorite)
+                    queueManager.setQueue(updatedList, safeIndex)
+                    loadQueueIntoExoPlayer(updatedList, startIndex = safeIndex, startPositionMs = 0L)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    _playbackState.update { current ->
+                        current.copy(
+                            isPlaying = false,
+                            isBuffering = false,
+                            errorMessage = e.localizedMessage ?: "Không thể phát hàng đợi YouTube"
+                        )
+                    }
+                }
+            }
+        } else {
+            loadQueueIntoExoPlayer(tracks, startIndex = safeIndex, startPositionMs = 0L)
         }
+    }
 
-        val mediaMetadata = MediaMetadata.Builder()
-            .setTitle(track.title)
-            .setArtist(track.artist)
-            .setAlbumTitle(track.album)
-            .setArtworkUri(track.artworkUri?.let { Uri.parse(it) })
-            .build()
+    fun playCurrentQueue() {
+        val queue = queueManager.getQueue()
+        if (queue.isEmpty()) return
+        val index = queueManager.getCurrentIndex().coerceIn(0, queue.lastIndex)
+        playQueue(queue, index)
+    }
 
-        val mediaItem = MediaItem.Builder()
-            .setMediaId(track.id)
-            .setUri(track.mediaUri)
-            .setMediaMetadata(mediaMetadata)
-            .build()
+    private fun loadQueueIntoExoPlayer(tracks: List<Track>, startIndex: Int, startPositionMs: Long) {
+        val mediaItems = tracks.map { TrackMediaMapper.toMediaItem(it) }
+        val activeTrack = tracks[startIndex]
 
-        exoPlayer.setMediaItem(mediaItem)
+        exoPlayer.setMediaItems(mediaItems, startIndex, startPositionMs.coerceAtLeast(0L))
         exoPlayer.prepare()
-        if (startPositionMs > 0L) {
-            exoPlayer.seekTo(startPositionMs)
-        }
         exoPlayer.play()
 
         _playbackState.update { current ->
             current.copy(
-                currentTrack = track,
+                currentTrack = activeTrack,
                 isPlaying = true,
-                isBuffering = false,
+                isBuffering = exoPlayer.playbackState == Player.STATE_BUFFERING,
                 errorMessage = null,
-                currentPositionMs = startPositionMs,
-                queue = queueManager.getQueue(),
-                queueIndex = queueManager.getCurrentIndex(),
-                isShuffle = queueManager.isShuffle,
-                repeatMode = queueManager.repeatMode
+                currentPositionMs = startPositionMs.coerceAtLeast(0L),
+                durationMs = activeTrack.durationMs,
+                queue = tracks,
+                queueIndex = startIndex,
+                isShuffle = exoPlayer.shuffleModeEnabled,
+                repeatMode = when (exoPlayer.repeatMode) {
+                    Player.REPEAT_MODE_ALL -> RepeatMode.ALL
+                    Player.REPEAT_MODE_ONE -> RepeatMode.ONE
+                    else -> RepeatMode.OFF
+                }
             )
         }
         startProgressTracking()
     }
 
-    fun playQueue(tracks: List<Track>, startIndex: Int = 0) {
-        if (tracks.isEmpty()) return
-        queueManager.setQueue(tracks, startIndex)
-        queueManager.getCurrentTrack()?.let { track ->
-            playTrack(track)
+    private fun refreshExpiredYouTubeStream(track: Track) {
+        val resumePos = exoPlayer.currentPosition.coerceAtLeast(0L)
+        val currentIdx = exoPlayer.currentMediaItemIndex.coerceAtLeast(0)
+
+        _playbackState.update { current ->
+            current.copy(isBuffering = true, errorMessage = null)
+        }
+
+        resolveJob?.cancel()
+        resolveJob = coroutineScope.launch {
+            try {
+                youTubeStreamExtractor.invalidateCache(track.mediaUri)
+                youTubeStreamExtractor.resolveStream(track.mediaUri, forceRefresh = true)
+                exoPlayer.seekTo(currentIdx, resumePos)
+                exoPlayer.prepare()
+                exoPlayer.play()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _playbackState.update { current ->
+                    current.copy(
+                        isPlaying = false,
+                        isBuffering = false,
+                        errorMessage = e.localizedMessage ?: "Luồng phát YouTube đã hết hạn (403)"
+                    )
+                }
+            }
         }
     }
 
@@ -204,9 +345,10 @@ class PlayerManager(
     }
 
     fun resume() {
-        if (audioFocusHelper.requestAudioFocus()) {
-            exoPlayer.play()
+        if (exoPlayer.playbackState == Player.STATE_IDLE && _playbackState.value.currentTrack != null) {
+            exoPlayer.prepare()
         }
+        exoPlayer.play()
     }
 
     fun pause() {
@@ -214,12 +356,9 @@ class PlayerManager(
     }
 
     fun playNext() {
-        val nextIndex = queueManager.getNextTrackIndex()
-        if (nextIndex != null) {
-            queueManager.setCurrentIndex(nextIndex)
-            queueManager.getCurrentTrack()?.let { track ->
-                playTrack(track)
-            }
+        if (exoPlayer.hasNextMediaItem()) {
+            exoPlayer.seekToNextMediaItem()
+            exoPlayer.play()
         } else {
             pause()
             seekTo(0L)
@@ -227,25 +366,12 @@ class PlayerManager(
     }
 
     fun playPrevious() {
-        // Nếu đã phát quá 3 giây, nút previous sẽ tua lại đầu bài
-        if (exoPlayer.currentPosition > 3000L) {
-            seekTo(0L)
-            return
-        }
-
-        val prevIndex = queueManager.getPreviousTrackIndex()
-        if (prevIndex != null) {
-            queueManager.setCurrentIndex(prevIndex)
-            queueManager.getCurrentTrack()?.let { track ->
-                playTrack(track)
-            }
-        } else {
-            seekTo(0L)
-        }
+        exoPlayer.seekToPrevious()
     }
 
     fun seekTo(positionMs: Long) {
-        val target = positionMs.coerceIn(0L, exoPlayer.duration.coerceAtLeast(0L))
+        val duration = exoPlayer.duration.takeIf { it > 0L && it != C.TIME_UNSET } ?: Long.MAX_VALUE
+        val target = positionMs.coerceIn(0L, duration)
         exoPlayer.seekTo(target)
         _playbackState.update { it.copy(currentPositionMs = target) }
     }
@@ -265,13 +391,26 @@ class PlayerManager(
     }
 
     fun toggleShuffle() {
-        val isShuffle = queueManager.toggleShuffle()
-        _playbackState.update { it.copy(isShuffle = isShuffle) }
+        val nextShuffle = !exoPlayer.shuffleModeEnabled
+        exoPlayer.shuffleModeEnabled = nextShuffle
+        queueManager.setShuffleEnabled(nextShuffle)
+        _playbackState.update { it.copy(isShuffle = nextShuffle) }
     }
 
     fun toggleRepeatMode() {
-        val mode = queueManager.toggleRepeatMode()
-        _playbackState.update { it.copy(repeatMode = mode) }
+        val nextExoRepeat = when (exoPlayer.repeatMode) {
+            Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
+            Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
+            else -> Player.REPEAT_MODE_OFF
+        }
+        exoPlayer.repeatMode = nextExoRepeat
+        val nextDomainMode = when (nextExoRepeat) {
+            Player.REPEAT_MODE_ALL -> RepeatMode.ALL
+            Player.REPEAT_MODE_ONE -> RepeatMode.ONE
+            else -> RepeatMode.OFF
+        }
+        queueManager.setRepeatMode(nextDomainMode)
+        _playbackState.update { it.copy(repeatMode = nextDomainMode) }
     }
 
     fun setVolume(volume: Float) {
@@ -279,25 +418,17 @@ class PlayerManager(
     }
 
     fun stop() {
+        resolveJob?.cancel()
         stopProgressTracking()
         exoPlayer.stop()
-        audioFocusHelper.abandonAudioFocus()
-        _playbackState.update { it.copy(isPlaying = false, currentPositionMs = 0L) }
+        _playbackState.update { it.copy(isPlaying = false, isBuffering = false, currentPositionMs = 0L) }
     }
 
     fun release() {
+        resolveJob?.cancel()
         stopProgressTracking()
-        audioFocusHelper.abandonAudioFocus()
+        coroutineScope.cancel()
         exoPlayer.release()
-    }
-
-    private fun handleTrackEnded() {
-        if (queueManager.repeatMode == RepeatMode.ONE) {
-            seekTo(0L)
-            resume()
-        } else {
-            playNext()
-        }
     }
 
     private fun startProgressTracking() {
@@ -305,10 +436,12 @@ class PlayerManager(
         progressTrackingJob = coroutineScope.launch {
             while (isActive) {
                 if (exoPlayer.isPlaying) {
+                    val dur = exoPlayer.duration.takeIf { it > 0L && it != C.TIME_UNSET }
+                        ?: _playbackState.value.currentTrack?.durationMs ?: 0L
                     _playbackState.update { current ->
                         current.copy(
-                            currentPositionMs = exoPlayer.currentPosition,
-                            durationMs = exoPlayer.duration.coerceAtLeast(0L)
+                            currentPositionMs = exoPlayer.currentPosition.coerceAtLeast(0L),
+                            durationMs = dur
                         )
                     }
                 }
@@ -320,5 +453,20 @@ class PlayerManager(
     private fun stopProgressTracking() {
         progressTrackingJob?.cancel()
         progressTrackingJob = null
+    }
+
+    private fun isYouTubeTrack(track: Track): Boolean {
+        return track.sourceType == AudioSourceType.YOUTUBE || YouTubeUrlParser.isYouTubeUrl(track.mediaUri)
+    }
+
+    private fun isHttp403Error(error: PlaybackException): Boolean {
+        var cause: Throwable? = error.cause
+        while (cause != null) {
+            if (cause is HttpDataSource.InvalidResponseCodeException && cause.responseCode == 403) {
+                return true
+            }
+            cause = cause.cause
+        }
+        return false
     }
 }

@@ -8,15 +8,19 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import javax.inject.Inject
+import javax.inject.Singleton
 
 private val Context.overlayDataStore: DataStore<Preferences> by preferencesDataStore(
     name = "play_it_overlay_prefs"
 )
 
-class PlayItOverlayPreferencesImpl(
-    private val context: Context
+@Singleton
+class PlayItOverlayPreferencesImpl @Inject constructor(
+    @ApplicationContext private val context: Context
 ) : PlayItPreferencesRepository {
 
     private object Keys {

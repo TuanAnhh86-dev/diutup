@@ -29,11 +29,14 @@ import com.halo.player.ui.about.AboutScreen
 import com.halo.player.ui.components.MiniPlayer
 import com.halo.player.ui.home.HomeScreen
 import com.halo.player.ui.home.HomeViewModel
+import com.halo.player.ui.library.LibraryScreen
 import com.halo.player.ui.library.LibraryViewModel
 import com.halo.player.ui.permissions.PermissionSetupScreen
 import com.halo.player.ui.player.NowPlayingScreen
 import com.halo.player.ui.player.PlaybackViewModel
+import com.halo.player.ui.search.SearchScreen
 import com.halo.player.ui.search.SearchViewModel
+import com.halo.player.ui.settings.SettingsScreen
 import com.halo.player.ui.settings.SettingsViewModel
 import com.halo.player.ui.theme.DarkBackground
 
@@ -61,9 +64,9 @@ fun MainAppNavHost(
         bottomBar = {
             if (!isFullScreen) {
                 Column(modifier = Modifier.fillMaxWidth()) {
-                    // MiniPlayer bar chỉ hiển thị khi có bài hát local đang phát
+                    // MiniPlayer bar hiển thị khi đang ở các tab phụ
                     AnimatedVisibility(
-                        visible = playbackState.currentTrack != null,
+                        visible = playbackState.currentTrack != null && currentRoute != Screen.Home.route,
                         enter = slideInVertically(
                             animationSpec = spring(
                                 dampingRatio = Spring.DampingRatioMediumBouncy,
@@ -129,8 +132,41 @@ fun MainAppNavHost(
                         homeViewModel = homeViewModel,
                         playbackViewModel = playbackViewModel,
                         onNavigateToPlayer = { navController.navigate(Screen.NowPlaying.route) },
-                        onNavigateToPermissions = { navController.navigate(Screen.PermissionSetup.route) }
+                        onNavigateToPermissions = { navController.navigate(Screen.PermissionSetup.route) },
+                        onNavigateToLibrary = { navController.navigate(Screen.Library.route) },
+                        onNavigateToSettings = { navController.navigate(Screen.Settings.route) },
+                        onNavigateToAbout = { navController.navigate(Screen.About.route) }
                     )
+                }
+
+                composable(Screen.Library.route) {
+                    if (libraryViewModel != null) {
+                        LibraryScreen(
+                            libraryViewModel = libraryViewModel,
+                            playbackViewModel = playbackViewModel,
+                            onNavigateToPlayer = { navController.navigate(Screen.NowPlaying.route) }
+                        )
+                    }
+                }
+
+                composable(Screen.Search.route) {
+                    if (searchViewModel != null) {
+                        SearchScreen(
+                            searchViewModel = searchViewModel,
+                            playbackViewModel = playbackViewModel,
+                            onNavigateToPlayer = { navController.navigate(Screen.NowPlaying.route) }
+                        )
+                    }
+                }
+
+                composable(Screen.Settings.route) {
+                    if (settingsViewModel != null) {
+                        SettingsScreen(
+                            settingsViewModel = settingsViewModel,
+                            onNavigateToPermissions = { navController.navigate(Screen.PermissionSetup.route) },
+                            onNavigateToAbout = { navController.navigate(Screen.About.route) }
+                        )
+                    }
                 }
 
                 composable(Screen.PermissionSetup.route) {

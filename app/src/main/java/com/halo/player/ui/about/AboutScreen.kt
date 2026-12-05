@@ -17,7 +17,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.Policy
@@ -65,7 +65,7 @@ fun AboutScreen(
         ) {
             IconButton(onClick = onNavigateBack) {
                 Icon(
-                    imageVector = Icons.Rounded.ArrowBack,
+                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                     contentDescription = "Quay lại",
                     tint = TextPrimary
                 )
@@ -138,7 +138,7 @@ fun AboutScreen(
                 )
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
-                    text = "PLAY IT là một ứng dụng đồng hành media trên nền tảng Android gốc, cung cấp trải nghiệm điều khiển phương tiện nổi và thông báo phát trực tiếp khi bạn sử dụng các ứng dụng khác, đặc biệt là YouTube.",
+                    text = "PLAY IT là trình phát nhạc đa nguồn hiệu năng cao trên Android gốc, thống nhất nhạc nội bộ (Local), Direct Stream URL và luồng âm thanh YouTube chất lượng cao trên một Media Engine duy nhất — hỗ trợ phát nền mượt mà và điều khiển trên màn hình khóa.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = TextSecondary,
                     lineHeight = 20.sp
@@ -148,14 +148,14 @@ fun AboutScreen(
 
                 AboutRowHeader(
                     icon = Icons.Rounded.Policy,
-                    title = "Cam kết bảo mật & Chính sách"
+                    title = "Quyền riêng tư & An toàn hệ thống"
                 )
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
-                    text = "• Không phải là ứng dụng sao chép hoặc client YouTube không chính thức.\n" +
-                            "• Không can thiệp bẻ khóa YouTube Premium hay tải lậu video.\n" +
-                            "• Không sử dụng công cụ chặn quảng cáo hay AccessibilityService can thiệp hệ thống.\n" +
-                            "• Hoạt động hoàn toàn qua MediaSessionManager và NotificationListener công khai được người dùng cho phép.",
+                    text = "• Toàn bộ dữ liệu lịch sử phát và danh sách phát được lưu trữ cục bộ an toàn trong Room Database.\n" +
+                            "• Không sử dụng AccessibilityService hay WebView chạy ngầm gây hao pin.\n" +
+                            "• Mọi kết nối mạng đều sử dụng giao thức mã hóa HTTPS thông qua OkHttp.\n" +
+                            "• Hoạt động với Foreground MediaSessionService chuẩn Android và quyền Media Companion minh bạch do người dùng cấp.",
                     style = MaterialTheme.typography.bodySmall,
                     color = TextSecondary,
                     lineHeight = 20.sp
@@ -169,7 +169,7 @@ fun AboutScreen(
                 )
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
-                    text = "Xây dựng với 100% Kotlin hiện đại, Jetpack Compose, Material 3, AndroidX MediaSession & WindowManager overlay, Coroutines & StateFlow, Room & DataStore Preferences.",
+                    text = "Xây dựng với 100% Kotlin hiện đại, Jetpack Compose & Material 3, Hilt Dependency Injection, AndroidX Media3 (ExoPlayer + MediaSessionService + OkHttpDataSource), NewPipeExtractor, Coil, Coroutines & StateFlow, Room & DataStore Preferences.",
                     style = MaterialTheme.typography.bodySmall,
                     color = TextSecondary,
                     lineHeight = 18.sp
