@@ -6,7 +6,10 @@ import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -384,6 +387,7 @@ fun SettingsScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AudioQualitySelectionDialog(
     currentQuality: AudioQuality,
@@ -419,7 +423,10 @@ private fun AudioQualitySelectionDialog(
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Column(modifier = Modifier.weight(1f)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
                                 Text(
                                     text = quality.label,
                                     color = if (selected) OfflineGreen else TextPrimary,
@@ -427,7 +434,6 @@ private fun AudioQualitySelectionDialog(
                                     style = MaterialTheme.typography.bodyMedium
                                 )
                                 if (quality == AudioQuality.ULTRA_LIGHT) {
-                                    Spacer(modifier = Modifier.width(6.dp))
                                     Surface(
                                         shape = RoundedCornerShape(6.dp),
                                         color = OfflineGreen.copy(alpha = 0.20f)
@@ -435,12 +441,15 @@ private fun AudioQualitySelectionDialog(
                                         Text(
                                             text = "NHANH NHẤT",
                                             color = OfflineGreen,
+                                            maxLines = 1,
+                                            softWrap = false,
                                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                                         )
                                     }
                                 }
                             }
+                            Spacer(modifier = Modifier.height(2.dp))
                             Text(
                                 text = description,
                                 color = TextSecondary,

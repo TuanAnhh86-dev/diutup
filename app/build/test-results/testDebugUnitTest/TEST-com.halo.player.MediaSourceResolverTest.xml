@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.halo.player.MediaSourceResolverTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-05T03:41:08.981Z" hostname="TUANANHHH" time="0.001">
+<testsuite name="com.halo.player.MediaSourceResolverTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-05T04:07:51.454Z" hostname="TUANANHHH" time="0.002">
   <properties/>
   <testcase name="testResolveDirectTrack" classname="com.halo.player.MediaSourceResolverTest" time="0.001"/>
   <testcase name="testDetermineSourceType" classname="com.halo.player.MediaSourceResolverTest" time="0.0"/>

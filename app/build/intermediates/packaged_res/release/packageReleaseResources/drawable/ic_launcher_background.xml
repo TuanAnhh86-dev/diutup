@@ -5,7 +5,7 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Deep Ocean Blue linear backdrop -->
+    <!-- Deep pure black backdrop -->
     <path android:pathData="M0,0 H108 V108 H0 Z">
         <aapt:attr name="android:fillColor">
             <gradient
@@ -15,19 +15,19 @@
                 android:startY="0"
                 android:type="linear">
                 <item
-                    android:color="#FF071E33"
+                    android:color="#FF0E1012"
                     android:offset="0.0" />
                 <item
-                    android:color="#FF05172A"
+                    android:color="#FF07080A"
                     android:offset="0.55" />
                 <item
-                    android:color="#FF03101F"
+                    android:color="#FF000000"
                     android:offset="1.0" />
             </gradient>
         </aapt:attr>
     </path>
 
-    <!-- Subtle ocean glow in center -->
+    <!-- Subtle dark obsidian center highlight -->
     <path android:pathData="M0,0 H108 V108 H0 Z">
         <aapt:attr name="android:fillColor">
             <gradient
@@ -36,13 +36,13 @@
                 android:gradientRadius="56"
                 android:type="radial">
                 <item
-                    android:color="#AA0D3559"
+                    android:color="#551C2026"
                     android:offset="0.0" />
                 <item
-                    android:color="#330A2A48"
+                    android:color="#1A101216"
                     android:offset="0.6" />
                 <item
-                    android:color="#0003101F"
+                    android:color="#00000000"
                     android:offset="1.0" />
             </gradient>
         </aapt:attr>

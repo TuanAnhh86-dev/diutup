@@ -8,12 +8,12 @@
         "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-media3-ui-1.5.1-7:\\drawable-ldpi-v4\\exo_ic_speed.png"
     },
     {
-        "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-release-75:\\drawable-xhdpi-v4_exo_ic_play_circle_filled.png.flat",
-        "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-media3-ui-1.5.1-7:\\drawable-xhdpi-v4\\exo_ic_play_circle_filled.png"
-    },
-    {
         "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-release-75:\\drawable-hdpi-v4_exo_icon_shuffle_on.png.flat",
         "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-media3-ui-1.5.1-7:\\drawable-hdpi-v4\\exo_icon_shuffle_on.png"
+    },
+    {
+        "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-release-75:\\drawable-xhdpi-v4_exo_ic_play_circle_filled.png.flat",
+        "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-media3-ui-1.5.1-7:\\drawable-xhdpi-v4\\exo_ic_play_circle_filled.png"
     },
     {
         "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-release-75:\\drawable-hdpi-v4_exo_ic_chevron_left.png.flat",
@@ -72,12 +72,16 @@
         "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-media3-ui-1.5.1-7:\\drawable-xhdpi-v4\\exo_ic_subtitle_off.png"
     },
     {
+        "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-release-75:\\drawable-mdpi-v4_exo_icon_repeat_off.png.flat",
+        "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-media3-ui-1.5.1-7:\\drawable-mdpi-v4\\exo_icon_repeat_off.png"
+    },
+    {
         "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-release-75:\\drawable-xxhdpi-v4_exo_ic_subtitle_off.png.flat",
         "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-media3-ui-1.5.1-7:\\drawable-xxhdpi-v4\\exo_ic_subtitle_off.png"
     },
     {
-        "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-release-75:\\drawable-mdpi-v4_exo_icon_repeat_off.png.flat",
-        "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-media3-ui-1.5.1-7:\\drawable-mdpi-v4\\exo_icon_repeat_off.png"
+        "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-release-75:\\mipmap-anydpi-v26_ic_launcher.xml.flat",
+        "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-main-76:\\mipmap-anydpi-v26\\ic_launcher.xml"
     },
     {
         "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-release-75:\\drawable-anydpi-v21_media3_icon_volume_down.xml.flat",
@@ -148,12 +152,12 @@
         "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-media3-ui-1.5.1-7:\\drawable-xxxhdpi-v4\\exo_ic_audiotrack.png"
     },
     {
-        "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-release-75:\\drawable-ldpi-v4_exo_ic_settings.png.flat",
-        "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-media3-ui-1.5.1-7:\\drawable-ldpi-v4\\exo_ic_settings.png"
-    },
-    {
         "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-release-75:\\drawable-xxhdpi-v4_exo_icon_pause.png.flat",
         "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-media3-ui-1.5.1-7:\\drawable-xxhdpi-v4\\exo_icon_pause.png"
+    },
+    {
+        "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-release-75:\\drawable-ldpi-v4_exo_ic_settings.png.flat",
+        "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-media3-ui-1.5.1-7:\\drawable-ldpi-v4\\exo_ic_settings.png"
     },
     {
         "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-release-75:\\drawable_notification_bg_low.xml.flat",
@@ -178,6 +182,10 @@
     {
         "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-release-75:\\layout_notification_template_part_time.xml.flat",
         "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-core-1.15.0-41:\\layout\\notification_template_part_time.xml"
+    },
+    {
+        "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-release-75:\\drawable_ic_launcher_background.xml.flat",
+        "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-main-76:\\drawable\\ic_launcher_background.xml"
     },
     {
         "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-release-75:\\drawable-ldpi-v4_exo_ic_subtitle_off.png.flat",
@@ -240,12 +248,12 @@
         "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-media3-ui-1.5.1-7:\\drawable-ldpi-v4\\exo_icon_rewind.png"
     },
     {
-        "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-release-75:\\drawable-anydpi-v21_exo_edit_mode_logo.xml.flat",
-        "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-media3-ui-1.5.1-7:\\drawable-anydpi-v21\\exo_edit_mode_logo.xml"
-    },
-    {
         "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-release-75:\\drawable-anydpi-v21_media3_icon_settings.xml.flat",
         "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-media3-session-1.5.1-23:\\drawable-anydpi-v21\\media3_icon_settings.xml"
+    },
+    {
+        "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-release-75:\\drawable-anydpi-v21_exo_edit_mode_logo.xml.flat",
+        "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-media3-ui-1.5.1-7:\\drawable-anydpi-v21\\exo_edit_mode_logo.xml"
     },
     {
         "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-release-75:\\drawable-xxhdpi-v4_exo_edit_mode_logo.png.flat",
@@ -316,12 +324,12 @@
         "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-media3-session-1.5.1-23:\\drawable-anydpi-v21\\media3_icon_shuffle_off.xml"
     },
     {
-        "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-release-75:\\drawable-anydpi-v21_media3_icon_pause.xml.flat",
-        "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-media3-session-1.5.1-23:\\drawable-anydpi-v21\\media3_icon_pause.xml"
-    },
-    {
         "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-release-75:\\drawable-anydpi-v21_media3_icon_previous.xml.flat",
         "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-media3-session-1.5.1-23:\\drawable-anydpi-v21\\media3_icon_previous.xml"
+    },
+    {
+        "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-release-75:\\drawable-anydpi-v21_media3_icon_pause.xml.flat",
+        "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-media3-session-1.5.1-23:\\drawable-anydpi-v21\\media3_icon_pause.xml"
     },
     {
         "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-release-75:\\layout_media3_notification_template_big_media_custom.xml.flat",
@@ -354,6 +362,10 @@
     {
         "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-release-75:\\drawable-xhdpi-v4_exo_ic_forward.png.flat",
         "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-media3-ui-1.5.1-7:\\drawable-xhdpi-v4\\exo_ic_forward.png"
+    },
+    {
+        "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-release-75:\\drawable_ic_launcher_foreground.xml.flat",
+        "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-main-76:\\drawable\\ic_launcher_foreground.xml"
     },
     {
         "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-release-75:\\drawable-xhdpi-v4_exo_ic_fullscreen_enter.png.flat",
@@ -428,12 +440,12 @@
         "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-core-1.15.0-41:\\drawable-hdpi-v4\\notification_oversize_large_icon_bg.png"
     },
     {
-        "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-release-75:\\drawable-anydpi-v21_media3_icon_thumb_up_filled.xml.flat",
-        "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-media3-session-1.5.1-23:\\drawable-anydpi-v21\\media3_icon_thumb_up_filled.xml"
-    },
-    {
         "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-release-75:\\drawable-ldpi-v4_exo_icon_repeat_one.png.flat",
         "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-media3-ui-1.5.1-7:\\drawable-ldpi-v4\\exo_icon_repeat_one.png"
+    },
+    {
+        "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-release-75:\\drawable-anydpi-v21_media3_icon_thumb_up_filled.xml.flat",
+        "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-media3-session-1.5.1-23:\\drawable-anydpi-v21\\media3_icon_thumb_up_filled.xml"
     },
     {
         "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-release-75:\\drawable-anydpi-v21_media3_icon_skip_forward_5.xml.flat",
@@ -544,12 +556,12 @@
         "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-media3-ui-1.5.1-7:\\drawable-xxhdpi-v4\\exo_icon_circular_play.png"
     },
     {
-        "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-release-75:\\animator_fragment_fade_enter.xml.flat",
-        "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-fragment-1.5.1-25:\\animator\\fragment_fade_enter.xml"
-    },
-    {
         "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-release-75:\\drawable-anydpi-v21_media3_icon_signal.xml.flat",
         "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-media3-session-1.5.1-23:\\drawable-anydpi-v21\\media3_icon_signal.xml"
+    },
+    {
+        "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-release-75:\\animator_fragment_fade_enter.xml.flat",
+        "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-fragment-1.5.1-25:\\animator\\fragment_fade_enter.xml"
     },
     {
         "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-release-75:\\drawable-anydpi-v21_exo_icon_shuffle_off.xml.flat",
@@ -580,12 +592,12 @@
         "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-media3-ui-1.5.1-7:\\drawable-xxhdpi-v4\\exo_ic_audiotrack.png"
     },
     {
-        "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-release-75:\\drawable-anydpi-v21_media3_icon_feed.xml.flat",
-        "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-media3-session-1.5.1-23:\\drawable-anydpi-v21\\media3_icon_feed.xml"
-    },
-    {
         "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-release-75:\\drawable-mdpi-v4_exo_icon_shuffle_on.png.flat",
         "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-media3-ui-1.5.1-7:\\drawable-mdpi-v4\\exo_icon_shuffle_on.png"
+    },
+    {
+        "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-release-75:\\drawable-anydpi-v21_media3_icon_feed.xml.flat",
+        "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-media3-session-1.5.1-23:\\drawable-anydpi-v21\\media3_icon_feed.xml"
     },
     {
         "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-release-75:\\drawable-xxxhdpi-v4_exo_ic_forward.png.flat",
@@ -640,6 +652,10 @@
         "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-core-1.15.0-41:\\drawable\\ic_call_answer.xml"
     },
     {
+        "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-release-75:\\mipmap-anydpi-v26_ic_launcher_round.xml.flat",
+        "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-main-76:\\mipmap-anydpi-v26\\ic_launcher_round.xml"
+    },
+    {
         "merged": "com.halo.player.app-release-75:/drawable_ic_launcher_background.xml.flat",
         "source": "com.halo.player.app-main-76:/drawable/ic_launcher_background.xml"
     },
@@ -668,12 +684,12 @@
         "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-media3-session-1.5.1-23:\\drawable-anydpi-v21\\media3_icon_block.xml"
     },
     {
-        "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-release-75:\\drawable-xxhdpi-v4_exo_ic_skip_previous.png.flat",
-        "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-media3-ui-1.5.1-7:\\drawable-xxhdpi-v4\\exo_ic_skip_previous.png"
-    },
-    {
         "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-release-75:\\layout-v21_notification_template_custom_big.xml.flat",
         "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-core-1.15.0-41:\\layout-v21\\notification_template_custom_big.xml"
+    },
+    {
+        "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-release-75:\\drawable-xxhdpi-v4_exo_ic_skip_previous.png.flat",
+        "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-media3-ui-1.5.1-7:\\drawable-xxhdpi-v4\\exo_ic_skip_previous.png"
     },
     {
         "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-release-75:\\drawable-anydpi-v21_media3_icon_playback_speed_1_8.xml.flat",
@@ -858,10 +874,6 @@
     {
         "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-release-75:\\drawable-ldpi-v4_exo_ic_chevron_left.png.flat",
         "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-media3-ui-1.5.1-7:\\drawable-ldpi-v4\\exo_ic_chevron_left.png"
-    },
-    {
-        "merged": "com.halo.player.app-release-75:/mipmap-anydpi-v26_ic_launcher_round.xml.flat",
-        "source": "com.halo.player.app-main-76:/mipmap-anydpi-v26/ic_launcher_round.xml"
     },
     {
         "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-release-75:\\drawable-xxxhdpi-v4_exo_ic_play_circle_filled.png.flat",
@@ -1350,10 +1362,6 @@
     {
         "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-release-75:\\drawable-ldpi-v4_exo_ic_fullscreen_exit.png.flat",
         "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-media3-ui-1.5.1-7:\\drawable-ldpi-v4\\exo_ic_fullscreen_exit.png"
-    },
-    {
-        "merged": "com.halo.player.app-release-75:/mipmap-anydpi-v26_ic_launcher.xml.flat",
-        "source": "com.halo.player.app-main-76:/mipmap-anydpi-v26/ic_launcher.xml"
     },
     {
         "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-release-75:\\drawable-hdpi-v4_exo_edit_mode_logo.png.flat",

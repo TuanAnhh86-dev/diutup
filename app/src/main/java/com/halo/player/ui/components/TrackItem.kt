@@ -105,7 +105,8 @@ fun TrackItem(
     onDownloadClick: (() -> Unit)? = null,
     onAddToPlaylist: (() -> Unit)? = null,
     onRemove: (() -> Unit)? = null,
-    onMoreClick: (() -> Unit)? = null
+    onMoreClick: (() -> Unit)? = null,
+    moreMenuContent: (@Composable () -> Unit)? = null
 ) {
     Row(
         modifier = Modifier
@@ -180,12 +181,16 @@ fun TrackItem(
             DownloadActionIcon(
                 downloadStatus = track.downloadStatus,
                 downloadProgress = track.downloadProgress,
-                onClick = onDownloadClick
+                onClick = onDownloadClick,
+                modifier = Modifier.size(40.dp)
             )
         }
 
         if (onToggleFavorite != null) {
-            IconButton(onClick = onToggleFavorite) {
+            IconButton(
+                onClick = onToggleFavorite,
+                modifier = Modifier.size(40.dp)
+            ) {
                 Icon(
                     imageVector = if (track.isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                     contentDescription = "Yêu thích",
@@ -195,7 +200,10 @@ fun TrackItem(
         }
 
         if (onAddToPlaylist != null) {
-            IconButton(onClick = onAddToPlaylist) {
+            IconButton(
+                onClick = onAddToPlaylist,
+                modifier = Modifier.size(40.dp)
+            ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.PlaylistAdd,
                     contentDescription = "Thêm vào playlist",
@@ -205,7 +213,10 @@ fun TrackItem(
         }
 
         if (onRemove != null) {
-            IconButton(onClick = onRemove) {
+            IconButton(
+                onClick = onRemove,
+                modifier = Modifier.size(40.dp)
+            ) {
                 Icon(
                     imageVector = Icons.Rounded.DeleteOutline,
                     contentDescription = "Xóa",
@@ -215,12 +226,18 @@ fun TrackItem(
         }
 
         if (onMoreClick != null) {
-            IconButton(onClick = onMoreClick) {
-                Icon(
-                    imageVector = Icons.Rounded.MoreVert,
-                    contentDescription = "Tùy chọn",
-                    tint = TextSecondary
-                )
+            Box {
+                IconButton(
+                    onClick = onMoreClick,
+                    modifier = Modifier.size(40.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.MoreVert,
+                        contentDescription = "Tùy chọn",
+                        tint = TextSecondary
+                    )
+                }
+                moreMenuContent?.invoke()
             }
         }
     }

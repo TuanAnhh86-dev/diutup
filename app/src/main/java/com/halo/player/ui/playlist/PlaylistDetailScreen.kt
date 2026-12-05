@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.DownloadDone
 import androidx.compose.material.icons.rounded.MusicNote
@@ -249,60 +250,80 @@ fun PlaylistDetailScreen(
             }
         } else {
             itemsIndexed(tracks, key = { _, track -> track.id }) { index, track ->
-                Box(modifier = Modifier.fillMaxWidth()) {
-                    TrackItem(
-                        track = track,
-                        isPlaying = playbackState.currentTrack?.id == track.id,
-                        onClick = {
-                            playbackViewModel.playQueue(tracks, index)
-                            onNavigateToPlayer()
-                        },
-                        onDownloadClick = {
-                            when (track.downloadStatus) {
-                                DownloadStatus.QUEUED, DownloadStatus.DOWNLOADING ->
-                                    viewModel.cancelDownload(track.id)
-                                DownloadStatus.DOWNLOADED -> {
-                                    viewModel.deleteDownloadedTrack(track.id)
-                                    Toast.makeText(context, "Đã xóa file tải về", Toast.LENGTH_SHORT).show()
-                                }
-                                else -> viewModel.downloadTrack(track)
+                TrackItem(
+                    track = track,
+                    isPlaying = playbackState.currentTrack?.id == track.id,
+                    onClick = {
+                        playbackViewModel.playQueue(tracks, index)
+                        onNavigateToPlayer()
+                    },
+                    onDownloadClick = {
+                        when (track.downloadStatus) {
+                            DownloadStatus.QUEUED, DownloadStatus.DOWNLOADING ->
+                                viewModel.cancelDownload(track.id)
+                            DownloadStatus.DOWNLOADED -> {
+                                viewModel.deleteDownloadedTrack(track.id)
+                                Toast.makeText(context, "Đã xóa file tải về", Toast.LENGTH_SHORT).show()
                             }
-                        },
-                        onToggleFavorite = { viewModel.toggleFavorite(track) },
-                        onMoreClick = { menuTrack = track }
-                    )
-
-                    DropdownMenu(
-                        expanded = menuTrack?.id == track.id,
-                        onDismissRequest = { menuTrack = null },
-                        containerColor = DarkSurfaceVariant
-                    ) {
-                        DropdownMenuItem(
-                            text = { Text("Xóa khỏi playlist", color = TextPrimary) },
-                            onClick = {
-                                menuTrack = null
-                                viewModel.removeTrackFromPlaylist(track.id)
-                            }
-                        )
-                        if (track.hasOfflineCopy) {
+                            else -> viewModel.downloadTrack(track)
+                        }
+                    },
+                    onToggleFavorite = { viewModel.toggleFavorite(track) },
+                    onMoreClick = { menuTrack = track },
+                    moreMenuContent = {
+                        DropdownMenu(
+                            expanded = menuTrack?.id == track.id,
+                            onDismissRequest = { menuTrack = null },
+                            containerColor = DarkSurfaceVariant
+                        ) {
                             DropdownMenuItem(
-                                text = { Text("Xóa file đã tải", color = TextPrimary) },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = Icons.Rounded.DeleteOutline,
+                                        contentDescription = null,
+                                        tint = TextPrimary
+                                    )
+                                },
+                                text = { Text("Xóa khỏi playlist", color = TextPrimary) },
                                 onClick = {
                                     menuTrack = null
-                                    viewModel.deleteDownloadedTrack(track.id)
+                                    viewModel.removeTrackFromPlaylist(track.id)
                                 }
                             )
-                        } else if (track.sourceType != AudioSourceType.LOCAL) {
-                            DropdownMenuItem(
-                                text = { Text("Tải nghe ngoại tuyến", color = TextPrimary) },
-                                onClick = {
-                                    menuTrack = null
-                                    viewModel.downloadTrack(track)
-                                }
-                            )
+                            if (track.hasOfflineCopy) {
+                                DropdownMenuItem(
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Rounded.DeleteOutline,
+                                            contentDescription = null,
+                                            tint = TextPrimary
+                                        )
+                                    },
+                                    text = { Text("Xóa file đã tải", color = TextPrimary) },
+                                    onClick = {
+                                        menuTrack = null
+                                        viewModel.deleteDownloadedTrack(track.id)
+                                    }
+                                )
+                            } else if (track.sourceType != AudioSourceType.LOCAL) {
+                                DropdownMenuItem(
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Download,
+                                            contentDescription = null,
+                                            tint = OfflineGreen
+                                        )
+                                    },
+                                    text = { Text("Tải nghe ngoại tuyến", color = TextPrimary) },
+                                    onClick = {
+                                        menuTrack = null
+                                        viewModel.downloadTrack(track)
+                                    }
+                                )
+                            }
                         }
                     }
-                }
+                )
             }
         }
     }
