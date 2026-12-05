@@ -133,6 +133,10 @@ public final class HistoryDao_Impl implements HistoryDao {
           final int _cursorIndexOfSourceType = CursorUtil.getColumnIndexOrThrow(_cursor, "sourceType");
           final int _cursorIndexOfDateAdded = CursorUtil.getColumnIndexOrThrow(_cursor, "dateAdded");
           final int _cursorIndexOfIsFavorite = CursorUtil.getColumnIndexOrThrow(_cursor, "isFavorite");
+          final int _cursorIndexOfLocalFilePath = CursorUtil.getColumnIndexOrThrow(_cursor, "localFilePath");
+          final int _cursorIndexOfDownloadStatus = CursorUtil.getColumnIndexOrThrow(_cursor, "downloadStatus");
+          final int _cursorIndexOfDownloadProgress = CursorUtil.getColumnIndexOrThrow(_cursor, "downloadProgress");
+          final int _cursorIndexOfFileSizeBytes = CursorUtil.getColumnIndexOrThrow(_cursor, "fileSizeBytes");
           final List<TrackEntity> _result = new ArrayList<TrackEntity>(_cursor.getCount());
           while (_cursor.moveToNext()) {
             final TrackEntity _item;
@@ -162,7 +166,19 @@ public final class HistoryDao_Impl implements HistoryDao {
             final int _tmp;
             _tmp = _cursor.getInt(_cursorIndexOfIsFavorite);
             _tmpIsFavorite = _tmp != 0;
-            _item = new TrackEntity(_tmpId,_tmpTitle,_tmpArtist,_tmpAlbum,_tmpDurationMs,_tmpMediaUri,_tmpArtworkUri,_tmpSourceType,_tmpDateAdded,_tmpIsFavorite);
+            final String _tmpLocalFilePath;
+            if (_cursor.isNull(_cursorIndexOfLocalFilePath)) {
+              _tmpLocalFilePath = null;
+            } else {
+              _tmpLocalFilePath = _cursor.getString(_cursorIndexOfLocalFilePath);
+            }
+            final String _tmpDownloadStatus;
+            _tmpDownloadStatus = _cursor.getString(_cursorIndexOfDownloadStatus);
+            final int _tmpDownloadProgress;
+            _tmpDownloadProgress = _cursor.getInt(_cursorIndexOfDownloadProgress);
+            final long _tmpFileSizeBytes;
+            _tmpFileSizeBytes = _cursor.getLong(_cursorIndexOfFileSizeBytes);
+            _item = new TrackEntity(_tmpId,_tmpTitle,_tmpArtist,_tmpAlbum,_tmpDurationMs,_tmpMediaUri,_tmpArtworkUri,_tmpSourceType,_tmpDateAdded,_tmpIsFavorite,_tmpLocalFilePath,_tmpDownloadStatus,_tmpDownloadProgress,_tmpFileSizeBytes);
             _result.add(_item);
           }
           return _result;

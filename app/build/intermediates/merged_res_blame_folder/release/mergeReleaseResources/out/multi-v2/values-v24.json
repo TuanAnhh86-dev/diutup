@@ -1,10 +1,10 @@
 {
     "logs": [
         {
-            "outputFile": "com.halo.player.app-mergeReleaseResources-67:/values-v24/values-v24.xml",
+            "outputFile": "com.halo.player.app-mergeReleaseResources-72:/values-v24/values-v24.xml",
             "map": [
                 {
-                    "source": "C:\\Users\\admin\\.gradle\\caches\\9.7.1\\transforms\\69d0833edf5499f823edca0341e9adcb\\transformed\\media3-session-1.5.1\\res\\values-v24\\values-v24.xml",
+                    "source": "C:\\Users\\admin\\.gradle\\caches\\9.7.1\\transforms\\471e76bc89c1a89b4308284e263a71b5\\transformed\\media3-session-1.5.1\\res\\values-v24\\values-v24.xml",
                     "from": {
                         "startLines": "2,3,4,5",
                         "startColumns": "4,4,4,4",

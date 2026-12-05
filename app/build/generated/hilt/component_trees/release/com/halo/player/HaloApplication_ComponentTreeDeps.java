@@ -17,22 +17,24 @@ import dagger.hilt.processor.internal.definecomponent.codegen._dagger_hilt_andro
 import dagger.hilt.processor.internal.definecomponent.codegen._dagger_hilt_android_internal_builders_ViewModelComponentBuilder;
 import dagger.hilt.processor.internal.definecomponent.codegen._dagger_hilt_android_internal_builders_ViewWithFragmentComponentBuilder;
 import dagger.hilt.processor.internal.definecomponent.codegen._dagger_hilt_components_SingletonComponent;
+import hilt_aggregated_deps._androidx_hilt_work_HiltWrapper_WorkerFactoryModule;
 import hilt_aggregated_deps._com_halo_player_HaloApplication_GeneratedInjector;
 import hilt_aggregated_deps._com_halo_player_MainActivity_GeneratedInjector;
-import hilt_aggregated_deps._com_halo_player_companion_bubble_PlayItFloatingBubbleService_GeneratedInjector;
-import hilt_aggregated_deps._com_halo_player_companion_media_PlayItNotificationListenerService_GeneratedInjector;
 import hilt_aggregated_deps._com_halo_player_di_DatabaseModule;
 import hilt_aggregated_deps._com_halo_player_di_NetworkModule;
 import hilt_aggregated_deps._com_halo_player_di_PlaybackModule;
 import hilt_aggregated_deps._com_halo_player_di_RepositoryModule;
+import hilt_aggregated_deps._com_halo_player_download_AudioDownloadWorker_HiltModule;
+import hilt_aggregated_deps._com_halo_player_overlay_PlayItFloatingBubbleService_GeneratedInjector;
 import hilt_aggregated_deps._com_halo_player_playback_service_HaloPlaybackService_GeneratedInjector;
-import hilt_aggregated_deps._com_halo_player_playback_service_PlayItMediaActionReceiver_GeneratedInjector;
 import hilt_aggregated_deps._com_halo_player_ui_home_HomeViewModel_HiltModules_BindsModule;
 import hilt_aggregated_deps._com_halo_player_ui_home_HomeViewModel_HiltModules_KeyModule;
 import hilt_aggregated_deps._com_halo_player_ui_library_LibraryViewModel_HiltModules_BindsModule;
 import hilt_aggregated_deps._com_halo_player_ui_library_LibraryViewModel_HiltModules_KeyModule;
 import hilt_aggregated_deps._com_halo_player_ui_player_PlaybackViewModel_HiltModules_BindsModule;
 import hilt_aggregated_deps._com_halo_player_ui_player_PlaybackViewModel_HiltModules_KeyModule;
+import hilt_aggregated_deps._com_halo_player_ui_playlist_PlaylistDetailViewModel_HiltModules_BindsModule;
+import hilt_aggregated_deps._com_halo_player_ui_playlist_PlaylistDetailViewModel_HiltModules_KeyModule;
 import hilt_aggregated_deps._com_halo_player_ui_search_SearchViewModel_HiltModules_BindsModule;
 import hilt_aggregated_deps._com_halo_player_ui_search_SearchViewModel_HiltModules_KeyModule;
 import hilt_aggregated_deps._com_halo_player_ui_settings_SettingsViewModel_HiltModules_BindsModule;
@@ -77,22 +79,24 @@ import hilt_aggregated_deps._dagger_hilt_android_internal_modules_HiltWrapper_Ac
         _dagger_hilt_components_SingletonComponent.class
     },
     aggregatedDeps = {
+        _androidx_hilt_work_HiltWrapper_WorkerFactoryModule.class,
         _com_halo_player_HaloApplication_GeneratedInjector.class,
         _com_halo_player_MainActivity_GeneratedInjector.class,
-        _com_halo_player_companion_bubble_PlayItFloatingBubbleService_GeneratedInjector.class,
-        _com_halo_player_companion_media_PlayItNotificationListenerService_GeneratedInjector.class,
         _com_halo_player_di_DatabaseModule.class,
         _com_halo_player_di_NetworkModule.class,
         _com_halo_player_di_PlaybackModule.class,
         _com_halo_player_di_RepositoryModule.class,
+        _com_halo_player_download_AudioDownloadWorker_HiltModule.class,
+        _com_halo_player_overlay_PlayItFloatingBubbleService_GeneratedInjector.class,
         _com_halo_player_playback_service_HaloPlaybackService_GeneratedInjector.class,
-        _com_halo_player_playback_service_PlayItMediaActionReceiver_GeneratedInjector.class,
         _com_halo_player_ui_home_HomeViewModel_HiltModules_BindsModule.class,
         _com_halo_player_ui_home_HomeViewModel_HiltModules_KeyModule.class,
         _com_halo_player_ui_library_LibraryViewModel_HiltModules_BindsModule.class,
         _com_halo_player_ui_library_LibraryViewModel_HiltModules_KeyModule.class,
         _com_halo_player_ui_player_PlaybackViewModel_HiltModules_BindsModule.class,
         _com_halo_player_ui_player_PlaybackViewModel_HiltModules_KeyModule.class,
+        _com_halo_player_ui_playlist_PlaylistDetailViewModel_HiltModules_BindsModule.class,
+        _com_halo_player_ui_playlist_PlaylistDetailViewModel_HiltModules_KeyModule.class,
         _com_halo_player_ui_search_SearchViewModel_HiltModules_BindsModule.class,
         _com_halo_player_ui_search_SearchViewModel_HiltModules_KeyModule.class,
         _com_halo_player_ui_settings_SettingsViewModel_HiltModules_BindsModule.class,

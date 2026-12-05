@@ -1,5 +1,6 @@
 package com.halo.player.ui.library
 
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -16,25 +17,29 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.Folder
-import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
@@ -49,8 +54,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.halo.player.domain.model.DownloadStatus
 import com.halo.player.domain.model.Playlist
+import com.halo.player.domain.model.Track
 import com.halo.player.ui.components.TrackItem
 import com.halo.player.ui.player.PlaybackViewModel
 import com.halo.player.ui.theme.AccentPrimary
@@ -58,6 +68,7 @@ import com.halo.player.ui.theme.DarkBackground
 import com.halo.player.ui.theme.DarkSurface
 import com.halo.player.ui.theme.DarkSurfaceVariant
 import com.halo.player.ui.theme.DividerColor
+import com.halo.player.ui.theme.OfflineGreen
 import com.halo.player.ui.theme.TextPrimary
 import com.halo.player.ui.theme.TextSecondary
 
@@ -65,16 +76,21 @@ import com.halo.player.ui.theme.TextSecondary
 fun LibraryScreen(
     libraryViewModel: LibraryViewModel,
     playbackViewModel: PlaybackViewModel,
-    onNavigateToPlayer: () -> Unit
+    onNavigateToPlayer: () -> Unit,
+    onOpenPlaylist: (Long) -> Unit = {},
+    onAddToPlaylist: (Track) -> Unit = {}
 ) {
-    val allTracks by libraryViewModel.allTracks.collectAsState()
+    val context = LocalContext.current
+    val localTracks by libraryViewModel.localDeviceTracks.collectAsState()
+    val downloadedTracks by libraryViewModel.downloadedTracks.collectAsState()
     val favoriteTracks by libraryViewModel.favoriteTracks.collectAsState()
     val playlists by libraryViewModel.playlists.collectAsState()
     val history by libraryViewModel.history.collectAsState()
+    val isScanning by libraryViewModel.isScanning.collectAsState()
     val playbackState by playbackViewModel.playbackState.collectAsState()
 
     var selectedTabIndex by remember { mutableIntStateOf(0) }
-    val tabTitles = listOf("Tất cả", "Playlists", "Yêu thích", "Lịch sử")
+    val tabTitles = listOf("Playlists", "Đã tải", "Yêu thích", "Nhạc trên máy", "Lịch sử")
 
     var showCreatePlaylistDialog by remember { mutableStateOf(false) }
 
@@ -83,23 +99,22 @@ fun LibraryScreen(
             .fillMaxSize()
             .background(DarkBackground)
     ) {
-        // Library Header
         Text(
             text = "Thư viện",
-            style = MaterialTheme.typography.headlineLarge,
+            style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
             color = TextPrimary,
-            modifier = Modifier.padding(start = 20.dp, top = 20.dp, bottom = 12.dp)
+            modifier = Modifier.padding(start = 20.dp, top = 20.dp, bottom = 10.dp)
         )
 
-        // Tab Row
-        TabRow(
+        ScrollableTabRow(
             selectedTabIndex = selectedTabIndex,
             containerColor = DarkBackground,
             contentColor = TextPrimary,
+            edgePadding = 16.dp,
             indicator = { tabPositions ->
                 TabRowDefaults.SecondaryIndicator(
                     modifier = Modifier.tabIndicatorOffset(tabPositions[selectedTabIndex]),
-                    color = AccentPrimary
+                    color = OfflineGreen
                 )
             },
             divider = {
@@ -118,15 +133,16 @@ fun LibraryScreen(
                     text = {
                         Text(
                             text = title,
-                            color = if (selectedTabIndex == index) AccentPrimary else TextSecondary,
-                            style = MaterialTheme.typography.titleMedium
+                            color = if (selectedTabIndex == index) OfflineGreen else TextSecondary,
+                            style = MaterialTheme.typography.titleSmall.copy(
+                                fontWeight = if (selectedTabIndex == index) FontWeight.Bold else FontWeight.Medium
+                            )
                         )
                     }
                 )
             }
         }
 
-        // Tab Content
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -134,31 +150,10 @@ fun LibraryScreen(
         ) {
             when (selectedTabIndex) {
                 0 -> {
-                    // All Tracks
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(bottom = 90.dp)
-                    ) {
-                        items(allTracks) { track ->
-                            val isPlaying = playbackState.currentTrack?.id == track.id
-                            TrackItem(
-                                track = track,
-                                isPlaying = isPlaying,
-                                onClick = {
-                                    val index = allTracks.indexOf(track)
-                                    playbackViewModel.playQueue(allTracks, index)
-                                    onNavigateToPlayer()
-                                },
-                                onToggleFavorite = { libraryViewModel.toggleFavorite(track) }
-                            )
-                        }
-                    }
-                }
-                1 -> {
                     // Playlists
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp)
+                        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 24.dp)
                     ) {
                         item {
                             Button(
@@ -166,28 +161,95 @@ fun LibraryScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(bottom = 16.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = AccentPrimary)
+                                shape = RoundedCornerShape(12.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = OfflineGreen)
                             ) {
-                                Icon(Icons.Rounded.Add, contentDescription = null)
+                                Icon(Icons.Rounded.Add, contentDescription = null, tint = Color.Black)
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text("Tạo danh sách phát mới")
+                                Text("Tạo danh sách phát mới", color = Color.Black, fontWeight = FontWeight.Bold)
                             }
                         }
 
                         if (playlists.isEmpty()) {
                             item {
                                 Text(
-                                    text = "Chưa có danh sách phát nào",
+                                    text = "Chưa có danh sách phát nào. Tạo một playlist để gom bài hát nghe ngoại tuyến.",
                                     color = TextSecondary,
                                     style = MaterialTheme.typography.bodyMedium,
-                                    modifier = Modifier.padding(top = 24.dp)
+                                    modifier = Modifier.padding(top = 20.dp)
                                 )
                             }
                         } else {
-                            items(playlists) { playlist ->
+                            items(playlists, key = { it.id }) { playlist ->
                                 PlaylistItem(
                                     playlist = playlist,
+                                    onClick = { onOpenPlaylist(playlist.id) },
                                     onDelete = { libraryViewModel.deletePlaylist(playlist.id) }
+                                )
+                            }
+                        }
+                    }
+                }
+                1 -> {
+                    // Downloaded Offline Tracks
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(bottom = 24.dp)
+                    ) {
+                        if (downloadedTracks.isNotEmpty()) {
+                            item {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "${downloadedTracks.size} bài đã lưu ngoại tuyến",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = TextSecondary
+                                    )
+                                    Button(
+                                        onClick = {
+                                            playbackViewModel.playQueue(downloadedTracks, 0)
+                                            onNavigateToPlayer()
+                                        },
+                                        shape = RoundedCornerShape(20.dp),
+                                        colors = ButtonDefaults.buttonColors(containerColor = OfflineGreen)
+                                    ) {
+                                        Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = Color.Black, modifier = Modifier.size(18.dp))
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text("Phát tất cả", color = Color.Black, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            }
+                        }
+
+                        if (downloadedTracks.isEmpty()) {
+                            item {
+                                Text(
+                                    text = "Chưa có âm thanh YouTube nào được tải về.\nNhấn nút Tải xuống trên bài hát bất kỳ để nghe không cần mạng.",
+                                    color = TextSecondary,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    modifier = Modifier.padding(20.dp)
+                                )
+                            }
+                        } else {
+                            itemsIndexed(downloadedTracks, key = { _, t -> t.id }) { index, track ->
+                                TrackItem(
+                                    track = track,
+                                    isPlaying = playbackState.currentTrack?.id == track.id,
+                                    onClick = {
+                                        playbackViewModel.playQueue(downloadedTracks, index)
+                                        onNavigateToPlayer()
+                                    },
+                                    onDownloadClick = {
+                                        libraryViewModel.deleteDownloadedTrack(track.id)
+                                        Toast.makeText(context, "Đã xóa bản tải ngoại tuyến", Toast.LENGTH_SHORT).show()
+                                    },
+                                    onToggleFavorite = { libraryViewModel.toggleFavorite(track) },
+                                    onAddToPlaylist = { onAddToPlaylist(track) }
                                 )
                             }
                         }
@@ -197,7 +259,7 @@ fun LibraryScreen(
                     // Favorites
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(bottom = 90.dp)
+                        contentPadding = PaddingValues(bottom = 24.dp)
                     ) {
                         if (favoriteTracks.isEmpty()) {
                             item {
@@ -209,27 +271,95 @@ fun LibraryScreen(
                                 )
                             }
                         } else {
-                            items(favoriteTracks) { track ->
-                                val isPlaying = playbackState.currentTrack?.id == track.id
+                            itemsIndexed(favoriteTracks, key = { _, t -> t.id }) { index, track ->
                                 TrackItem(
                                     track = track,
-                                    isPlaying = isPlaying,
+                                    isPlaying = playbackState.currentTrack?.id == track.id,
                                     onClick = {
-                                        val index = favoriteTracks.indexOf(track)
                                         playbackViewModel.playQueue(favoriteTracks, index)
                                         onNavigateToPlayer()
                                     },
-                                    onToggleFavorite = { libraryViewModel.toggleFavorite(track) }
+                                    onDownloadClick = {
+                                        when (track.downloadStatus) {
+                                            DownloadStatus.QUEUED, DownloadStatus.DOWNLOADING ->
+                                                libraryViewModel.cancelDownload(track.id)
+                                            DownloadStatus.DOWNLOADED ->
+                                                libraryViewModel.deleteDownloadedTrack(track.id)
+                                            else -> libraryViewModel.downloadTrack(track)
+                                        }
+                                    },
+                                    onToggleFavorite = { libraryViewModel.toggleFavorite(track) },
+                                    onAddToPlaylist = { onAddToPlaylist(track) }
                                 )
                             }
                         }
                     }
                 }
                 3 -> {
+                    // Local Device Music
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(bottom = 24.dp)
+                    ) {
+                        item {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "${localTracks.size} tệp trên thiết bị",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = TextSecondary
+                                )
+                                OutlinedButton(
+                                    onClick = { libraryViewModel.scanLocalMusic() },
+                                    enabled = !isScanning,
+                                    shape = RoundedCornerShape(10.dp)
+                                ) {
+                                    if (isScanning) {
+                                        CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                                    } else {
+                                        Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    }
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(if (isScanning) "Đang quét..." else "Quét lại")
+                                }
+                            }
+                        }
+
+                        if (localTracks.isEmpty()) {
+                            item {
+                                Text(
+                                    text = "Chưa tìm thấy tệp âm thanh trên máy. Nhấn \"Quét lại\" để tìm nhạc trong bộ nhớ.",
+                                    color = TextSecondary,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    modifier = Modifier.padding(20.dp)
+                                )
+                            }
+                        } else {
+                            itemsIndexed(localTracks, key = { _, t -> t.id }) { index, track ->
+                                TrackItem(
+                                    track = track,
+                                    isPlaying = playbackState.currentTrack?.id == track.id,
+                                    onClick = {
+                                        playbackViewModel.playQueue(localTracks, index)
+                                        onNavigateToPlayer()
+                                    },
+                                    onToggleFavorite = { libraryViewModel.toggleFavorite(track) },
+                                    onAddToPlaylist = { onAddToPlaylist(track) }
+                                )
+                            }
+                        }
+                    }
+                }
+                4 -> {
                     // History
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(bottom = 90.dp)
+                        contentPadding = PaddingValues(bottom = 24.dp)
                     ) {
                         if (history.isNotEmpty()) {
                             item {
@@ -265,7 +395,18 @@ fun LibraryScreen(
                                     onClick = {
                                         playbackViewModel.playTrack(track)
                                         onNavigateToPlayer()
-                                    }
+                                    },
+                                    onDownloadClick = {
+                                        when (track.downloadStatus) {
+                                            DownloadStatus.QUEUED, DownloadStatus.DOWNLOADING ->
+                                                libraryViewModel.cancelDownload(track.id)
+                                            DownloadStatus.DOWNLOADED ->
+                                                libraryViewModel.deleteDownloadedTrack(track.id)
+                                            else -> libraryViewModel.downloadTrack(track)
+                                        }
+                                    },
+                                    onToggleFavorite = { libraryViewModel.toggleFavorite(track) },
+                                    onAddToPlaylist = { onAddToPlaylist(track) }
                                 )
                             }
                         }
@@ -289,14 +430,16 @@ fun LibraryScreen(
 @Composable
 fun PlaylistItem(
     playlist: Playlist,
+    onClick: () -> Unit,
     onDelete: () -> Unit
 ) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 6.dp),
+            .padding(vertical = 6.dp)
+            .clickable(onClick = onClick),
         colors = CardDefaults.cardColors(containerColor = DarkSurface),
-        shape = RoundedCornerShape(10.dp)
+        shape = RoundedCornerShape(12.dp)
     ) {
         Row(
             modifier = Modifier
@@ -306,22 +449,22 @@ fun PlaylistItem(
         ) {
             Box(
                 modifier = Modifier
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(6.dp))
+                    .size(48.dp)
+                    .clip(RoundedCornerShape(8.dp))
                     .background(DarkSurfaceVariant),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.Folder,
+                    imageVector = Icons.Rounded.QueueMusic,
                     contentDescription = null,
-                    tint = AccentPrimary
+                    tint = OfflineGreen
                 )
             }
             Spacer(modifier = Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = playlist.name,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                     color = TextPrimary
                 )
                 Text(
@@ -361,7 +504,9 @@ fun CreatePlaylistDialog(
                     focusedBorderColor = AccentPrimary,
                     unfocusedBorderColor = DividerColor,
                     focusedContainerColor = DarkSurfaceVariant,
-                    unfocusedContainerColor = DarkSurfaceVariant
+                    unfocusedContainerColor = DarkSurfaceVariant,
+                    focusedTextColor = TextPrimary,
+                    unfocusedTextColor = TextPrimary
                 )
             )
         },
@@ -370,7 +515,7 @@ fun CreatePlaylistDialog(
                 onClick = { if (name.isNotBlank()) onCreate(name) },
                 enabled = name.isNotBlank()
             ) {
-                Text("Tạo", color = AccentPrimary)
+                Text("Tạo", color = OfflineGreen, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {

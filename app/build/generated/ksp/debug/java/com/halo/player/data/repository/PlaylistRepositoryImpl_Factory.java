@@ -1,6 +1,7 @@
 package com.halo.player.data.repository;
 
 import com.halo.player.core.database.dao.PlaylistDao;
+import com.halo.player.core.database.dao.TrackDao;
 import dagger.internal.DaggerGenerated;
 import dagger.internal.Factory;
 import dagger.internal.QualifierMetadata;
@@ -27,20 +28,25 @@ import javax.inject.Provider;
 public final class PlaylistRepositoryImpl_Factory implements Factory<PlaylistRepositoryImpl> {
   private final Provider<PlaylistDao> playlistDaoProvider;
 
-  public PlaylistRepositoryImpl_Factory(Provider<PlaylistDao> playlistDaoProvider) {
+  private final Provider<TrackDao> trackDaoProvider;
+
+  public PlaylistRepositoryImpl_Factory(Provider<PlaylistDao> playlistDaoProvider,
+      Provider<TrackDao> trackDaoProvider) {
     this.playlistDaoProvider = playlistDaoProvider;
+    this.trackDaoProvider = trackDaoProvider;
   }
 
   @Override
   public PlaylistRepositoryImpl get() {
-    return newInstance(playlistDaoProvider.get());
+    return newInstance(playlistDaoProvider.get(), trackDaoProvider.get());
   }
 
-  public static PlaylistRepositoryImpl_Factory create(Provider<PlaylistDao> playlistDaoProvider) {
-    return new PlaylistRepositoryImpl_Factory(playlistDaoProvider);
+  public static PlaylistRepositoryImpl_Factory create(Provider<PlaylistDao> playlistDaoProvider,
+      Provider<TrackDao> trackDaoProvider) {
+    return new PlaylistRepositoryImpl_Factory(playlistDaoProvider, trackDaoProvider);
   }
 
-  public static PlaylistRepositoryImpl newInstance(PlaylistDao playlistDao) {
-    return new PlaylistRepositoryImpl(playlistDao);
+  public static PlaylistRepositoryImpl newInstance(PlaylistDao playlistDao, TrackDao trackDao) {
+    return new PlaylistRepositoryImpl(playlistDao, trackDao);
   }
 }

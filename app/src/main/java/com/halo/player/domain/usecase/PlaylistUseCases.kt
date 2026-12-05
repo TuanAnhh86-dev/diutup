@@ -11,12 +11,18 @@ class PlaylistUseCases @Inject constructor(
 ) {
     fun getPlaylists(): Flow<List<Playlist>> = playlistRepository.getPlaylists()
 
+    fun getPlaylistById(playlistId: Long): Flow<Playlist?> =
+        playlistRepository.getPlaylistById(playlistId)
+
     suspend fun createPlaylist(name: String): Long = playlistRepository.createPlaylist(name)
 
     suspend fun deletePlaylist(playlistId: Long) = playlistRepository.deletePlaylist(playlistId)
 
     suspend fun addTrackToPlaylist(playlistId: Long, trackId: String) =
         playlistRepository.addTrackToPlaylist(playlistId, trackId)
+
+    suspend fun addTrackToPlaylist(playlistId: Long, track: Track) =
+        playlistRepository.addTrackToPlaylist(playlistId, track)
 
     suspend fun removeTrackFromPlaylist(playlistId: Long, trackId: String) =
         playlistRepository.removeTrackFromPlaylist(playlistId, trackId)

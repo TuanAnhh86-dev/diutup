@@ -1,5 +1,6 @@
 package com.halo.player;
 
+import androidx.hilt.work.HiltWorkerFactory;
 import coil.ImageLoader;
 import com.halo.player.integration.youtube.OkHttpDownloader;
 import dagger.MembersInjector;
@@ -29,22 +30,28 @@ public final class HaloApplication_MembersInjector implements MembersInjector<Ha
 
   private final Provider<ImageLoader> imageLoaderProvider;
 
+  private final Provider<HiltWorkerFactory> workerFactoryProvider;
+
   public HaloApplication_MembersInjector(Provider<OkHttpDownloader> okHttpDownloaderProvider,
-      Provider<ImageLoader> imageLoaderProvider) {
+      Provider<ImageLoader> imageLoaderProvider,
+      Provider<HiltWorkerFactory> workerFactoryProvider) {
     this.okHttpDownloaderProvider = okHttpDownloaderProvider;
     this.imageLoaderProvider = imageLoaderProvider;
+    this.workerFactoryProvider = workerFactoryProvider;
   }
 
   public static MembersInjector<HaloApplication> create(
       Provider<OkHttpDownloader> okHttpDownloaderProvider,
-      Provider<ImageLoader> imageLoaderProvider) {
-    return new HaloApplication_MembersInjector(okHttpDownloaderProvider, imageLoaderProvider);
+      Provider<ImageLoader> imageLoaderProvider,
+      Provider<HiltWorkerFactory> workerFactoryProvider) {
+    return new HaloApplication_MembersInjector(okHttpDownloaderProvider, imageLoaderProvider, workerFactoryProvider);
   }
 
   @Override
   public void injectMembers(HaloApplication instance) {
     injectOkHttpDownloader(instance, okHttpDownloaderProvider.get());
     injectImageLoader(instance, imageLoaderProvider.get());
+    injectWorkerFactory(instance, workerFactoryProvider.get());
   }
 
   @InjectedFieldSignature("com.halo.player.HaloApplication.okHttpDownloader")
@@ -56,5 +63,11 @@ public final class HaloApplication_MembersInjector implements MembersInjector<Ha
   @InjectedFieldSignature("com.halo.player.HaloApplication.imageLoader")
   public static void injectImageLoader(HaloApplication instance, ImageLoader imageLoader) {
     instance.imageLoader = imageLoader;
+  }
+
+  @InjectedFieldSignature("com.halo.player.HaloApplication.workerFactory")
+  public static void injectWorkerFactory(HaloApplication instance,
+      HiltWorkerFactory workerFactory) {
+    instance.workerFactory = workerFactory;
   }
 }

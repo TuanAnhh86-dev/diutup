@@ -17,11 +17,14 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
+import com.halo.player.core.database.dao.PlaybackStateDao
 import com.halo.player.domain.model.AudioSourceType
 import com.halo.player.domain.model.PlaybackState
 import com.halo.player.domain.model.RepeatMode
 import com.halo.player.domain.model.Track
+import com.halo.player.domain.repository.AudioRepository
 import com.halo.player.domain.repository.PlaybackRepository
+import kotlinx.coroutines.withContext
 import com.halo.player.playback.player.TrackMediaMapper
 import com.halo.player.playback.queue.QueueManager
 import com.halo.player.playback.service.HaloPlaybackService
@@ -44,7 +47,9 @@ import javax.inject.Singleton
 @Singleton
 class PlaybackConnectionManager @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val queueManager: QueueManager
+    private val queueManager: QueueManager,
+    private val playbackStateDao: PlaybackStateDao,
+    private val audioRepository: AudioRepository
 ) : PlaybackRepository {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -108,19 +113,49 @@ class PlaybackConnectionManager @Inject constructor(
     }
 
     init {
+        preloadSavedState()
         connectToSession()
+    }
+
+    private fun preloadSavedState() {
+        scope.launch {
+            try {
+                val saved = withContext(Dispatchers.IO) { playbackStateDao.getSavedState() } ?: return@launch
+                val trackId = saved.lastTrackId ?: return@launch
+                val track = withContext(Dispatchers.IO) { audioRepository.getTrackById(trackId) } ?: return@launch
+                if (_playbackState.value.currentTrack != null) return@launch
+
+                val mappedRepeat = runCatching { RepeatMode.valueOf(saved.repeatMode) }
+                    .getOrDefault(RepeatMode.OFF)
+                val speed = saved.lastSpeed.coerceIn(0.25f, 2.0f)
+
+                queueManager.setQueue(listOf(track), 0)
+                _playbackState.update { current ->
+                    current.copy(
+                        currentTrack = track,
+                        isPlaying = false,
+                        isBuffering = false,
+                        currentPositionMs = saved.lastPositionMs.coerceAtLeast(0L),
+                        durationMs = track.durationMs,
+                        playbackSpeed = speed,
+                        isShuffle = saved.isShuffle,
+                        repeatMode = mappedRepeat,
+                        queue = listOf(track),
+                        queueIndex = 0
+                    )
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
     }
 
     private fun ensureServiceStarted() {
         try {
             val intent = Intent(context, HaloPlaybackService::class.java)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                ContextCompat.startForegroundService(context, intent)
-            } else {
-                context.startService(intent)
-            }
-        } catch (e: Exception) {
-            e.printStackTrace()
+            context.startService(intent)
+        } catch (_: Exception) {
+            // MediaController binding also manages service connection cleanly
         }
     }
 
@@ -206,11 +241,12 @@ class PlaybackConnectionManager @Inject constructor(
     private fun syncFromController(controller: MediaController) {
         val currentIdx = controller.currentMediaItemIndex
         val controllerTrack = TrackMediaMapper.fromMediaItem(controller.currentMediaItem)
+        val hasControllerItems = controller.mediaItemCount > 0
         val currentTrack = controllerTrack
             ?: queueManager.getQueue().getOrNull(currentIdx)
             ?: _playbackState.value.currentTrack
 
-        val controllerQueue = if (controller.mediaItemCount > 0) {
+        val controllerQueue = if (hasControllerItems) {
             List(controller.mediaItemCount) { idx ->
                 TrackMediaMapper.fromMediaItem(controller.getMediaItemAt(idx))
             }.filterNotNull()
@@ -231,12 +267,18 @@ class PlaybackConnectionManager @Inject constructor(
             controller.playbackState == Player.STATE_IDLE &&
             _playbackState.value.isBuffering
 
+        val position = if (hasControllerItems) {
+            controller.currentPosition.coerceAtLeast(0L)
+        } else {
+            _playbackState.value.currentPositionMs.coerceAtLeast(0L)
+        }
+
         _playbackState.update { current ->
             current.copy(
                 currentTrack = currentTrack,
                 isPlaying = controller.isPlaying,
                 isBuffering = controller.playbackState == Player.STATE_BUFFERING || isWaitingYouTubeResolve,
-                currentPositionMs = controller.currentPosition.coerceAtLeast(0L),
+                currentPositionMs = position,
                 durationMs = duration,
                 playbackSpeed = controller.playbackParameters.speed,
                 isShuffle = controller.shuffleModeEnabled,
@@ -326,6 +368,23 @@ class PlaybackConnectionManager @Inject constructor(
         withController(startServiceIfNeeded = true) { controller ->
             if (controller.isPlaying) {
                 controller.pause()
+            } else if (controller.mediaItemCount == 0 && _playbackState.value.currentTrack != null) {
+                val track = _playbackState.value.currentTrack!!
+                val resumePos = _playbackState.value.currentPositionMs.coerceAtLeast(0L)
+                _playbackState.update { current ->
+                    current.copy(
+                        isBuffering = track.sourceType == AudioSourceType.YOUTUBE &&
+                            !TrackMediaMapper.hasValidOfflineFile(track),
+                        errorMessage = null
+                    )
+                }
+                val args = TrackMediaMapper.toBundle(track).apply {
+                    putLong(HaloPlaybackService.EXTRA_START_POS_MS, resumePos)
+                }
+                controller.sendCustomCommand(
+                    SessionCommand(HaloPlaybackService.CMD_PLAY_TRACK, Bundle.EMPTY),
+                    args
+                )
             } else {
                 if (controller.playbackState == Player.STATE_IDLE) {
                     controller.prepare()

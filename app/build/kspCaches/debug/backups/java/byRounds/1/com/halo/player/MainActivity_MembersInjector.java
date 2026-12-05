@@ -1,5 +1,6 @@
 package com.halo.player;
 
+import com.halo.player.domain.usecase.ImportYouTubePlaylistUseCase;
 import com.halo.player.integration.youtube.YouTubeStreamExtractor;
 import dagger.MembersInjector;
 import dagger.internal.DaggerGenerated;
@@ -26,24 +27,36 @@ import javax.inject.Provider;
 public final class MainActivity_MembersInjector implements MembersInjector<MainActivity> {
   private final Provider<YouTubeStreamExtractor> youTubeStreamExtractorProvider;
 
+  private final Provider<ImportYouTubePlaylistUseCase> importYouTubePlaylistUseCaseProvider;
+
   public MainActivity_MembersInjector(
-      Provider<YouTubeStreamExtractor> youTubeStreamExtractorProvider) {
+      Provider<YouTubeStreamExtractor> youTubeStreamExtractorProvider,
+      Provider<ImportYouTubePlaylistUseCase> importYouTubePlaylistUseCaseProvider) {
     this.youTubeStreamExtractorProvider = youTubeStreamExtractorProvider;
+    this.importYouTubePlaylistUseCaseProvider = importYouTubePlaylistUseCaseProvider;
   }
 
   public static MembersInjector<MainActivity> create(
-      Provider<YouTubeStreamExtractor> youTubeStreamExtractorProvider) {
-    return new MainActivity_MembersInjector(youTubeStreamExtractorProvider);
+      Provider<YouTubeStreamExtractor> youTubeStreamExtractorProvider,
+      Provider<ImportYouTubePlaylistUseCase> importYouTubePlaylistUseCaseProvider) {
+    return new MainActivity_MembersInjector(youTubeStreamExtractorProvider, importYouTubePlaylistUseCaseProvider);
   }
 
   @Override
   public void injectMembers(MainActivity instance) {
     injectYouTubeStreamExtractor(instance, youTubeStreamExtractorProvider.get());
+    injectImportYouTubePlaylistUseCase(instance, importYouTubePlaylistUseCaseProvider.get());
   }
 
   @InjectedFieldSignature("com.halo.player.MainActivity.youTubeStreamExtractor")
   public static void injectYouTubeStreamExtractor(MainActivity instance,
       YouTubeStreamExtractor youTubeStreamExtractor) {
     instance.youTubeStreamExtractor = youTubeStreamExtractor;
+  }
+
+  @InjectedFieldSignature("com.halo.player.MainActivity.importYouTubePlaylistUseCase")
+  public static void injectImportYouTubePlaylistUseCase(MainActivity instance,
+      ImportYouTubePlaylistUseCase importYouTubePlaylistUseCase) {
+    instance.importYouTubePlaylistUseCase = importYouTubePlaylistUseCase;
   }
 }

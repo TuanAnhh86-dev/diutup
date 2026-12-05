@@ -30,6 +30,16 @@ interface PlaylistDao {
     """)
     fun getAllPlaylistsWithCount(): Flow<List<PlaylistWithCount>>
 
+    @Query("""
+        SELECT p.id, p.name, p.createdAt, COUNT(pt.trackId) AS trackCount
+        FROM playlists p
+        LEFT JOIN playlist_tracks pt ON p.id = pt.playlistId
+        WHERE p.id = :playlistId
+        GROUP BY p.id
+        LIMIT 1
+    """)
+    fun getPlaylistWithCountById(playlistId: Long): Flow<PlaylistWithCount?>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertPlaylist(playlist: PlaylistEntity): Long
 

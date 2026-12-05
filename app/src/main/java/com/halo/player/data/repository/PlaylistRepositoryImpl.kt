@@ -1,9 +1,11 @@
 package com.halo.player.data.repository
 
 import com.halo.player.core.database.dao.PlaylistDao
+import com.halo.player.core.database.dao.TrackDao
 import com.halo.player.core.database.entity.PlaylistEntity
 import com.halo.player.core.database.entity.PlaylistTrackCrossRef
 import com.halo.player.data.mapper.toDomain
+import com.halo.player.data.mapper.toEntity
 import com.halo.player.domain.model.Playlist
 import com.halo.player.domain.model.Track
 import com.halo.player.domain.repository.PlaylistRepository
@@ -14,7 +16,8 @@ import javax.inject.Singleton
 
 @Singleton
 class PlaylistRepositoryImpl @Inject constructor(
-    private val playlistDao: PlaylistDao
+    private val playlistDao: PlaylistDao,
+    private val trackDao: TrackDao
 ) : PlaylistRepository {
 
     override fun getPlaylists(): Flow<List<Playlist>> {
@@ -25,6 +28,19 @@ class PlaylistRepositoryImpl @Inject constructor(
                     name = item.name,
                     createdAt = item.createdAt,
                     trackCount = item.trackCount
+                )
+            }
+        }
+    }
+
+    override fun getPlaylistById(playlistId: Long): Flow<Playlist?> {
+        return playlistDao.getPlaylistWithCountById(playlistId).map { item ->
+            item?.let {
+                Playlist(
+                    id = it.id,
+                    name = it.name,
+                    createdAt = it.createdAt,
+                    trackCount = it.trackCount
                 )
             }
         }
@@ -41,6 +57,13 @@ class PlaylistRepositoryImpl @Inject constructor(
     override suspend fun addTrackToPlaylist(playlistId: Long, trackId: String) {
         playlistDao.addTrackToPlaylist(
             PlaylistTrackCrossRef(playlistId = playlistId, trackId = trackId)
+        )
+    }
+
+    override suspend fun addTrackToPlaylist(playlistId: Long, track: Track) {
+        trackDao.upsertTrackPreservingUserState(track.toEntity())
+        playlistDao.addTrackToPlaylist(
+            PlaylistTrackCrossRef(playlistId = playlistId, trackId = track.id)
         )
     }
 

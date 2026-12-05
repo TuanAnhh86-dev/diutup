@@ -5,7 +5,9 @@ import android.os.Bundle
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import com.halo.player.domain.model.AudioSourceType
+import com.halo.player.domain.model.DownloadStatus
 import com.halo.player.domain.model.Track
+import java.io.File
 
 internal object TrackMediaMapper {
 
@@ -19,6 +21,28 @@ internal object TrackMediaMapper {
     private const val KEY_SOURCE_TYPE = "extra_track_source_type"
     private const val KEY_IS_FAVORITE = "extra_track_is_favorite"
     private const val KEY_DATE_ADDED = "extra_track_date_added"
+    private const val KEY_LOCAL_FILE_PATH = "extra_track_local_file_path"
+    private const val KEY_DOWNLOAD_STATUS = "extra_track_download_status"
+    private const val KEY_DOWNLOAD_PROGRESS = "extra_track_download_progress"
+    private const val KEY_FILE_SIZE_BYTES = "extra_track_file_size_bytes"
+
+    fun resolvePlayableUri(track: Track): String {
+        val localPath = track.localFilePath
+        if (!localPath.isNullOrBlank()) {
+            val offlineFile = File(localPath)
+            if (offlineFile.exists() && offlineFile.length() > 0L) {
+                return Uri.fromFile(offlineFile)?.toString() ?: offlineFile.toURI().toString()
+            }
+        }
+        return track.mediaUri
+    }
+
+    fun hasValidOfflineFile(track: Track): Boolean {
+        val localPath = track.localFilePath ?: return false
+        if (localPath.isBlank()) return false
+        val offlineFile = File(localPath)
+        return offlineFile.exists() && offlineFile.length() > 0L
+    }
 
     fun toBundle(track: Track): Bundle {
         return Bundle().apply {
@@ -32,6 +56,10 @@ internal object TrackMediaMapper {
             putString(KEY_SOURCE_TYPE, track.sourceType.name)
             putBoolean(KEY_IS_FAVORITE, track.isFavorite)
             putLong(KEY_DATE_ADDED, track.dateAdded)
+            putString(KEY_LOCAL_FILE_PATH, track.localFilePath)
+            putString(KEY_DOWNLOAD_STATUS, track.downloadStatus.name)
+            putInt(KEY_DOWNLOAD_PROGRESS, track.downloadProgress)
+            putLong(KEY_FILE_SIZE_BYTES, track.fileSizeBytes)
         }
     }
 
@@ -42,6 +70,9 @@ internal object TrackMediaMapper {
         val sourceTypeName = bundle.getString(KEY_SOURCE_TYPE) ?: AudioSourceType.LOCAL.name
         val sourceType = runCatching { AudioSourceType.valueOf(sourceTypeName) }
             .getOrDefault(AudioSourceType.LOCAL)
+        val downloadStatusName = bundle.getString(KEY_DOWNLOAD_STATUS) ?: DownloadStatus.NONE.name
+        val downloadStatus = runCatching { DownloadStatus.valueOf(downloadStatusName) }
+            .getOrDefault(DownloadStatus.NONE)
 
         return Track(
             id = id,
@@ -53,12 +84,17 @@ internal object TrackMediaMapper {
             artworkUri = bundle.getString(KEY_ARTWORK_URI),
             sourceType = sourceType,
             isFavorite = bundle.getBoolean(KEY_IS_FAVORITE, false),
-            dateAdded = bundle.getLong(KEY_DATE_ADDED, 0L)
+            dateAdded = bundle.getLong(KEY_DATE_ADDED, 0L),
+            localFilePath = bundle.getString(KEY_LOCAL_FILE_PATH),
+            downloadStatus = downloadStatus,
+            downloadProgress = bundle.getInt(KEY_DOWNLOAD_PROGRESS, 0),
+            fileSizeBytes = bundle.getLong(KEY_FILE_SIZE_BYTES, 0L)
         )
     }
 
     fun toMediaItem(track: Track): MediaItem {
         val extras = toBundle(track)
+        val playableUri = resolvePlayableUri(track)
         val metadata = MediaMetadata.Builder()
             .setTitle(track.title)
             .setArtist(track.artist)
@@ -69,7 +105,7 @@ internal object TrackMediaMapper {
 
         return MediaItem.Builder()
             .setMediaId(track.id)
-            .setUri(track.mediaUri)
+            .setUri(playableUri)
             .setMediaMetadata(metadata)
             .build()
     }

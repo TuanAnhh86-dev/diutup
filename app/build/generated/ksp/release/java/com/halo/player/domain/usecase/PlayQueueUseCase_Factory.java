@@ -1,5 +1,6 @@
 package com.halo.player.domain.usecase;
 
+import com.halo.player.domain.repository.AudioRepository;
 import com.halo.player.domain.repository.HistoryRepository;
 import com.halo.player.domain.repository.PlaybackRepository;
 import dagger.internal.DaggerGenerated;
@@ -30,25 +31,30 @@ public final class PlayQueueUseCase_Factory implements Factory<PlayQueueUseCase>
 
   private final Provider<HistoryRepository> historyRepositoryProvider;
 
+  private final Provider<AudioRepository> audioRepositoryProvider;
+
   public PlayQueueUseCase_Factory(Provider<PlaybackRepository> playbackRepositoryProvider,
-      Provider<HistoryRepository> historyRepositoryProvider) {
+      Provider<HistoryRepository> historyRepositoryProvider,
+      Provider<AudioRepository> audioRepositoryProvider) {
     this.playbackRepositoryProvider = playbackRepositoryProvider;
     this.historyRepositoryProvider = historyRepositoryProvider;
+    this.audioRepositoryProvider = audioRepositoryProvider;
   }
 
   @Override
   public PlayQueueUseCase get() {
-    return newInstance(playbackRepositoryProvider.get(), historyRepositoryProvider.get());
+    return newInstance(playbackRepositoryProvider.get(), historyRepositoryProvider.get(), audioRepositoryProvider.get());
   }
 
   public static PlayQueueUseCase_Factory create(
       Provider<PlaybackRepository> playbackRepositoryProvider,
-      Provider<HistoryRepository> historyRepositoryProvider) {
-    return new PlayQueueUseCase_Factory(playbackRepositoryProvider, historyRepositoryProvider);
+      Provider<HistoryRepository> historyRepositoryProvider,
+      Provider<AudioRepository> audioRepositoryProvider) {
+    return new PlayQueueUseCase_Factory(playbackRepositoryProvider, historyRepositoryProvider, audioRepositoryProvider);
   }
 
   public static PlayQueueUseCase newInstance(PlaybackRepository playbackRepository,
-      HistoryRepository historyRepository) {
-    return new PlayQueueUseCase(playbackRepository, historyRepository);
+      HistoryRepository historyRepository, AudioRepository audioRepository) {
+    return new PlayQueueUseCase(playbackRepository, historyRepository, audioRepository);
   }
 }

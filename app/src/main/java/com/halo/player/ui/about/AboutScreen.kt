@@ -116,7 +116,7 @@ fun AboutScreen(
             )
 
             Text(
-                text = "Phiên bản 1.0.0 • Native Android Companion",
+                text = "Phiên bản 1.0.0 • Offline Audio & Media3",
                 style = MaterialTheme.typography.labelSmall,
                 color = TextSecondary,
                 modifier = Modifier.padding(top = 6.dp)
@@ -155,7 +155,7 @@ fun AboutScreen(
                     text = "• Toàn bộ dữ liệu lịch sử phát và danh sách phát được lưu trữ cục bộ an toàn trong Room Database.\n" +
                             "• Không sử dụng AccessibilityService hay WebView chạy ngầm gây hao pin.\n" +
                             "• Mọi kết nối mạng đều sử dụng giao thức mã hóa HTTPS thông qua OkHttp.\n" +
-                            "• Hoạt động với Foreground MediaSessionService chuẩn Android và quyền Media Companion minh bạch do người dùng cấp.",
+                            "• Hoạt động với Foreground MediaSessionService chuẩn Android và thông báo phát nhạc Media3.",
                     style = MaterialTheme.typography.bodySmall,
                     color = TextSecondary,
                     lineHeight = 20.sp

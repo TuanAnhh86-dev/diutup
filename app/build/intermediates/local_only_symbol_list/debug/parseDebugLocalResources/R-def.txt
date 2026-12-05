@@ -2,6 +2,7 @@ R_DEF: Internal format may change without notice
 local
 drawable ic_close
 drawable ic_favorite
+drawable ic_favorite_border
 drawable ic_pause
 drawable ic_play
 drawable ic_skip_next

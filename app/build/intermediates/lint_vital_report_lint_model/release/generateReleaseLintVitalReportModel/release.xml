@@ -29,6 +29,6 @@
       applicationId="com.halo.player"
       generatedSourceFolders="build\generated\ksp\release\java;build\generated\ksp\release\kotlin;build\generated\ap_generated_sources\release\out"
       generatedResourceFolders="build\generated\res\resValues\release"
-      desugaredMethodsFiles="C:\Users\admin\.gradle\caches\9.7.1\transforms\9bd675d8e77468773e64562664170994\transformed\desugar_jdk_libs_configuration_nio-2.1.4-desugar-lint.txt;C:\Users\admin\.gradle\caches\9.7.1\transforms\55221c8be1a55743ca136811d649a5c2\transformed\D8BackportedDesugaredMethods.txt">
+      desugaredMethodsFiles="C:\Users\admin\.gradle\caches\9.7.1\transforms\606dbdf13393780c70bb937ace0b4ca2\transformed\desugar_jdk_libs_configuration_nio-2.1.4-desugar-lint.txt;C:\Users\admin\.gradle\caches\9.7.1\transforms\469579c3597336bbeaa84207bfb08958\transformed\D8BackportedDesugaredMethods.txt">
   </artifact>
 </variant>

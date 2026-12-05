@@ -16,16 +16,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.AddLink
 import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -33,6 +34,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -42,22 +44,23 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
-import com.halo.player.domain.model.AudioSourceType
+import com.halo.player.domain.model.DownloadStatus
 import com.halo.player.domain.model.Track
 import com.halo.player.domain.model.YouTubeItem
 import com.halo.player.integration.youtube.YouTubeUrlParser
+import com.halo.player.ui.components.DownloadActionIcon
 import com.halo.player.ui.components.TrackItem
 import com.halo.player.ui.player.PlaybackViewModel
 import com.halo.player.ui.theme.AccentPrimary
@@ -65,22 +68,25 @@ import com.halo.player.ui.theme.DarkBackground
 import com.halo.player.ui.theme.DarkSurface
 import com.halo.player.ui.theme.DarkSurfaceVariant
 import com.halo.player.ui.theme.DividerColor
+import com.halo.player.ui.theme.OfflineGreen
 import com.halo.player.ui.theme.TextPrimary
 import com.halo.player.ui.theme.TextSecondary
-import kotlinx.coroutines.launch
 
 @Composable
 fun SearchScreen(
     searchViewModel: SearchViewModel,
     playbackViewModel: PlaybackViewModel,
-    onNavigateToPlayer: () -> Unit
+    onNavigateToPlayer: () -> Unit,
+    onOpenPlaylist: (Long) -> Unit = {},
+    onAddToPlaylist: (Track) -> Unit = {}
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
 
     val searchQuery by searchViewModel.searchQuery.collectAsState()
     val searchResults by searchViewModel.searchResults.collectAsState()
     val youtubeItems by searchViewModel.youtubeItems.collectAsState()
+    val isSearchingYouTube by searchViewModel.isSearchingYouTube.collectAsState()
+    val trackStatesById by searchViewModel.trackStatesById.collectAsState()
     val urlMessage by searchViewModel.urlAddMessage.collectAsState()
 
     var directUrlInput by remember { mutableStateOf("") }
@@ -95,23 +101,23 @@ fun SearchScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(DarkBackground),
-        contentPadding = PaddingValues(bottom = 90.dp)
+        contentPadding = PaddingValues(bottom = 24.dp)
     ) {
-        // Search Input
+        // Search Input Header
         item {
             Column(modifier = Modifier.padding(20.dp)) {
                 Text(
-                    text = "Tìm kiếm & Dán liên kết",
-                    style = MaterialTheme.typography.headlineLarge,
+                    text = "Tìm kiếm",
+                    style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
                     color = TextPrimary
                 )
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(14.dp))
 
                 OutlinedTextField(
                     value = searchQuery,
                     onValueChange = { searchViewModel.updateQuery(it) },
                     modifier = Modifier.fillMaxWidth(),
-                    placeholder = { Text("Tìm bài hát trên máy hoặc dán link YouTube...", color = TextSecondary) },
+                    placeholder = { Text("Tìm bài hát YouTube hoặc nhạc trên máy...", color = TextSecondary) },
                     leadingIcon = {
                         Icon(Icons.Rounded.Search, contentDescription = null, tint = TextSecondary)
                     },
@@ -122,73 +128,98 @@ fun SearchScreen(
                             }
                         }
                     },
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = {
+                        searchViewModel.searchYouTube(searchQuery)
+                    }),
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = AccentPrimary,
+                        focusedBorderColor = OfflineGreen,
                         unfocusedBorderColor = DividerColor,
                         focusedContainerColor = DarkSurface,
-                        unfocusedContainerColor = DarkSurface
+                        unfocusedContainerColor = DarkSurface,
+                        focusedTextColor = TextPrimary,
+                        unfocusedTextColor = TextPrimary
                     )
                 )
+
+                if (isSearchingYouTube) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    LinearProgressIndicator(
+                        modifier = Modifier.fillMaxWidth(),
+                        color = OfflineGreen,
+                        trackColor = DarkSurfaceVariant
+                    )
+                }
             }
         }
 
-        // Direct Audio Stream & YouTube Link Input Card
+        // Direct Audio Stream & YouTube Link Card
         item {
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 6.dp),
+                    .padding(horizontal = 20.dp, vertical = 4.dp),
                 colors = CardDefaults.cardColors(containerColor = DarkSurface),
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(14.dp)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.AddLink, contentDescription = null, tint = AccentPrimary)
+                        Icon(Icons.Rounded.AddLink, contentDescription = null, tint = OfflineGreen)
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Thêm luồng âm thanh hoặc YouTube",
-                            style = MaterialTheme.typography.titleMedium,
+                            text = "Phát từ link YouTube / URL Audio",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                             color = TextPrimary
                         )
                     }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = "Dán link YouTube hoặc URL stream trực tiếp (MP3, AAC, FLAC, M4A). Hỗ trợ phát đa nguồn tiện lợi.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = TextSecondary
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(10.dp))
                     OutlinedTextField(
                         value = directUrlInput,
                         onValueChange = { directUrlInput = it },
                         modifier = Modifier.fillMaxWidth(),
-                        placeholder = { Text("https://youtu.be/... hoặc https://site.com/audio.mp3", color = TextSecondary) },
+                        placeholder = { Text("https://youtu.be/... hoặc link .mp3/.m4a", color = TextSecondary) },
                         singleLine = true,
+                        shape = RoundedCornerShape(10.dp),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = AccentPrimary,
+                            focusedBorderColor = OfflineGreen,
                             unfocusedBorderColor = DividerColor,
                             focusedContainerColor = DarkSurfaceVariant,
-                            unfocusedContainerColor = DarkSurfaceVariant
+                            unfocusedContainerColor = DarkSurfaceVariant,
+                            focusedTextColor = TextPrimary,
+                            unfocusedTextColor = TextPrimary
                         )
                     )
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(10.dp))
                     Button(
                         onClick = {
                             if (directUrlInput.isNotBlank()) {
                                 if (YouTubeUrlParser.isYouTubeUrl(directUrlInput)) {
                                     isResolving = true
-                                    searchViewModel.resolveYouTubeTrack(directUrlInput) { track ->
-                                        isResolving = false
-                                        if (track != null) {
+                                    searchViewModel.resolveYouTubeInput(
+                                        urlOrId = directUrlInput,
+                                        onTrackResolved = { track ->
+                                            isResolving = false
+                                            if (track != null) {
+                                                directUrlInput = ""
+                                                playbackViewModel.playTrack(track)
+                                                onNavigateToPlayer()
+                                            } else {
+                                                Toast.makeText(context, "Không thể trích xuất luồng YouTube", Toast.LENGTH_SHORT).show()
+                                            }
+                                        },
+                                        onPlaylistImported = { playlistId, title, count ->
+                                            isResolving = false
                                             directUrlInput = ""
-                                            playbackViewModel.playTrack(track)
-                                            onNavigateToPlayer()
-                                        } else {
-                                            Toast.makeText(context, "Không thể tải luồng YouTube", Toast.LENGTH_SHORT).show()
+                                            Toast.makeText(
+                                                context,
+                                                "Đã nhập Playlist \"$title\" ($count bài)",
+                                                Toast.LENGTH_SHORT
+                                            ).show()
+                                            onOpenPlaylist(playlistId)
                                         }
-                                    }
+                                    )
                                 } else {
                                     searchViewModel.addDirectAudioUrl(directUrlInput) { newTrack ->
                                         directUrlInput = ""
@@ -199,172 +230,158 @@ fun SearchScreen(
                             }
                         },
                         enabled = directUrlInput.isNotBlank() && !isResolving,
-                        colors = ButtonDefaults.buttonColors(containerColor = AccentPrimary),
+                        colors = ButtonDefaults.buttonColors(containerColor = OfflineGreen),
                         modifier = Modifier.align(Alignment.End)
                     ) {
                         if (isResolving) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(16.dp),
-                                color = TextPrimary,
+                                color = Color.Black,
                                 strokeWidth = 2.dp
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                         }
-                        Text("Phát trong nền ngay")
+                        Text("Phát ngay", color = Color.Black, fontWeight = FontWeight.Bold)
                     }
                 }
             }
         }
 
-        // Curated YouTube Music Streams
-        item {
-            Column(modifier = Modifier.padding(vertical = 16.dp)) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(Icons.Rounded.Headphones, contentDescription = null, tint = AccentPrimary)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = "Đề xuất YouTube Music",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = TextPrimary
-                    )
-                }
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = "Bấm để phát với Play It",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = TextSecondary,
-                    modifier = Modifier.padding(horizontal = 20.dp)
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 20.dp),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    items(youtubeItems) { ytItem ->
-                        YouTubeCard(
-                            item = ytItem,
-                            onPlay = {
-                                val track = Track(
-                                    id = ytItem.videoId,
-                                    title = ytItem.title,
-                                    artist = ytItem.channelTitle,
-                                    album = "YouTube Music",
-                                    durationMs = 0L,
-                                    mediaUri = "https://www.youtube.com/watch?v=${ytItem.videoId}",
-                                    artworkUri = ytItem.thumbnailUrl,
-                                    sourceType = AudioSourceType.YOUTUBE,
-                                    dateAdded = System.currentTimeMillis()
-                                )
-                                playbackViewModel.playTrack(track)
-                                onNavigateToPlayer()
-                            }
-                        )
-                    }
-                }
-            }
-        }
-
-        // Local Search Results
-        if (searchQuery.isNotBlank()) {
+        // Offline / Local Search Results
+        if (searchQuery.isNotBlank() && searchResults.isNotEmpty()) {
             item {
                 Text(
-                    text = "Kết quả bài hát trên máy (${searchResults.size})",
-                    style = MaterialTheme.typography.titleLarge,
+                    text = "Đã lưu trên máy & Offline (${searchResults.size})",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = TextPrimary,
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp)
                 )
             }
 
-            if (searchResults.isEmpty()) {
-                item {
-                    Text(
-                        text = "Không tìm thấy bài hát nào trên máy",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = TextSecondary,
-                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
-                    )
-                }
-            } else {
-                items(searchResults) { track ->
-                    TrackItem(
-                        track = track,
-                        isPlaying = false,
-                        onClick = {
-                            playbackViewModel.playTrack(track)
-                            onNavigateToPlayer()
+            items(searchResults, key = { "saved_${it.id}" }) { track ->
+                TrackItem(
+                    track = track,
+                    isPlaying = false,
+                    onClick = {
+                        playbackViewModel.playTrack(track)
+                        onNavigateToPlayer()
+                    },
+                    onDownloadClick = {
+                        if (track.downloadStatus == DownloadStatus.DOWNLOADED ||
+                            track.downloadStatus == DownloadStatus.QUEUED ||
+                            track.downloadStatus == DownloadStatus.DOWNLOADING
+                        ) {
+                            searchViewModel.cancelOrDeleteDownload(track.id)
+                        } else {
+                            searchViewModel.downloadTrack(track)
                         }
-                    )
-                }
+                    },
+                    onToggleFavorite = { searchViewModel.toggleFavorite(track) },
+                    onAddToPlaylist = { onAddToPlaylist(track) }
+                )
             }
         }
-    }
-}
 
-@Composable
-fun YouTubeCard(
-    item: YouTubeItem,
-    onPlay: () -> Unit
-) {
-    Card(
-        modifier = Modifier
-            .width(220.dp)
-            .clickable(onClick = onPlay),
-        colors = CardDefaults.cardColors(containerColor = DarkSurface),
-        shape = RoundedCornerShape(12.dp)
-    ) {
-        Column {
-            Box(
+        // YouTube Results Section (with Play, Download Audio-Only, Add to Playlist)
+        item {
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(124.dp)
-                    .background(DarkSurfaceVariant)
+                    .padding(horizontal = 20.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                AsyncImage(
-                    model = item.thumbnailUrl,
-                    contentDescription = item.title,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop
+                Icon(Icons.Rounded.Headphones, contentDescription = null, tint = OfflineGreen)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = if (searchQuery.isBlank()) "Đề xuất YouTube Music" else "Kết quả YouTube (${youtubeItems.size})",
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                    color = TextPrimary
                 )
             }
-            Column(modifier = Modifier.padding(10.dp)) {
-                Text(
-                    text = item.title,
-                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 13.sp, fontWeight = FontWeight.SemiBold),
-                    color = TextPrimary,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+        }
+
+        items(youtubeItems, key = { "yt_${it.videoId}" }) { ytItem ->
+            val savedState = trackStatesById[ytItem.videoId]
+            val trackForAction = savedState ?: ytItem.toTrack()
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable {
+                        playbackViewModel.playTrack(trackForAction)
+                        onNavigateToPlayer()
+                    }
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(52.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(DarkSurfaceVariant)
+                ) {
+                    AsyncImage(
+                        model = ytItem.thumbnailUrl,
+                        contentDescription = ytItem.title,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                }
+
+                Spacer(modifier = Modifier.width(12.dp))
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = ytItem.title,
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = TextPrimary,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = buildString {
+                            append(ytItem.channelTitle)
+                            if (ytItem.description.isNotBlank()) {
+                                append(" • ${ytItem.description}")
+                            }
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                DownloadActionIcon(
+                    downloadStatus = savedState?.downloadStatus ?: DownloadStatus.NONE,
+                    downloadProgress = savedState?.downloadProgress ?: 0,
+                    onClick = {
+                        when (savedState?.downloadStatus) {
+                            DownloadStatus.DOWNLOADED, DownloadStatus.QUEUED, DownloadStatus.DOWNLOADING ->
+                                searchViewModel.cancelOrDeleteDownload(ytItem.videoId)
+                            else -> searchViewModel.downloadYouTubeItem(ytItem)
+                        }
+                    }
                 )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = item.channelTitle,
-                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
-                    color = TextSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End
+
+                IconButton(onClick = { onAddToPlaylist(trackForAction) }) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.PlaylistAdd,
+                        contentDescription = "Thêm vào playlist",
+                        tint = TextSecondary
+                    )
+                }
+
+                IconButton(
+                    onClick = {
+                        playbackViewModel.playTrack(trackForAction)
+                        onNavigateToPlayer()
+                    }
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.PlayArrow,
-                        contentDescription = null,
-                        tint = AccentPrimary,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = "Phát trong nền",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = AccentPrimary
+                        contentDescription = "Phát",
+                        tint = OfflineGreen
                     )
                 }
             }

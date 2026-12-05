@@ -1,8 +1,10 @@
 package com.halo.player.ui.player;
 
+import com.halo.player.domain.repository.AudioRepository;
 import com.halo.player.domain.repository.PlaybackRepository;
 import com.halo.player.domain.usecase.PlayQueueUseCase;
 import com.halo.player.domain.usecase.PlayTrackUseCase;
+import com.halo.player.download.OfflineDownloadManager;
 import com.halo.player.smart.timer.SleepTimerManager;
 import dagger.internal.DaggerGenerated;
 import dagger.internal.Factory;
@@ -36,32 +38,43 @@ public final class PlaybackViewModel_Factory implements Factory<PlaybackViewMode
 
   private final Provider<PlayQueueUseCase> playQueueUseCaseProvider;
 
+  private final Provider<AudioRepository> audioRepositoryProvider;
+
+  private final Provider<OfflineDownloadManager> offlineDownloadManagerProvider;
+
   public PlaybackViewModel_Factory(Provider<PlaybackRepository> playbackRepositoryProvider,
       Provider<SleepTimerManager> sleepTimerManagerProvider,
       Provider<PlayTrackUseCase> playTrackUseCaseProvider,
-      Provider<PlayQueueUseCase> playQueueUseCaseProvider) {
+      Provider<PlayQueueUseCase> playQueueUseCaseProvider,
+      Provider<AudioRepository> audioRepositoryProvider,
+      Provider<OfflineDownloadManager> offlineDownloadManagerProvider) {
     this.playbackRepositoryProvider = playbackRepositoryProvider;
     this.sleepTimerManagerProvider = sleepTimerManagerProvider;
     this.playTrackUseCaseProvider = playTrackUseCaseProvider;
     this.playQueueUseCaseProvider = playQueueUseCaseProvider;
+    this.audioRepositoryProvider = audioRepositoryProvider;
+    this.offlineDownloadManagerProvider = offlineDownloadManagerProvider;
   }
 
   @Override
   public PlaybackViewModel get() {
-    return newInstance(playbackRepositoryProvider.get(), sleepTimerManagerProvider.get(), playTrackUseCaseProvider.get(), playQueueUseCaseProvider.get());
+    return newInstance(playbackRepositoryProvider.get(), sleepTimerManagerProvider.get(), playTrackUseCaseProvider.get(), playQueueUseCaseProvider.get(), audioRepositoryProvider.get(), offlineDownloadManagerProvider.get());
   }
 
   public static PlaybackViewModel_Factory create(
       Provider<PlaybackRepository> playbackRepositoryProvider,
       Provider<SleepTimerManager> sleepTimerManagerProvider,
       Provider<PlayTrackUseCase> playTrackUseCaseProvider,
-      Provider<PlayQueueUseCase> playQueueUseCaseProvider) {
-    return new PlaybackViewModel_Factory(playbackRepositoryProvider, sleepTimerManagerProvider, playTrackUseCaseProvider, playQueueUseCaseProvider);
+      Provider<PlayQueueUseCase> playQueueUseCaseProvider,
+      Provider<AudioRepository> audioRepositoryProvider,
+      Provider<OfflineDownloadManager> offlineDownloadManagerProvider) {
+    return new PlaybackViewModel_Factory(playbackRepositoryProvider, sleepTimerManagerProvider, playTrackUseCaseProvider, playQueueUseCaseProvider, audioRepositoryProvider, offlineDownloadManagerProvider);
   }
 
   public static PlaybackViewModel newInstance(PlaybackRepository playbackRepository,
       SleepTimerManager sleepTimerManager, PlayTrackUseCase playTrackUseCase,
-      PlayQueueUseCase playQueueUseCase) {
-    return new PlaybackViewModel(playbackRepository, sleepTimerManager, playTrackUseCase, playQueueUseCase);
+      PlayQueueUseCase playQueueUseCase, AudioRepository audioRepository,
+      OfflineDownloadManager offlineDownloadManager) {
+    return new PlaybackViewModel(playbackRepository, sleepTimerManager, playTrackUseCase, playQueueUseCase, audioRepository, offlineDownloadManager);
   }
 }

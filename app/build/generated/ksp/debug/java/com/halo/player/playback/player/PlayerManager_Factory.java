@@ -3,7 +3,9 @@ package com.halo.player.playback.player;
 import android.content.Context;
 import androidx.media3.common.AudioAttributes;
 import androidx.media3.datasource.DataSource;
+import com.halo.player.core.database.dao.PlaybackStateDao;
 import com.halo.player.core.datastore.HaloPreferences;
+import com.halo.player.domain.repository.AudioRepository;
 import com.halo.player.integration.youtube.YouTubeStreamExtractor;
 import com.halo.player.playback.queue.QueueManager;
 import dagger.internal.DaggerGenerated;
@@ -40,6 +42,10 @@ public final class PlayerManager_Factory implements Factory<PlayerManager> {
 
   private final Provider<YouTubeStreamExtractor> youTubeStreamExtractorProvider;
 
+  private final Provider<AudioRepository> audioRepositoryProvider;
+
+  private final Provider<PlaybackStateDao> playbackStateDaoProvider;
+
   private final Provider<HaloPreferences> preferencesProvider;
 
   public PlayerManager_Factory(Provider<Context> contextProvider,
@@ -47,18 +53,22 @@ public final class PlayerManager_Factory implements Factory<PlayerManager> {
       Provider<DataSource.Factory> dataSourceFactoryProvider,
       Provider<AudioAttributes> audioAttributesProvider,
       Provider<YouTubeStreamExtractor> youTubeStreamExtractorProvider,
+      Provider<AudioRepository> audioRepositoryProvider,
+      Provider<PlaybackStateDao> playbackStateDaoProvider,
       Provider<HaloPreferences> preferencesProvider) {
     this.contextProvider = contextProvider;
     this.queueManagerProvider = queueManagerProvider;
     this.dataSourceFactoryProvider = dataSourceFactoryProvider;
     this.audioAttributesProvider = audioAttributesProvider;
     this.youTubeStreamExtractorProvider = youTubeStreamExtractorProvider;
+    this.audioRepositoryProvider = audioRepositoryProvider;
+    this.playbackStateDaoProvider = playbackStateDaoProvider;
     this.preferencesProvider = preferencesProvider;
   }
 
   @Override
   public PlayerManager get() {
-    return newInstance(contextProvider.get(), queueManagerProvider.get(), dataSourceFactoryProvider.get(), audioAttributesProvider.get(), youTubeStreamExtractorProvider.get(), preferencesProvider.get());
+    return newInstance(contextProvider.get(), queueManagerProvider.get(), dataSourceFactoryProvider.get(), audioAttributesProvider.get(), youTubeStreamExtractorProvider.get(), audioRepositoryProvider.get(), playbackStateDaoProvider.get(), preferencesProvider.get());
   }
 
   public static PlayerManager_Factory create(Provider<Context> contextProvider,
@@ -66,13 +76,16 @@ public final class PlayerManager_Factory implements Factory<PlayerManager> {
       Provider<DataSource.Factory> dataSourceFactoryProvider,
       Provider<AudioAttributes> audioAttributesProvider,
       Provider<YouTubeStreamExtractor> youTubeStreamExtractorProvider,
+      Provider<AudioRepository> audioRepositoryProvider,
+      Provider<PlaybackStateDao> playbackStateDaoProvider,
       Provider<HaloPreferences> preferencesProvider) {
-    return new PlayerManager_Factory(contextProvider, queueManagerProvider, dataSourceFactoryProvider, audioAttributesProvider, youTubeStreamExtractorProvider, preferencesProvider);
+    return new PlayerManager_Factory(contextProvider, queueManagerProvider, dataSourceFactoryProvider, audioAttributesProvider, youTubeStreamExtractorProvider, audioRepositoryProvider, playbackStateDaoProvider, preferencesProvider);
   }
 
   public static PlayerManager newInstance(Context context, QueueManager queueManager,
       DataSource.Factory dataSourceFactory, AudioAttributes audioAttributes,
-      YouTubeStreamExtractor youTubeStreamExtractor, HaloPreferences preferences) {
-    return new PlayerManager(context, queueManager, dataSourceFactory, audioAttributes, youTubeStreamExtractor, preferences);
+      YouTubeStreamExtractor youTubeStreamExtractor, AudioRepository audioRepository,
+      PlaybackStateDao playbackStateDao, HaloPreferences preferences) {
+    return new PlayerManager(context, queueManager, dataSourceFactory, audioAttributes, youTubeStreamExtractor, audioRepository, playbackStateDao, preferences);
   }
 }

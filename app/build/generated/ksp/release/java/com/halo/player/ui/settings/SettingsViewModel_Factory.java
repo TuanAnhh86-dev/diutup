@@ -1,7 +1,8 @@
 package com.halo.player.ui.settings;
 
 import com.halo.player.core.datastore.HaloPreferences;
-import com.halo.player.core.datastore.PlayItPreferencesRepository;
+import com.halo.player.domain.repository.AudioRepository;
+import com.halo.player.download.OfflineDownloadManager;
 import dagger.internal.DaggerGenerated;
 import dagger.internal.Factory;
 import dagger.internal.QualifierMetadata;
@@ -28,26 +29,31 @@ import javax.inject.Provider;
 public final class SettingsViewModel_Factory implements Factory<SettingsViewModel> {
   private final Provider<HaloPreferences> preferencesProvider;
 
-  private final Provider<PlayItPreferencesRepository> overlayPrefsRepoProvider;
+  private final Provider<OfflineDownloadManager> offlineDownloadManagerProvider;
+
+  private final Provider<AudioRepository> audioRepositoryProvider;
 
   public SettingsViewModel_Factory(Provider<HaloPreferences> preferencesProvider,
-      Provider<PlayItPreferencesRepository> overlayPrefsRepoProvider) {
+      Provider<OfflineDownloadManager> offlineDownloadManagerProvider,
+      Provider<AudioRepository> audioRepositoryProvider) {
     this.preferencesProvider = preferencesProvider;
-    this.overlayPrefsRepoProvider = overlayPrefsRepoProvider;
+    this.offlineDownloadManagerProvider = offlineDownloadManagerProvider;
+    this.audioRepositoryProvider = audioRepositoryProvider;
   }
 
   @Override
   public SettingsViewModel get() {
-    return newInstance(preferencesProvider.get(), overlayPrefsRepoProvider.get());
+    return newInstance(preferencesProvider.get(), offlineDownloadManagerProvider.get(), audioRepositoryProvider.get());
   }
 
   public static SettingsViewModel_Factory create(Provider<HaloPreferences> preferencesProvider,
-      Provider<PlayItPreferencesRepository> overlayPrefsRepoProvider) {
-    return new SettingsViewModel_Factory(preferencesProvider, overlayPrefsRepoProvider);
+      Provider<OfflineDownloadManager> offlineDownloadManagerProvider,
+      Provider<AudioRepository> audioRepositoryProvider) {
+    return new SettingsViewModel_Factory(preferencesProvider, offlineDownloadManagerProvider, audioRepositoryProvider);
   }
 
   public static SettingsViewModel newInstance(HaloPreferences preferences,
-      PlayItPreferencesRepository overlayPrefsRepo) {
-    return new SettingsViewModel(preferences, overlayPrefsRepo);
+      OfflineDownloadManager offlineDownloadManager, AudioRepository audioRepository) {
+    return new SettingsViewModel(preferences, offlineDownloadManager, audioRepository);
   }
 }

@@ -5,13 +5,12 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.content.pm.ServiceInfo
-import android.graphics.Bitmap
 import android.os.Build
 import android.os.Bundle
 import androidx.annotation.OptIn
-import androidx.core.app.ServiceCompat
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.session.CommandButton
+import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import androidx.media3.session.SessionCommand
@@ -29,7 +28,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.distinctUntilChangedBy
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -42,12 +43,11 @@ class HaloPlaybackService : MediaSessionService() {
     @Inject
     lateinit var audioRepository: AudioRepository
 
+    @Inject
+    lateinit var coilBitmapLoader: CoilBitmapLoader
+
     private var mediaSession: MediaSession? = null
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
-
-    private var lastArtworkUri: String? = null
-    private var cachedLargeIcon: Bitmap? = null
-    private var isForegroundService = false
 
     companion object {
         const val CHANNEL_ID = "playit_playback_channel"
@@ -56,6 +56,8 @@ class HaloPlaybackService : MediaSessionService() {
         const val CMD_PLAY_TRACK = "com.halo.player.CMD_PLAY_TRACK"
         const val CMD_PLAY_CURRENT_QUEUE = "com.halo.player.CMD_PLAY_CURRENT_QUEUE"
         const val CMD_SET_VOLUME = "com.halo.player.CMD_SET_VOLUME"
+        const val CMD_TOGGLE_FAVORITE = "com.halo.player.CMD_TOGGLE_FAVORITE"
+
         const val EXTRA_START_POS_MS = "extra_start_pos_ms"
         const val EXTRA_VOLUME = "extra_volume"
         const val EXTRA_IS_RESOLVING = "extra_is_resolving"
@@ -65,6 +67,17 @@ class HaloPlaybackService : MediaSessionService() {
     @OptIn(UnstableApi::class)
     override fun onCreate() {
         super.onCreate()
+        createNotificationChannel()
+
+        val notificationProvider = DefaultMediaNotificationProvider.Builder(this)
+            .setNotificationId(NOTIFICATION_ID)
+            .setChannelId(CHANNEL_ID)
+            .setChannelName(R.string.channel_name)
+            .build()
+            .apply {
+                setSmallIcon(R.drawable.ic_play)
+            }
+        setMediaNotificationProvider(notificationProvider)
 
         val sessionActivityPendingIntent = PendingIntent.getActivity(
             this,
@@ -84,10 +97,13 @@ class HaloPlaybackService : MediaSessionService() {
                     .add(SessionCommand(CMD_PLAY_TRACK, Bundle.EMPTY))
                     .add(SessionCommand(CMD_PLAY_CURRENT_QUEUE, Bundle.EMPTY))
                     .add(SessionCommand(CMD_SET_VOLUME, Bundle.EMPTY))
+                    .add(SessionCommand(CMD_TOGGLE_FAVORITE, Bundle.EMPTY))
                     .build()
 
+                val isFav = playerManager.playbackState.value.currentTrack?.isFavorite ?: false
                 return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
                     .setAvailableSessionCommands(sessionCommands)
+                    .setCustomLayout(buildCustomLayout(isFav))
                     .build()
             }
 
@@ -112,6 +128,18 @@ class HaloPlaybackService : MediaSessionService() {
                         val volume = args.getFloat(EXTRA_VOLUME, 1.0f)
                         playerManager.setVolume(volume)
                     }
+                    CMD_TOGGLE_FAVORITE -> {
+                        val track = playerManager.playbackState.value.currentTrack
+                        if (track != null) {
+                            val nextFavorite = !track.isFavorite
+                            playerManager.updateTrackFavorite(track.id, nextFavorite)
+                            session.setCustomLayout(buildCustomLayout(nextFavorite))
+                            serviceScope.launch {
+                                audioRepository.upsertTrackPreservingUserState(track)
+                                audioRepository.toggleFavorite(track.id, nextFavorite)
+                            }
+                        }
+                    }
                 }
                 return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
             }
@@ -119,67 +147,58 @@ class HaloPlaybackService : MediaSessionService() {
 
         mediaSession = MediaSession.Builder(this, playerManager.exoPlayer)
             .setSessionActivity(sessionActivityPendingIntent)
+            .setBitmapLoader(coilBitmapLoader)
+            .setCustomLayout(buildCustomLayout(false))
             .setCallback(sessionCallback)
             .build()
 
-        createNotificationChannel()
         observePlaybackState()
-    }
-
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        ensureForegroundStartedIfNeeded()
-
-        when (intent?.action) {
-            PlayItNotificationHelper.ACTION_PLAY_PAUSE -> playerManager.togglePlayPause()
-            PlayItNotificationHelper.ACTION_PREVIOUS -> playerManager.playPrevious()
-            PlayItNotificationHelper.ACTION_NEXT -> playerManager.playNext()
-            PlayItNotificationHelper.ACTION_FAVORITE -> {
-                val track = playerManager.playbackState.value.currentTrack
-                if (track != null) {
-                    serviceScope.launch {
-                        audioRepository.toggleFavorite(track.id, !track.isFavorite)
-                    }
-                }
-            }
-        }
-        return super.onStartCommand(intent, flags, startId)
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? {
         return mediaSession
     }
 
-    @OptIn(UnstableApi::class)
-    override fun onUpdateNotification(session: MediaSession, startInForegroundRequired: Boolean) {
-        // Notification lifecycle and custom MediaStyle styling are managed in observePlaybackState()
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        val player = mediaSession?.player
+        if (player == null || !player.playWhenReady || player.mediaItemCount == 0) {
+            stopSelf()
+        }
     }
 
-    private fun ensureForegroundStartedIfNeeded() {
-        val session = mediaSession ?: return
-        if (!isForegroundService) {
-            val state = playerManager.playbackState.value
-            val notification = PlayItNotificationHelper.buildMediaNotification(
-                context = this,
-                mediaSession = session,
-                track = state.currentTrack,
-                isPlaying = state.isPlaying,
-                largeIcon = cachedLargeIcon
-            )
-            safeStartForeground(notification)
+    private fun buildCustomLayout(isFavorite: Boolean): List<CommandButton> {
+        val iconConstant = if (isFavorite) {
+            CommandButton.ICON_HEART_FILLED
+        } else {
+            CommandButton.ICON_HEART_UNFILLED
         }
+        val iconRes = if (isFavorite) {
+            R.drawable.ic_favorite
+        } else {
+            R.drawable.ic_favorite_border
+        }
+        val displayName = if (isFavorite) "Bỏ yêu thích" else "Yêu thích"
+
+        val favoriteButton = CommandButton.Builder(iconConstant)
+            .setSessionCommand(SessionCommand(CMD_TOGGLE_FAVORITE, Bundle.EMPTY))
+            .setCustomIconResId(iconRes)
+            .setDisplayName(displayName)
+            .setSlots(CommandButton.SLOT_FORWARD_SECONDARY)
+            .build()
+
+        return listOf(favoriteButton)
     }
 
     private fun observePlaybackState() {
         serviceScope.launch {
             playerManager.playbackState
-                .distinctUntilChangedBy { state ->
-                    Pair(state.isBuffering, state.errorMessage)
-                }
-                .collectLatest { state ->
+                .map { Pair(it.isBuffering, it.errorMessage) }
+                .distinctUntilChanged()
+                .collectLatest { (isBuffering, errorMessage) ->
                     val extras = Bundle().apply {
-                        putBoolean(EXTRA_IS_RESOLVING, state.isBuffering)
-                        if (state.errorMessage != null) {
-                            putString(EXTRA_ERROR_MESSAGE, state.errorMessage)
+                        putBoolean(EXTRA_IS_RESOLVING, isBuffering)
+                        if (errorMessage != null) {
+                            putString(EXTRA_ERROR_MESSAGE, errorMessage)
                         }
                     }
                     mediaSession?.setSessionExtras(extras)
@@ -187,57 +206,22 @@ class HaloPlaybackService : MediaSessionService() {
         }
 
         serviceScope.launch {
-            playerManager.playbackState
-                .distinctUntilChangedBy { state ->
-                    Triple(
-                        state.currentTrack?.id,
-                        state.currentTrack?.title to state.currentTrack?.artworkUri,
-                        state.isPlaying to state.isBuffering
-                    )
-                }
-                .collectLatest { state ->
-                    val track = state.currentTrack ?: return@collectLatest
-                    val session = mediaSession ?: return@collectLatest
+            val favoriteIdsFlow = audioRepository.getFavoriteTracks()
+                .map { tracks -> tracks.map { it.id }.toSet() }
+                .distinctUntilChanged()
 
-                    if (track.artworkUri != lastArtworkUri) {
-                        lastArtworkUri = track.artworkUri
-                        cachedLargeIcon = PlayItNotificationHelper.loadArtworkBitmap(
-                            this@HaloPlaybackService,
-                            track.artworkUri
-                        )
-                    }
+            val currentTrackIdFlow = playerManager.playbackState
+                .map { it.currentTrack?.id }
+                .distinctUntilChanged()
 
-                    val notification = PlayItNotificationHelper.buildMediaNotification(
-                        context = this@HaloPlaybackService,
-                        mediaSession = session,
-                        track = track,
-                        isPlaying = state.isPlaying,
-                        largeIcon = cachedLargeIcon
-                    )
-
-                    if (!isForegroundService) {
-                        safeStartForeground(notification)
-                    } else {
-                        val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-                        notificationManager.notify(NOTIFICATION_ID, notification)
-                    }
-                }
-        }
-    }
-
-    private fun safeStartForeground(notification: android.app.Notification) {
-        try {
-            val foregroundServiceType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
-            } else {
-                0
+            combine(favoriteIdsFlow, currentTrackIdFlow) { favoriteIds, currentTrackId ->
+                playerManager.syncFavoriteIds(favoriteIds)
+                currentTrackId != null && currentTrackId in favoriteIds
             }
-            ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, foregroundServiceType)
-            isForegroundService = true
-        } catch (e: SecurityException) {
-            e.printStackTrace()
-        } catch (e: Exception) {
-            e.printStackTrace()
+                .distinctUntilChanged()
+                .collectLatest { isFavorite ->
+                    mediaSession?.setCustomLayout(buildCustomLayout(isFavorite))
+                }
         }
     }
 
@@ -255,28 +239,7 @@ class HaloPlaybackService : MediaSessionService() {
         }
     }
 
-    override fun onTaskRemoved(rootIntent: Intent?) {
-        super.onTaskRemoved(rootIntent)
-        if (::playerManager.isInitialized && playerManager.playbackState.value.isPlaying) {
-            // Keep foreground service running smoothly while audio is playing
-            return
-        }
-        try {
-            if (::playerManager.isInitialized) {
-                playerManager.stop()
-            }
-            isForegroundService = false
-            ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
-            val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            notificationManager.cancel(NOTIFICATION_ID)
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
-        stopSelf()
-    }
-
     override fun onDestroy() {
-        isForegroundService = false
         serviceScope.cancel()
         mediaSession?.run {
             release()

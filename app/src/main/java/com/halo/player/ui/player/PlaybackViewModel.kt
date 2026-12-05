@@ -2,29 +2,66 @@ package com.halo.player.ui.player
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.halo.player.domain.model.DownloadStatus
 import com.halo.player.domain.model.PlaybackState
 import com.halo.player.domain.model.SleepTimerState
 import com.halo.player.domain.model.Track
+import com.halo.player.domain.repository.AudioRepository
 import com.halo.player.domain.repository.PlaybackRepository
 import com.halo.player.domain.usecase.PlayQueueUseCase
 import com.halo.player.domain.usecase.PlayTrackUseCase
+import com.halo.player.download.OfflineDownloadManager
 import com.halo.player.smart.timer.SleepTimerManager
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChangedBy
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class PlaybackViewModel @Inject constructor(
     private val playbackRepository: PlaybackRepository,
     private val sleepTimerManager: SleepTimerManager,
     private val playTrackUseCase: PlayTrackUseCase,
-    private val playQueueUseCase: PlayQueueUseCase
+    private val playQueueUseCase: PlayQueueUseCase,
+    private val audioRepository: AudioRepository,
+    private val offlineDownloadManager: OfflineDownloadManager
 ) : ViewModel() {
 
     val playbackState: StateFlow<PlaybackState> = playbackRepository.playbackState
 
     val sleepTimerState: StateFlow<SleepTimerState> = sleepTimerManager.timerState
+
+    val currentTrackLive: StateFlow<Track?> = playbackState
+        .map { it.currentTrack }
+        .distinctUntilChangedBy { it?.id to it?.isFavorite }
+        .flatMapLatest { track ->
+            if (track == null) {
+                flowOf(null)
+            } else {
+                audioRepository.observeTrackById(track.id).map { saved ->
+                    if (saved != null) {
+                        track.copy(
+                            isFavorite = saved.isFavorite,
+                            localFilePath = saved.localFilePath,
+                            downloadStatus = saved.downloadStatus,
+                            downloadProgress = saved.downloadProgress,
+                            fileSizeBytes = saved.fileSizeBytes
+                        )
+                    } else {
+                        track
+                    }
+                }
+            }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     fun playTrack(track: Track) {
         viewModelScope.launch {
@@ -72,6 +109,39 @@ class PlaybackViewModel @Inject constructor(
 
     fun toggleRepeatMode() {
         playbackRepository.toggleRepeatMode()
+    }
+
+    fun toggleFavoriteCurrentTrack() {
+        val track = currentTrackLive.value ?: playbackState.value.currentTrack ?: return
+        viewModelScope.launch {
+            audioRepository.upsertTrackPreservingUserState(track)
+            audioRepository.toggleFavorite(track.id, !track.isFavorite)
+        }
+    }
+
+    fun downloadTrack(track: Track) {
+        viewModelScope.launch {
+            offlineDownloadManager.downloadTrack(track)
+        }
+    }
+
+    fun cancelOrDeleteDownload(track: Track) {
+        viewModelScope.launch {
+            when (track.downloadStatus) {
+                DownloadStatus.QUEUED, DownloadStatus.DOWNLOADING ->
+                    offlineDownloadManager.cancelDownload(track.id)
+                DownloadStatus.DOWNLOADED ->
+                    offlineDownloadManager.deleteDownloadedTrack(track.id)
+                else ->
+                    offlineDownloadManager.downloadTrack(track)
+            }
+        }
+    }
+
+    fun deleteDownloadedTrack(trackId: String) {
+        viewModelScope.launch {
+            offlineDownloadManager.deleteDownloadedTrack(trackId)
+        }
     }
 
     fun startSleepTimer(minutes: Int, stopAfterTrack: Boolean = false) {

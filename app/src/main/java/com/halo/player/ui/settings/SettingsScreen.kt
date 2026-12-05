@@ -1,5 +1,9 @@
 package com.halo.player.ui.settings
 
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -18,25 +22,26 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.BubbleChart
 import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.FastForward
+import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Opacity
-import androidx.compose.material.icons.rounded.OpenWith
-import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Speed
-import androidx.compose.material.icons.rounded.Subscriptions
+import androidx.compose.material.icons.rounded.Storage
+import androidx.compose.material.icons.rounded.Wifi
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,136 +49,194 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.halo.player.domain.model.AudioQuality
+import com.halo.player.overlay.PlayItFloatingBubbleService
 import com.halo.player.ui.player.SpeedSelectionDialog
 import com.halo.player.ui.theme.AccentPrimary
 import com.halo.player.ui.theme.DarkBackground
 import com.halo.player.ui.theme.DarkSurface
+import com.halo.player.ui.theme.DarkSurfaceVariant
 import com.halo.player.ui.theme.DividerColor
+import com.halo.player.ui.theme.ErrorColor
+import com.halo.player.ui.theme.OfflineGreen
 import com.halo.player.ui.theme.TextPrimary
 import com.halo.player.ui.theme.TextSecondary
+import java.util.Locale
 
 @Composable
 fun SettingsScreen(
     settingsViewModel: SettingsViewModel,
-    onNavigateToPermissions: () -> Unit = {},
     onNavigateToAbout: () -> Unit = {}
 ) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+
     val isDarkMode by settingsViewModel.isDarkMode.collectAsState()
     val seekInterval by settingsViewModel.seekInterval.collectAsState()
     val defaultPlaybackSpeed by settingsViewModel.defaultPlaybackSpeed.collectAsState()
     val pauseOnHeadphoneDisconnect by settingsViewModel.pauseOnHeadphoneDisconnect.collectAsState()
     val sleepTimerFading by settingsViewModel.sleepTimerFading.collectAsState()
-    val overlayPrefs by settingsViewModel.overlayPreferences.collectAsState()
 
+    val floatingBubbleEnabled by settingsViewModel.floatingBubbleEnabled.collectAsState()
+    val isBubbleActuallyRunning by PlayItFloatingBubbleService.isRunning.collectAsState()
+    val audioQuality by settingsViewModel.audioDownloadQuality.collectAsState()
+    val wifiOnlyDownload by settingsViewModel.wifiOnlyDownload.collectAsState()
+    val downloadedCount by settingsViewModel.downloadedCount.collectAsState()
+    val offlineStorageBytes by settingsViewModel.offlineStorageBytes.collectAsState()
+
+    var pendingOverlayEnable by remember { mutableStateOf(false) }
     var showSpeedDialog by remember { mutableStateOf(false) }
+    var showQualityDialog by remember { mutableStateOf(false) }
+    var showClearDownloadsDialog by remember { mutableStateOf(false) }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                settingsViewModel.refreshOfflineStorage()
+                if (pendingOverlayEnable) {
+                    pendingOverlayEnable = false
+                    if (Settings.canDrawOverlays(context)) {
+                        settingsViewModel.setFloatingBubbleEnabled(true)
+                        PlayItFloatingBubbleService.start(context)
+                        Toast.makeText(context, "Đã bật cửa sổ điều khiển nổi", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
 
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
             .background(DarkBackground),
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 20.dp)
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 24.dp)
     ) {
         item {
             Text(
                 text = "Cài đặt",
-                style = MaterialTheme.typography.headlineLarge,
+                style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
                 color = TextPrimary
             )
             Spacer(modifier = Modifier.height(20.dp))
         }
 
-        // Section: Media Companion & Bong bóng nổi
+        // Section: Tiện ích & Cửa sổ nổi
         item {
-            SettingsSectionTitle("Media Companion & Bong bóng nổi")
+            SettingsSectionTitle("Tiện ích & Cửa sổ nổi")
             Card(
                 colors = CardDefaults.cardColors(containerColor = DarkSurface),
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                // Kích thước bong bóng
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.BubbleChart, contentDescription = null, tint = AccentPrimary, modifier = Modifier.size(24.dp))
-                        Spacer(modifier = Modifier.width(14.dp))
-                        Text(
-                            text = "Kích thước bong bóng: ${(overlayPrefs.bubbleSizeScale * 100).toInt()}%",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = TextPrimary
-                        )
-                    }
-                    Slider(
-                        value = overlayPrefs.bubbleSizeScale,
-                        onValueChange = { settingsViewModel.setBubbleSize(it) },
-                        valueRange = 0.7f..1.5f,
-                        steps = 7,
-                        colors = SliderDefaults.colors(
-                            thumbColor = AccentPrimary,
-                            activeTrackColor = AccentPrimary
-                        ),
-                        modifier = Modifier.padding(top = 4.dp)
-                    )
-                }
-
-                HorizontalDivider(color = DividerColor)
-
-                // Độ mờ
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.Opacity, contentDescription = null, tint = AccentPrimary, modifier = Modifier.size(24.dp))
-                        Spacer(modifier = Modifier.width(14.dp))
-                        Text(
-                            text = "Độ trong suốt: ${(overlayPrefs.bubbleAlpha * 100).toInt()}%",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = TextPrimary
-                        )
-                    }
-                    Slider(
-                        value = overlayPrefs.bubbleAlpha,
-                        onValueChange = { settingsViewModel.setBubbleAlpha(it) },
-                        valueRange = 0.4f..1.0f,
-                        steps = 5,
-                        colors = SliderDefaults.colors(
-                            thumbColor = AccentPrimary,
-                            activeTrackColor = AccentPrimary
-                        ),
-                        modifier = Modifier.padding(top = 4.dp)
-                    )
-                }
-
-                HorizontalDivider(color = DividerColor)
-
-                // Hút viền
                 SettingsSwitchRow(
-                    icon = Icons.Rounded.OpenWith,
-                    title = "Tự động hút vào mép màn hình",
-                    subtitle = "Khi thả tay, bong bóng sẽ tự động bám sát mép trái hoặc phải",
-                    checked = overlayPrefs.edgeSnapping,
-                    onCheckedChange = { settingsViewModel.setEdgeSnapping(it) }
+                    icon = Icons.Rounded.BubbleChart,
+                    title = "Cửa sổ điều khiển nổi (Floating Bubble)",
+                    subtitle = "Hiển thị nút nổi điều khiển phát nhạc nhanh trên mọi ứng dụng",
+                    checked = floatingBubbleEnabled || isBubbleActuallyRunning,
+                    onCheckedChange = { enabled ->
+                        if (enabled) {
+                            if (Settings.canDrawOverlays(context)) {
+                                settingsViewModel.setFloatingBubbleEnabled(true)
+                                PlayItFloatingBubbleService.start(context)
+                            } else {
+                                pendingOverlayEnable = true
+                                Toast.makeText(
+                                    context,
+                                    "Vui lòng cấp quyền hiển thị trên ứng dụng khác",
+                                    Toast.LENGTH_LONG
+                                ).show()
+                                val intent = Intent(
+                                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                    Uri.parse("package:${context.packageName}")
+                                )
+                                runCatching { context.startActivity(intent) }
+                            }
+                        } else {
+                            pendingOverlayEnable = false
+                            settingsViewModel.setFloatingBubbleEnabled(false)
+                            PlayItFloatingBubbleService.stop(context)
+                        }
+                    }
                 )
+            }
+            Spacer(modifier = Modifier.height(20.dp))
+        }
 
-                HorizontalDivider(color = DividerColor)
-
-                // Ưu tiên YouTube
-                SettingsSwitchRow(
-                    icon = Icons.Rounded.Subscriptions,
-                    title = "Ưu tiên phiên phát YouTube",
-                    subtitle = "Tự động chọn điều khiển YouTube khi có nhiều ứng dụng phát cùng lúc",
-                    checked = overlayPrefs.prioritizeYouTube,
-                    onCheckedChange = { settingsViewModel.setPrioritizeYouTube(it) }
-                )
-
-                HorizontalDivider(color = DividerColor)
-
-                // Cấp quyền
+        // Section: Tải nhạc & Bộ nhớ ngoại tuyến
+        item {
+            SettingsSectionTitle("Tải âm thanh & Ngoại tuyến")
+            Card(
+                colors = CardDefaults.cardColors(containerColor = DarkSurface),
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
                 SettingsClickableRow(
-                    icon = Icons.Rounded.Security,
-                    title = "Thiết lập quyền hệ thống",
-                    subtitle = "Quản lý quyền hiển thị nổi và truy cập thông báo media",
-                    onClick = onNavigateToPermissions
+                    icon = Icons.Rounded.GraphicEq,
+                    title = "Chất lượng tải âm thanh",
+                    subtitle = audioQuality.label,
+                    onClick = { showQualityDialog = true }
                 )
+                HorizontalDivider(color = DividerColor)
+                SettingsSwitchRow(
+                    icon = Icons.Rounded.Wifi,
+                    title = "Chỉ tải nhạc khi có Wi-Fi",
+                    subtitle = "Tiết kiệm dung lượng 4G/5G khi tải bài hát hoặc playlist",
+                    checked = wifiOnlyDownload,
+                    onCheckedChange = { settingsViewModel.setWifiOnlyDownload(it) }
+                )
+                HorizontalDivider(color = DividerColor)
+                val mbText = String.format(Locale.US, "%.2f MB", offlineStorageBytes / (1024.0 * 1024.0))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Storage,
+                        contentDescription = null,
+                        tint = OfflineGreen,
+                        modifier = Modifier.size(24.dp)
+                    )
+                    Spacer(modifier = Modifier.width(14.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Dung lượng nhạc ngoại tuyến",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = TextPrimary
+                        )
+                        Text(
+                            text = "$mbText • $downloadedCount bài hát đã lưu",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = TextSecondary
+                        )
+                    }
+                    if (offlineStorageBytes > 0L || downloadedCount > 0) {
+                        TextButton(onClick = { showClearDownloadsDialog = true }) {
+                            Icon(
+                                imageVector = Icons.Rounded.DeleteSweep,
+                                contentDescription = null,
+                                tint = ErrorColor,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Xóa hết", color = ErrorColor)
+                        }
+                    }
+                }
             }
             Spacer(modifier = Modifier.height(20.dp))
         }
@@ -261,7 +324,6 @@ fun SettingsScreen(
                     onClick = onNavigateToAbout
                 )
             }
-            Spacer(modifier = Modifier.height(90.dp))
         }
     }
 
@@ -275,6 +337,84 @@ fun SettingsScreen(
             onDismiss = { showSpeedDialog = false }
         )
     }
+
+    if (showQualityDialog) {
+        AudioQualitySelectionDialog(
+            currentQuality = audioQuality,
+            onSelect = { quality ->
+                settingsViewModel.setAudioDownloadQuality(quality)
+                showQualityDialog = false
+            },
+            onDismiss = { showQualityDialog = false }
+        )
+    }
+
+    if (showClearDownloadsDialog) {
+        AlertDialog(
+            onDismissRequest = { showClearDownloadsDialog = false },
+            title = { Text("Xóa toàn bộ file đã tải?", color = TextPrimary) },
+            text = {
+                Text(
+                    text = "Tất cả file âm thanh ngoại tuyến sẽ bị xóa khỏi bộ nhớ máy. Các bài hát trong Playlist hay Yêu thích vẫn được giữ nguyên.",
+                    color = TextSecondary
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showClearDownloadsDialog = false
+                        settingsViewModel.clearAllOfflineDownloads {
+                            Toast.makeText(context, "Đã xóa toàn bộ file ngoại tuyến", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                ) {
+                    Text("Xóa hết", color = ErrorColor, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showClearDownloadsDialog = false }) {
+                    Text("Hủy", color = TextSecondary)
+                }
+            },
+            containerColor = DarkSurfaceVariant
+        )
+    }
+}
+
+@Composable
+private fun AudioQualitySelectionDialog(
+    currentQuality: AudioQuality,
+    onSelect: (AudioQuality) -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Chất lượng tải âm thanh", color = TextPrimary) },
+        text = {
+            Column {
+                AudioQuality.entries.forEach { quality ->
+                    val selected = quality == currentQuality
+                    TextButton(
+                        onClick = { onSelect(quality) },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = quality.label,
+                            color = if (selected) OfflineGreen else TextPrimary,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Đóng", color = TextSecondary)
+            }
+        },
+        containerColor = DarkSurfaceVariant
+    )
 }
 
 @Composable
@@ -282,7 +422,7 @@ fun SettingsSectionTitle(title: String) {
     Text(
         text = title,
         style = MaterialTheme.typography.labelSmall,
-        color = AccentPrimary,
+        color = OfflineGreen,
         modifier = Modifier.padding(bottom = 8.dp, start = 4.dp)
     )
 }
@@ -298,22 +438,39 @@ fun SettingsSwitchRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .clickable { onCheckedChange(!checked) }
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(icon, contentDescription = null, tint = AccentPrimary, modifier = Modifier.size(24.dp))
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = OfflineGreen,
+            modifier = Modifier.size(24.dp)
+        )
         Spacer(modifier = Modifier.width(14.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = title, style = MaterialTheme.typography.titleMedium, color = TextPrimary)
-            Text(text = subtitle, style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = TextPrimary
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = TextSecondary,
+                lineHeight = 16.sp
+            )
         }
         Spacer(modifier = Modifier.width(8.dp))
         Switch(
             checked = checked,
             onCheckedChange = onCheckedChange,
             colors = SwitchDefaults.colors(
-                checkedThumbColor = TextPrimary,
-                checkedTrackColor = AccentPrimary
+                checkedThumbColor = Color.Black,
+                checkedTrackColor = OfflineGreen,
+                uncheckedThumbColor = TextSecondary,
+                uncheckedTrackColor = DividerColor
             )
         )
     }
@@ -333,11 +490,24 @@ fun SettingsClickableRow(
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(icon, contentDescription = null, tint = AccentPrimary, modifier = Modifier.size(24.dp))
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = OfflineGreen,
+            modifier = Modifier.size(24.dp)
+        )
         Spacer(modifier = Modifier.width(14.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = title, style = MaterialTheme.typography.titleMedium, color = TextPrimary)
-            Text(text = subtitle, style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = TextPrimary
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = TextSecondary
+            )
         }
     }
 }

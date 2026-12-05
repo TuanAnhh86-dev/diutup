@@ -4,10 +4,23 @@
 -keep class androidx.media3.** { *; }
 -dontwarn androidx.media3.**
 
-# Hilt & Dagger
+# Hilt, Hilt Work & Dagger
 -keep class dagger.hilt.** { *; }
+-keep class androidx.hilt.** { *; }
 -dontwarn dagger.hilt.**
+-dontwarn androidx.hilt.**
 -dontwarn javax.annotation.**
+
+# WorkManager
+-keep class androidx.work.** { *; }
+-keep class * extends androidx.work.ListenableWorker {
+    public <init>(android.content.Context, androidx.work.WorkerParameters);
+}
+-dontwarn androidx.work.**
+
+# Palette
+-keep class androidx.palette.** { *; }
+-dontwarn androidx.palette.**
 
 # NewPipeExtractor & Mozilla Rhino JS Engine
 -keep class org.schabi.newpipe.** { *; }
@@ -31,12 +44,12 @@
 -keepnames class kotlinx.coroutines.internal.MainDispatcherFactory {}
 -keepnames class kotlinx.coroutines.CoroutineExceptionHandler {}
 
-# Preserve Domain Models, DI, YouTube Extractor & Playback Services
+# Preserve Domain Models, Offline Download Workers, Overlay Bubble, YouTube Extractor & Playback Services
 -keep class com.halo.player.domain.model.** { *; }
 -keep class com.halo.player.playback.service.** { *; }
+-keep class com.halo.player.download.** { *; }
+-keep class com.halo.player.overlay.** { *; }
 -keep class com.halo.player.integration.youtube.** { *; }
--keep class com.halo.player.companion.blackscreen.** { *; }
--keep class com.halo.player.companion.bubble.** { *; }
 
 # Coil Image Loader
 -keep class coil.** { *; }

@@ -2,39 +2,48 @@ package com.halo.player.data.mapper
 
 import com.halo.player.core.database.entity.TrackEntity
 import com.halo.player.domain.model.AudioSourceType
+import com.halo.player.domain.model.DownloadStatus
 import com.halo.player.domain.model.Track
 
 fun TrackEntity.toDomain(): Track {
-    val type = try {
-        AudioSourceType.valueOf(this.sourceType)
-    } catch (e: Exception) {
-        AudioSourceType.LOCAL
-    }
+    val mappedSource = runCatching { AudioSourceType.valueOf(sourceType) }
+        .getOrDefault(AudioSourceType.LOCAL)
+    val mappedDownload = runCatching { DownloadStatus.valueOf(downloadStatus) }
+        .getOrDefault(DownloadStatus.NONE)
+
     return Track(
-        id = this.id,
-        title = this.title,
-        artist = this.artist,
-        album = this.album,
-        durationMs = this.durationMs,
-        mediaUri = this.mediaUri,
-        artworkUri = this.artworkUri,
-        sourceType = type,
-        dateAdded = this.dateAdded,
-        isFavorite = this.isFavorite
+        id = id,
+        title = title,
+        artist = artist,
+        album = album,
+        durationMs = durationMs,
+        mediaUri = mediaUri,
+        artworkUri = artworkUri,
+        sourceType = mappedSource,
+        dateAdded = dateAdded,
+        isFavorite = isFavorite,
+        localFilePath = localFilePath,
+        downloadStatus = mappedDownload,
+        downloadProgress = downloadProgress,
+        fileSizeBytes = fileSizeBytes
     )
 }
 
 fun Track.toEntity(): TrackEntity {
     return TrackEntity(
-        id = this.id,
-        title = this.title,
-        artist = this.artist,
-        album = this.album,
-        durationMs = this.durationMs,
-        mediaUri = this.mediaUri,
-        artworkUri = this.artworkUri,
-        sourceType = this.sourceType.name,
-        dateAdded = this.dateAdded,
-        isFavorite = this.isFavorite
+        id = id,
+        title = title,
+        artist = artist,
+        album = album,
+        durationMs = durationMs,
+        mediaUri = mediaUri,
+        artworkUri = artworkUri,
+        sourceType = sourceType.name,
+        dateAdded = dateAdded,
+        isFavorite = isFavorite,
+        localFilePath = localFilePath,
+        downloadStatus = downloadStatus.name,
+        downloadProgress = downloadProgress,
+        fileSizeBytes = fileSizeBytes
     )
 }

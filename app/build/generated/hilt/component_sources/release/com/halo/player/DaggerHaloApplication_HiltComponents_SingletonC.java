@@ -2,51 +2,58 @@ package com.halo.player;
 
 import android.app.Activity;
 import android.app.Service;
+import android.content.Context;
 import android.view.View;
 import androidx.fragment.app.Fragment;
+import androidx.hilt.work.HiltWorkerFactory;
+import androidx.hilt.work.WorkerAssistedFactory;
+import androidx.hilt.work.WorkerFactoryModule_ProvideFactoryFactory;
 import androidx.lifecycle.SavedStateHandle;
 import androidx.lifecycle.ViewModel;
 import androidx.media3.common.AudioAttributes;
 import androidx.media3.datasource.DataSource;
+import androidx.work.ListenableWorker;
+import androidx.work.WorkerParameters;
 import coil.ImageLoader;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableSet;
-import com.halo.player.companion.bubble.PlayItFloatingBubbleService;
-import com.halo.player.companion.bubble.PlayItFloatingBubbleService_MembersInjector;
-import com.halo.player.companion.media.MediaSessionCompanion;
-import com.halo.player.companion.media.PlayItNotificationListenerService;
-import com.halo.player.companion.media.PlayItNotificationListenerService_MembersInjector;
 import com.halo.player.core.database.AppDatabase;
 import com.halo.player.core.database.dao.HistoryDao;
+import com.halo.player.core.database.dao.PlaybackStateDao;
 import com.halo.player.core.database.dao.PlaylistDao;
 import com.halo.player.core.database.dao.TrackDao;
 import com.halo.player.core.datastore.HaloPreferences;
-import com.halo.player.core.datastore.PlayItOverlayPreferencesImpl;
 import com.halo.player.data.repository.AudioRepositoryImpl;
 import com.halo.player.data.repository.HistoryRepositoryImpl;
 import com.halo.player.data.repository.PlaylistRepositoryImpl;
 import com.halo.player.di.DatabaseModule_ProvideAppDatabaseFactory;
 import com.halo.player.di.DatabaseModule_ProvideHistoryDaoFactory;
+import com.halo.player.di.DatabaseModule_ProvidePlaybackStateDaoFactory;
 import com.halo.player.di.DatabaseModule_ProvidePlaylistDaoFactory;
 import com.halo.player.di.DatabaseModule_ProvideTrackDaoFactory;
 import com.halo.player.di.NetworkModule_ProvideImageLoaderFactory;
 import com.halo.player.di.NetworkModule_ProvideOkHttpClientFactory;
 import com.halo.player.di.PlaybackModule_ProvideAudioAttributesFactory;
 import com.halo.player.di.PlaybackModule_ProvideDataSourceFactoryFactory;
+import com.halo.player.domain.usecase.ImportYouTubePlaylistUseCase;
 import com.halo.player.domain.usecase.PlayQueueUseCase;
 import com.halo.player.domain.usecase.PlayTrackUseCase;
 import com.halo.player.domain.usecase.PlaylistUseCases;
 import com.halo.player.domain.usecase.ScanLocalMediaUseCase;
+import com.halo.player.download.AudioDownloadWorker;
+import com.halo.player.download.AudioDownloadWorker_AssistedFactory;
+import com.halo.player.download.OfflineDownloadManager;
 import com.halo.player.integration.local.LocalMediaStoreScanner;
 import com.halo.player.integration.youtube.OkHttpDownloader;
 import com.halo.player.integration.youtube.YouTubeStreamExtractor;
+import com.halo.player.overlay.PlayItFloatingBubbleService;
+import com.halo.player.overlay.PlayItFloatingBubbleService_MembersInjector;
 import com.halo.player.playback.controller.PlaybackConnectionManager;
 import com.halo.player.playback.player.PlayerManager;
 import com.halo.player.playback.queue.QueueManager;
+import com.halo.player.playback.service.CoilBitmapLoader;
 import com.halo.player.playback.service.HaloPlaybackService;
 import com.halo.player.playback.service.HaloPlaybackService_MembersInjector;
-import com.halo.player.playback.service.PlayItMediaActionReceiver;
-import com.halo.player.playback.service.PlayItMediaActionReceiver_MembersInjector;
 import com.halo.player.smart.timer.SleepTimerManager;
 import com.halo.player.ui.home.HomeViewModel;
 import com.halo.player.ui.home.HomeViewModel_HiltModules;
@@ -60,6 +67,10 @@ import com.halo.player.ui.player.PlaybackViewModel;
 import com.halo.player.ui.player.PlaybackViewModel_HiltModules;
 import com.halo.player.ui.player.PlaybackViewModel_HiltModules_BindsModule_Binds_LazyMapKey;
 import com.halo.player.ui.player.PlaybackViewModel_HiltModules_KeyModule_Provide_LazyMapKey;
+import com.halo.player.ui.playlist.PlaylistDetailViewModel;
+import com.halo.player.ui.playlist.PlaylistDetailViewModel_HiltModules;
+import com.halo.player.ui.playlist.PlaylistDetailViewModel_HiltModules_BindsModule_Binds_LazyMapKey;
+import com.halo.player.ui.playlist.PlaylistDetailViewModel_HiltModules_KeyModule_Provide_LazyMapKey;
 import com.halo.player.ui.search.SearchViewModel;
 import com.halo.player.ui.search.SearchViewModel_HiltModules;
 import com.halo.player.ui.search.SearchViewModel_HiltModules_BindsModule_Binds_LazyMapKey;
@@ -88,6 +99,7 @@ import dagger.internal.DoubleCheck;
 import dagger.internal.LazyClassKeyMap;
 import dagger.internal.Preconditions;
 import dagger.internal.Provider;
+import dagger.internal.SingleCheck;
 import java.util.Map;
 import java.util.Set;
 import javax.annotation.processing.Generated;
@@ -416,6 +428,14 @@ public final class DaggerHaloApplication_HiltComponents_SingletonC {
 
     }
 
+    private PlaylistUseCases playlistUseCases() {
+      return new PlaylistUseCases(singletonCImpl.playlistRepositoryImplProvider.get());
+    }
+
+    private ImportYouTubePlaylistUseCase importYouTubePlaylistUseCase() {
+      return new ImportYouTubePlaylistUseCase(singletonCImpl.youTubeStreamExtractorProvider.get(), playlistUseCases(), singletonCImpl.offlineDownloadManagerProvider.get());
+    }
+
     @Override
     public void injectMainActivity(MainActivity mainActivity) {
       injectMainActivity2(mainActivity);
@@ -428,7 +448,7 @@ public final class DaggerHaloApplication_HiltComponents_SingletonC {
 
     @Override
     public Map<Class<?>, Boolean> getViewModelKeys() {
-      return LazyClassKeyMap.<Boolean>of(ImmutableMap.<String, Boolean>of(HomeViewModel_HiltModules_KeyModule_Provide_LazyMapKey.lazyClassKeyName, HomeViewModel_HiltModules.KeyModule.provide(), LibraryViewModel_HiltModules_KeyModule_Provide_LazyMapKey.lazyClassKeyName, LibraryViewModel_HiltModules.KeyModule.provide(), PlaybackViewModel_HiltModules_KeyModule_Provide_LazyMapKey.lazyClassKeyName, PlaybackViewModel_HiltModules.KeyModule.provide(), SearchViewModel_HiltModules_KeyModule_Provide_LazyMapKey.lazyClassKeyName, SearchViewModel_HiltModules.KeyModule.provide(), SettingsViewModel_HiltModules_KeyModule_Provide_LazyMapKey.lazyClassKeyName, SettingsViewModel_HiltModules.KeyModule.provide()));
+      return LazyClassKeyMap.<Boolean>of(ImmutableMap.<String, Boolean>builderWithExpectedSize(6).put(HomeViewModel_HiltModules_KeyModule_Provide_LazyMapKey.lazyClassKeyName, HomeViewModel_HiltModules.KeyModule.provide()).put(LibraryViewModel_HiltModules_KeyModule_Provide_LazyMapKey.lazyClassKeyName, LibraryViewModel_HiltModules.KeyModule.provide()).put(PlaybackViewModel_HiltModules_KeyModule_Provide_LazyMapKey.lazyClassKeyName, PlaybackViewModel_HiltModules.KeyModule.provide()).put(PlaylistDetailViewModel_HiltModules_KeyModule_Provide_LazyMapKey.lazyClassKeyName, PlaylistDetailViewModel_HiltModules.KeyModule.provide()).put(SearchViewModel_HiltModules_KeyModule_Provide_LazyMapKey.lazyClassKeyName, SearchViewModel_HiltModules.KeyModule.provide()).put(SettingsViewModel_HiltModules_KeyModule_Provide_LazyMapKey.lazyClassKeyName, SettingsViewModel_HiltModules.KeyModule.provide()).build());
     }
 
     @Override
@@ -448,11 +468,14 @@ public final class DaggerHaloApplication_HiltComponents_SingletonC {
 
     private MainActivity injectMainActivity2(MainActivity instance) {
       MainActivity_MembersInjector.injectYouTubeStreamExtractor(instance, singletonCImpl.youTubeStreamExtractorProvider.get());
+      MainActivity_MembersInjector.injectImportYouTubePlaylistUseCase(instance, importYouTubePlaylistUseCase());
       return instance;
     }
   }
 
   private static final class ViewModelCImpl extends HaloApplication_HiltComponents.ViewModelC {
+    private final SavedStateHandle savedStateHandle;
+
     private final SingletonCImpl singletonCImpl;
 
     private final ActivityRetainedCImpl activityRetainedCImpl;
@@ -465,6 +488,8 @@ public final class DaggerHaloApplication_HiltComponents_SingletonC {
 
     private Provider<PlaybackViewModel> playbackViewModelProvider;
 
+    private Provider<PlaylistDetailViewModel> playlistDetailViewModelProvider;
+
     private Provider<SearchViewModel> searchViewModelProvider;
 
     private Provider<SettingsViewModel> settingsViewModelProvider;
@@ -474,7 +499,7 @@ public final class DaggerHaloApplication_HiltComponents_SingletonC {
         ViewModelLifecycle viewModelLifecycleParam) {
       this.singletonCImpl = singletonCImpl;
       this.activityRetainedCImpl = activityRetainedCImpl;
-
+      this.savedStateHandle = savedStateHandleParam;
       initialize(savedStateHandleParam, viewModelLifecycleParam);
 
     }
@@ -487,12 +512,16 @@ public final class DaggerHaloApplication_HiltComponents_SingletonC {
       return new PlaylistUseCases(singletonCImpl.playlistRepositoryImplProvider.get());
     }
 
+    private ImportYouTubePlaylistUseCase importYouTubePlaylistUseCase() {
+      return new ImportYouTubePlaylistUseCase(singletonCImpl.youTubeStreamExtractorProvider.get(), playlistUseCases(), singletonCImpl.offlineDownloadManagerProvider.get());
+    }
+
     private PlayTrackUseCase playTrackUseCase() {
-      return new PlayTrackUseCase(singletonCImpl.playbackConnectionManagerProvider.get(), singletonCImpl.historyRepositoryImplProvider.get());
+      return new PlayTrackUseCase(singletonCImpl.playbackConnectionManagerProvider.get(), singletonCImpl.historyRepositoryImplProvider.get(), singletonCImpl.audioRepositoryImplProvider.get());
     }
 
     private PlayQueueUseCase playQueueUseCase() {
-      return new PlayQueueUseCase(singletonCImpl.playbackConnectionManagerProvider.get(), singletonCImpl.historyRepositoryImplProvider.get());
+      return new PlayQueueUseCase(singletonCImpl.playbackConnectionManagerProvider.get(), singletonCImpl.historyRepositoryImplProvider.get(), singletonCImpl.audioRepositoryImplProvider.get());
     }
 
     @SuppressWarnings("unchecked")
@@ -501,13 +530,14 @@ public final class DaggerHaloApplication_HiltComponents_SingletonC {
       this.homeViewModelProvider = new SwitchingProvider<>(singletonCImpl, activityRetainedCImpl, viewModelCImpl, 0);
       this.libraryViewModelProvider = new SwitchingProvider<>(singletonCImpl, activityRetainedCImpl, viewModelCImpl, 1);
       this.playbackViewModelProvider = new SwitchingProvider<>(singletonCImpl, activityRetainedCImpl, viewModelCImpl, 2);
-      this.searchViewModelProvider = new SwitchingProvider<>(singletonCImpl, activityRetainedCImpl, viewModelCImpl, 3);
-      this.settingsViewModelProvider = new SwitchingProvider<>(singletonCImpl, activityRetainedCImpl, viewModelCImpl, 4);
+      this.playlistDetailViewModelProvider = new SwitchingProvider<>(singletonCImpl, activityRetainedCImpl, viewModelCImpl, 3);
+      this.searchViewModelProvider = new SwitchingProvider<>(singletonCImpl, activityRetainedCImpl, viewModelCImpl, 4);
+      this.settingsViewModelProvider = new SwitchingProvider<>(singletonCImpl, activityRetainedCImpl, viewModelCImpl, 5);
     }
 
     @Override
     public Map<Class<?>, javax.inject.Provider<ViewModel>> getHiltViewModelMap() {
-      return LazyClassKeyMap.<javax.inject.Provider<ViewModel>>of(ImmutableMap.<String, javax.inject.Provider<ViewModel>>of(HomeViewModel_HiltModules_BindsModule_Binds_LazyMapKey.lazyClassKeyName, ((Provider) homeViewModelProvider), LibraryViewModel_HiltModules_BindsModule_Binds_LazyMapKey.lazyClassKeyName, ((Provider) libraryViewModelProvider), PlaybackViewModel_HiltModules_BindsModule_Binds_LazyMapKey.lazyClassKeyName, ((Provider) playbackViewModelProvider), SearchViewModel_HiltModules_BindsModule_Binds_LazyMapKey.lazyClassKeyName, ((Provider) searchViewModelProvider), SettingsViewModel_HiltModules_BindsModule_Binds_LazyMapKey.lazyClassKeyName, ((Provider) settingsViewModelProvider)));
+      return LazyClassKeyMap.<javax.inject.Provider<ViewModel>>of(ImmutableMap.<String, javax.inject.Provider<ViewModel>>builderWithExpectedSize(6).put(HomeViewModel_HiltModules_BindsModule_Binds_LazyMapKey.lazyClassKeyName, ((Provider) homeViewModelProvider)).put(LibraryViewModel_HiltModules_BindsModule_Binds_LazyMapKey.lazyClassKeyName, ((Provider) libraryViewModelProvider)).put(PlaybackViewModel_HiltModules_BindsModule_Binds_LazyMapKey.lazyClassKeyName, ((Provider) playbackViewModelProvider)).put(PlaylistDetailViewModel_HiltModules_BindsModule_Binds_LazyMapKey.lazyClassKeyName, ((Provider) playlistDetailViewModelProvider)).put(SearchViewModel_HiltModules_BindsModule_Binds_LazyMapKey.lazyClassKeyName, ((Provider) searchViewModelProvider)).put(SettingsViewModel_HiltModules_BindsModule_Binds_LazyMapKey.lazyClassKeyName, ((Provider) settingsViewModelProvider)).build());
     }
 
     @Override
@@ -537,19 +567,22 @@ public final class DaggerHaloApplication_HiltComponents_SingletonC {
       public T get() {
         switch (id) {
           case 0: // com.halo.player.ui.home.HomeViewModel 
-          return (T) new HomeViewModel(singletonCImpl.audioRepositoryImplProvider.get(), singletonCImpl.historyRepositoryImplProvider.get(), viewModelCImpl.scanLocalMediaUseCase(), singletonCImpl.youTubeStreamExtractorProvider.get());
+          return (T) new HomeViewModel(singletonCImpl.audioRepositoryImplProvider.get(), singletonCImpl.historyRepositoryImplProvider.get(), viewModelCImpl.scanLocalMediaUseCase(), singletonCImpl.youTubeStreamExtractorProvider.get(), singletonCImpl.offlineDownloadManagerProvider.get(), viewModelCImpl.importYouTubePlaylistUseCase(), singletonCImpl.haloPreferencesProvider.get());
 
           case 1: // com.halo.player.ui.library.LibraryViewModel 
-          return (T) new LibraryViewModel(singletonCImpl.audioRepositoryImplProvider.get(), viewModelCImpl.playlistUseCases(), singletonCImpl.historyRepositoryImplProvider.get());
+          return (T) new LibraryViewModel(singletonCImpl.audioRepositoryImplProvider.get(), viewModelCImpl.playlistUseCases(), singletonCImpl.historyRepositoryImplProvider.get(), singletonCImpl.offlineDownloadManagerProvider.get(), viewModelCImpl.scanLocalMediaUseCase());
 
           case 2: // com.halo.player.ui.player.PlaybackViewModel 
-          return (T) new PlaybackViewModel(singletonCImpl.playbackConnectionManagerProvider.get(), singletonCImpl.sleepTimerManagerProvider.get(), viewModelCImpl.playTrackUseCase(), viewModelCImpl.playQueueUseCase());
+          return (T) new PlaybackViewModel(singletonCImpl.playbackConnectionManagerProvider.get(), singletonCImpl.sleepTimerManagerProvider.get(), viewModelCImpl.playTrackUseCase(), viewModelCImpl.playQueueUseCase(), singletonCImpl.audioRepositoryImplProvider.get(), singletonCImpl.offlineDownloadManagerProvider.get());
 
-          case 3: // com.halo.player.ui.search.SearchViewModel 
-          return (T) new SearchViewModel(singletonCImpl.audioRepositoryImplProvider.get(), singletonCImpl.youTubeStreamExtractorProvider.get());
+          case 3: // com.halo.player.ui.playlist.PlaylistDetailViewModel 
+          return (T) new PlaylistDetailViewModel(viewModelCImpl.savedStateHandle, viewModelCImpl.playlistUseCases(), singletonCImpl.audioRepositoryImplProvider.get(), singletonCImpl.offlineDownloadManagerProvider.get());
 
-          case 4: // com.halo.player.ui.settings.SettingsViewModel 
-          return (T) new SettingsViewModel(singletonCImpl.haloPreferencesProvider.get(), singletonCImpl.playItOverlayPreferencesImplProvider.get());
+          case 4: // com.halo.player.ui.search.SearchViewModel 
+          return (T) new SearchViewModel(singletonCImpl.audioRepositoryImplProvider.get(), singletonCImpl.youTubeStreamExtractorProvider.get(), singletonCImpl.offlineDownloadManagerProvider.get(), viewModelCImpl.importYouTubePlaylistUseCase());
+
+          case 5: // com.halo.player.ui.settings.SettingsViewModel 
+          return (T) new SettingsViewModel(singletonCImpl.haloPreferencesProvider.get(), singletonCImpl.offlineDownloadManagerProvider.get(), singletonCImpl.audioRepositoryImplProvider.get());
 
           default: throw new AssertionError(id);
         }
@@ -640,34 +673,23 @@ public final class DaggerHaloApplication_HiltComponents_SingletonC {
     }
 
     @Override
-    public void injectPlayItNotificationListenerService(
-        PlayItNotificationListenerService playItNotificationListenerService) {
-      injectPlayItNotificationListenerService2(playItNotificationListenerService);
-    }
-
-    @Override
     public void injectHaloPlaybackService(HaloPlaybackService haloPlaybackService) {
       injectHaloPlaybackService2(haloPlaybackService);
     }
 
     private PlayItFloatingBubbleService injectPlayItFloatingBubbleService2(
         PlayItFloatingBubbleService instance) {
-      PlayItFloatingBubbleService_MembersInjector.injectOverlayPreferences(instance, singletonCImpl.playItOverlayPreferencesImplProvider.get());
       PlayItFloatingBubbleService_MembersInjector.injectPlaybackRepository(instance, singletonCImpl.playbackConnectionManagerProvider.get());
-      PlayItFloatingBubbleService_MembersInjector.injectMediaSessionCompanion(instance, singletonCImpl.mediaSessionCompanionProvider.get());
+      PlayItFloatingBubbleService_MembersInjector.injectPreferences(instance, singletonCImpl.haloPreferencesProvider.get());
+      PlayItFloatingBubbleService_MembersInjector.injectImageLoader(instance, singletonCImpl.provideImageLoaderProvider.get());
       return instance;
     }
 
-    private PlayItNotificationListenerService injectPlayItNotificationListenerService2(
-        PlayItNotificationListenerService instance2) {
-      PlayItNotificationListenerService_MembersInjector.injectMediaSessionCompanion(instance2, singletonCImpl.mediaSessionCompanionProvider.get());
+    private HaloPlaybackService injectHaloPlaybackService2(HaloPlaybackService instance2) {
+      HaloPlaybackService_MembersInjector.injectPlayerManager(instance2, playerManagerProvider.get());
+      HaloPlaybackService_MembersInjector.injectAudioRepository(instance2, singletonCImpl.audioRepositoryImplProvider.get());
+      HaloPlaybackService_MembersInjector.injectCoilBitmapLoader(instance2, singletonCImpl.coilBitmapLoaderProvider.get());
       return instance2;
-    }
-
-    private HaloPlaybackService injectHaloPlaybackService2(HaloPlaybackService instance3) {
-      HaloPlaybackService_MembersInjector.injectPlayerManager(instance3, playerManagerProvider.get());
-      HaloPlaybackService_MembersInjector.injectAudioRepository(instance3, singletonCImpl.audioRepositoryImplProvider.get());
-      return instance3;
     }
 
     private static final class SwitchingProvider<T> implements Provider<T> {
@@ -688,7 +710,7 @@ public final class DaggerHaloApplication_HiltComponents_SingletonC {
       public T get() {
         switch (id) {
           case 0: // com.halo.player.playback.player.PlayerManager 
-          return (T) new PlayerManager(ApplicationContextModule_ProvideContextFactory.provideContext(singletonCImpl.applicationContextModule), singletonCImpl.queueManagerProvider.get(), singletonCImpl.provideDataSourceFactoryProvider.get(), singletonCImpl.provideAudioAttributesProvider.get(), singletonCImpl.youTubeStreamExtractorProvider.get(), singletonCImpl.haloPreferencesProvider.get());
+          return (T) new PlayerManager(ApplicationContextModule_ProvideContextFactory.provideContext(singletonCImpl.applicationContextModule), singletonCImpl.queueManagerProvider.get(), singletonCImpl.provideDataSourceFactoryProvider.get(), singletonCImpl.provideAudioAttributesProvider.get(), singletonCImpl.youTubeStreamExtractorProvider.get(), singletonCImpl.audioRepositoryImplProvider.get(), singletonCImpl.playbackStateDao(), singletonCImpl.haloPreferencesProvider.get());
 
           default: throw new AssertionError(id);
         }
@@ -707,33 +729,35 @@ public final class DaggerHaloApplication_HiltComponents_SingletonC {
 
     private Provider<ImageLoader> provideImageLoaderProvider;
 
-    private Provider<QueueManager> queueManagerProvider;
-
-    private Provider<PlaybackConnectionManager> playbackConnectionManagerProvider;
+    private Provider<YouTubeStreamExtractor> youTubeStreamExtractorProvider;
 
     private Provider<AppDatabase> provideAppDatabaseProvider;
+
+    private Provider<HaloPreferences> haloPreferencesProvider;
+
+    private Provider<AudioDownloadWorker_AssistedFactory> audioDownloadWorker_AssistedFactoryProvider;
+
+    private Provider<PlaylistRepositoryImpl> playlistRepositoryImplProvider;
 
     private Provider<LocalMediaStoreScanner> localMediaStoreScannerProvider;
 
     private Provider<AudioRepositoryImpl> audioRepositoryImplProvider;
 
-    private Provider<YouTubeStreamExtractor> youTubeStreamExtractorProvider;
+    private Provider<OfflineDownloadManager> offlineDownloadManagerProvider;
 
     private Provider<HistoryRepositoryImpl> historyRepositoryImplProvider;
 
-    private Provider<PlaylistRepositoryImpl> playlistRepositoryImplProvider;
+    private Provider<QueueManager> queueManagerProvider;
 
-    private Provider<HaloPreferences> haloPreferencesProvider;
+    private Provider<PlaybackConnectionManager> playbackConnectionManagerProvider;
 
     private Provider<SleepTimerManager> sleepTimerManagerProvider;
-
-    private Provider<PlayItOverlayPreferencesImpl> playItOverlayPreferencesImplProvider;
-
-    private Provider<MediaSessionCompanion> mediaSessionCompanionProvider;
 
     private Provider<DataSource.Factory> provideDataSourceFactoryProvider;
 
     private Provider<AudioAttributes> provideAudioAttributesProvider;
+
+    private Provider<CoilBitmapLoader> coilBitmapLoaderProvider;
 
     private SingletonCImpl(ApplicationContextModule applicationContextModuleParam) {
       this.applicationContextModule = applicationContextModuleParam;
@@ -745,12 +769,25 @@ public final class DaggerHaloApplication_HiltComponents_SingletonC {
       return DatabaseModule_ProvideTrackDaoFactory.provideTrackDao(provideAppDatabaseProvider.get());
     }
 
-    private HistoryDao historyDao() {
-      return DatabaseModule_ProvideHistoryDaoFactory.provideHistoryDao(provideAppDatabaseProvider.get());
+    private Map<String, javax.inject.Provider<WorkerAssistedFactory<? extends ListenableWorker>>> mapOfStringAndProviderOfWorkerAssistedFactoryOf(
+        ) {
+      return ImmutableMap.<String, javax.inject.Provider<WorkerAssistedFactory<? extends ListenableWorker>>>of("com.halo.player.download.AudioDownloadWorker", ((Provider) audioDownloadWorker_AssistedFactoryProvider));
+    }
+
+    private HiltWorkerFactory hiltWorkerFactory() {
+      return WorkerFactoryModule_ProvideFactoryFactory.provideFactory(mapOfStringAndProviderOfWorkerAssistedFactoryOf());
     }
 
     private PlaylistDao playlistDao() {
       return DatabaseModule_ProvidePlaylistDaoFactory.providePlaylistDao(provideAppDatabaseProvider.get());
+    }
+
+    private HistoryDao historyDao() {
+      return DatabaseModule_ProvideHistoryDaoFactory.provideHistoryDao(provideAppDatabaseProvider.get());
+    }
+
+    private PlaybackStateDao playbackStateDao() {
+      return DatabaseModule_ProvidePlaybackStateDaoFactory.providePlaybackStateDao(provideAppDatabaseProvider.get());
     }
 
     @SuppressWarnings("unchecked")
@@ -758,31 +795,26 @@ public final class DaggerHaloApplication_HiltComponents_SingletonC {
       this.provideOkHttpClientProvider = DoubleCheck.provider(new SwitchingProvider<OkHttpClient>(singletonCImpl, 1));
       this.okHttpDownloaderProvider = DoubleCheck.provider(new SwitchingProvider<OkHttpDownloader>(singletonCImpl, 0));
       this.provideImageLoaderProvider = DoubleCheck.provider(new SwitchingProvider<ImageLoader>(singletonCImpl, 2));
-      this.queueManagerProvider = DoubleCheck.provider(new SwitchingProvider<QueueManager>(singletonCImpl, 4));
-      this.playbackConnectionManagerProvider = DoubleCheck.provider(new SwitchingProvider<PlaybackConnectionManager>(singletonCImpl, 3));
-      this.provideAppDatabaseProvider = DoubleCheck.provider(new SwitchingProvider<AppDatabase>(singletonCImpl, 6));
-      this.localMediaStoreScannerProvider = DoubleCheck.provider(new SwitchingProvider<LocalMediaStoreScanner>(singletonCImpl, 7));
-      this.audioRepositoryImplProvider = DoubleCheck.provider(new SwitchingProvider<AudioRepositoryImpl>(singletonCImpl, 5));
-      this.youTubeStreamExtractorProvider = DoubleCheck.provider(new SwitchingProvider<YouTubeStreamExtractor>(singletonCImpl, 8));
-      this.historyRepositoryImplProvider = DoubleCheck.provider(new SwitchingProvider<HistoryRepositoryImpl>(singletonCImpl, 9));
-      this.playlistRepositoryImplProvider = DoubleCheck.provider(new SwitchingProvider<PlaylistRepositoryImpl>(singletonCImpl, 10));
-      this.haloPreferencesProvider = DoubleCheck.provider(new SwitchingProvider<HaloPreferences>(singletonCImpl, 12));
-      this.sleepTimerManagerProvider = DoubleCheck.provider(new SwitchingProvider<SleepTimerManager>(singletonCImpl, 11));
-      this.playItOverlayPreferencesImplProvider = DoubleCheck.provider(new SwitchingProvider<PlayItOverlayPreferencesImpl>(singletonCImpl, 13));
-      this.mediaSessionCompanionProvider = DoubleCheck.provider(new SwitchingProvider<MediaSessionCompanion>(singletonCImpl, 14));
+      this.youTubeStreamExtractorProvider = DoubleCheck.provider(new SwitchingProvider<YouTubeStreamExtractor>(singletonCImpl, 4));
+      this.provideAppDatabaseProvider = DoubleCheck.provider(new SwitchingProvider<AppDatabase>(singletonCImpl, 5));
+      this.haloPreferencesProvider = DoubleCheck.provider(new SwitchingProvider<HaloPreferences>(singletonCImpl, 6));
+      this.audioDownloadWorker_AssistedFactoryProvider = SingleCheck.provider(new SwitchingProvider<AudioDownloadWorker_AssistedFactory>(singletonCImpl, 3));
+      this.playlistRepositoryImplProvider = DoubleCheck.provider(new SwitchingProvider<PlaylistRepositoryImpl>(singletonCImpl, 7));
+      this.localMediaStoreScannerProvider = DoubleCheck.provider(new SwitchingProvider<LocalMediaStoreScanner>(singletonCImpl, 10));
+      this.audioRepositoryImplProvider = DoubleCheck.provider(new SwitchingProvider<AudioRepositoryImpl>(singletonCImpl, 9));
+      this.offlineDownloadManagerProvider = DoubleCheck.provider(new SwitchingProvider<OfflineDownloadManager>(singletonCImpl, 8));
+      this.historyRepositoryImplProvider = DoubleCheck.provider(new SwitchingProvider<HistoryRepositoryImpl>(singletonCImpl, 11));
+      this.queueManagerProvider = DoubleCheck.provider(new SwitchingProvider<QueueManager>(singletonCImpl, 13));
+      this.playbackConnectionManagerProvider = DoubleCheck.provider(new SwitchingProvider<PlaybackConnectionManager>(singletonCImpl, 12));
+      this.sleepTimerManagerProvider = DoubleCheck.provider(new SwitchingProvider<SleepTimerManager>(singletonCImpl, 14));
       this.provideDataSourceFactoryProvider = DoubleCheck.provider(new SwitchingProvider<DataSource.Factory>(singletonCImpl, 15));
       this.provideAudioAttributesProvider = DoubleCheck.provider(new SwitchingProvider<AudioAttributes>(singletonCImpl, 16));
+      this.coilBitmapLoaderProvider = DoubleCheck.provider(new SwitchingProvider<CoilBitmapLoader>(singletonCImpl, 17));
     }
 
     @Override
     public void injectHaloApplication(HaloApplication haloApplication) {
       injectHaloApplication2(haloApplication);
-    }
-
-    @Override
-    public void injectPlayItMediaActionReceiver(
-        PlayItMediaActionReceiver playItMediaActionReceiver) {
-      injectPlayItMediaActionReceiver2(playItMediaActionReceiver);
     }
 
     @Override
@@ -803,14 +835,8 @@ public final class DaggerHaloApplication_HiltComponents_SingletonC {
     private HaloApplication injectHaloApplication2(HaloApplication instance) {
       HaloApplication_MembersInjector.injectOkHttpDownloader(instance, okHttpDownloaderProvider.get());
       HaloApplication_MembersInjector.injectImageLoader(instance, provideImageLoaderProvider.get());
+      HaloApplication_MembersInjector.injectWorkerFactory(instance, hiltWorkerFactory());
       return instance;
-    }
-
-    private PlayItMediaActionReceiver injectPlayItMediaActionReceiver2(
-        PlayItMediaActionReceiver instance2) {
-      PlayItMediaActionReceiver_MembersInjector.injectPlaybackRepository(instance2, playbackConnectionManagerProvider.get());
-      PlayItMediaActionReceiver_MembersInjector.injectAudioRepository(instance2, audioRepositoryImplProvider.get());
-      return instance2;
     }
 
     private static final class SwitchingProvider<T> implements Provider<T> {
@@ -836,47 +862,55 @@ public final class DaggerHaloApplication_HiltComponents_SingletonC {
           case 2: // coil.ImageLoader 
           return (T) NetworkModule_ProvideImageLoaderFactory.provideImageLoader(ApplicationContextModule_ProvideContextFactory.provideContext(singletonCImpl.applicationContextModule), singletonCImpl.provideOkHttpClientProvider.get());
 
-          case 3: // com.halo.player.playback.controller.PlaybackConnectionManager 
-          return (T) new PlaybackConnectionManager(ApplicationContextModule_ProvideContextFactory.provideContext(singletonCImpl.applicationContextModule), singletonCImpl.queueManagerProvider.get());
+          case 3: // com.halo.player.download.AudioDownloadWorker_AssistedFactory 
+          return (T) new AudioDownloadWorker_AssistedFactory() {
+            @Override
+            public AudioDownloadWorker create(Context appContext, WorkerParameters workerParams) {
+              return new AudioDownloadWorker(appContext, workerParams, singletonCImpl.provideOkHttpClientProvider.get(), singletonCImpl.youTubeStreamExtractorProvider.get(), singletonCImpl.trackDao(), singletonCImpl.haloPreferencesProvider.get());
+            }
+          };
 
-          case 4: // com.halo.player.playback.queue.QueueManager 
-          return (T) new QueueManager();
-
-          case 5: // com.halo.player.data.repository.AudioRepositoryImpl 
-          return (T) new AudioRepositoryImpl(singletonCImpl.trackDao(), singletonCImpl.localMediaStoreScannerProvider.get());
-
-          case 6: // com.halo.player.core.database.AppDatabase 
-          return (T) DatabaseModule_ProvideAppDatabaseFactory.provideAppDatabase(ApplicationContextModule_ProvideContextFactory.provideContext(singletonCImpl.applicationContextModule));
-
-          case 7: // com.halo.player.integration.local.LocalMediaStoreScanner 
-          return (T) new LocalMediaStoreScanner(ApplicationContextModule_ProvideContextFactory.provideContext(singletonCImpl.applicationContextModule));
-
-          case 8: // com.halo.player.integration.youtube.YouTubeStreamExtractor 
+          case 4: // com.halo.player.integration.youtube.YouTubeStreamExtractor 
           return (T) new YouTubeStreamExtractor(singletonCImpl.okHttpDownloaderProvider.get());
 
-          case 9: // com.halo.player.data.repository.HistoryRepositoryImpl 
-          return (T) new HistoryRepositoryImpl(singletonCImpl.historyDao());
+          case 5: // com.halo.player.core.database.AppDatabase 
+          return (T) DatabaseModule_ProvideAppDatabaseFactory.provideAppDatabase(ApplicationContextModule_ProvideContextFactory.provideContext(singletonCImpl.applicationContextModule));
 
-          case 10: // com.halo.player.data.repository.PlaylistRepositoryImpl 
-          return (T) new PlaylistRepositoryImpl(singletonCImpl.playlistDao());
-
-          case 11: // com.halo.player.smart.timer.SleepTimerManager 
-          return (T) new SleepTimerManager(singletonCImpl.playbackConnectionManagerProvider.get(), singletonCImpl.haloPreferencesProvider.get());
-
-          case 12: // com.halo.player.core.datastore.HaloPreferences 
+          case 6: // com.halo.player.core.datastore.HaloPreferences 
           return (T) new HaloPreferences(ApplicationContextModule_ProvideContextFactory.provideContext(singletonCImpl.applicationContextModule));
 
-          case 13: // com.halo.player.core.datastore.PlayItOverlayPreferencesImpl 
-          return (T) new PlayItOverlayPreferencesImpl(ApplicationContextModule_ProvideContextFactory.provideContext(singletonCImpl.applicationContextModule));
+          case 7: // com.halo.player.data.repository.PlaylistRepositoryImpl 
+          return (T) new PlaylistRepositoryImpl(singletonCImpl.playlistDao(), singletonCImpl.trackDao());
 
-          case 14: // com.halo.player.companion.media.MediaSessionCompanion 
-          return (T) new MediaSessionCompanion(ApplicationContextModule_ProvideContextFactory.provideContext(singletonCImpl.applicationContextModule));
+          case 8: // com.halo.player.download.OfflineDownloadManager 
+          return (T) new OfflineDownloadManager(ApplicationContextModule_ProvideContextFactory.provideContext(singletonCImpl.applicationContextModule), singletonCImpl.audioRepositoryImplProvider.get(), singletonCImpl.haloPreferencesProvider.get());
+
+          case 9: // com.halo.player.data.repository.AudioRepositoryImpl 
+          return (T) new AudioRepositoryImpl(singletonCImpl.trackDao(), singletonCImpl.localMediaStoreScannerProvider.get());
+
+          case 10: // com.halo.player.integration.local.LocalMediaStoreScanner 
+          return (T) new LocalMediaStoreScanner(ApplicationContextModule_ProvideContextFactory.provideContext(singletonCImpl.applicationContextModule));
+
+          case 11: // com.halo.player.data.repository.HistoryRepositoryImpl 
+          return (T) new HistoryRepositoryImpl(singletonCImpl.historyDao(), singletonCImpl.trackDao());
+
+          case 12: // com.halo.player.playback.controller.PlaybackConnectionManager 
+          return (T) new PlaybackConnectionManager(ApplicationContextModule_ProvideContextFactory.provideContext(singletonCImpl.applicationContextModule), singletonCImpl.queueManagerProvider.get(), singletonCImpl.playbackStateDao(), singletonCImpl.audioRepositoryImplProvider.get());
+
+          case 13: // com.halo.player.playback.queue.QueueManager 
+          return (T) new QueueManager();
+
+          case 14: // com.halo.player.smart.timer.SleepTimerManager 
+          return (T) new SleepTimerManager(singletonCImpl.playbackConnectionManagerProvider.get(), singletonCImpl.haloPreferencesProvider.get());
 
           case 15: // androidx.media3.datasource.DataSource.Factory 
           return (T) PlaybackModule_ProvideDataSourceFactoryFactory.provideDataSourceFactory(ApplicationContextModule_ProvideContextFactory.provideContext(singletonCImpl.applicationContextModule), singletonCImpl.provideOkHttpClientProvider.get(), singletonCImpl.youTubeStreamExtractorProvider.get());
 
           case 16: // androidx.media3.common.AudioAttributes 
           return (T) PlaybackModule_ProvideAudioAttributesFactory.provideAudioAttributes();
+
+          case 17: // com.halo.player.playback.service.CoilBitmapLoader 
+          return (T) new CoilBitmapLoader(ApplicationContextModule_ProvideContextFactory.provideContext(singletonCImpl.applicationContextModule), singletonCImpl.provideImageLoaderProvider.get());
 
           default: throw new AssertionError(id);
         }

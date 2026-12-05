@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.halo.player.YouTubeUrlParserTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-04T15:59:37.083Z" hostname="TUANANHHH" time="0.005">
+<testsuite name="com.halo.player.YouTubeUrlParserTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-05T03:00:25.128Z" hostname="TUANANHHH" time="0.019">
   <properties/>
-  <testcase name="testInvalidUrls" classname="com.halo.player.YouTubeUrlParserTest" time="0.001"/>
-  <testcase name="testThumbnailGeneration" classname="com.halo.player.YouTubeUrlParserTest" time="0.004"/>
+  <testcase name="testExtractPlaylistIdAndNormalization" classname="com.halo.player.YouTubeUrlParserTest" time="0.004"/>
+  <testcase name="testInvalidUrls" classname="com.halo.player.YouTubeUrlParserTest" time="0.0"/>
+  <testcase name="testThumbnailGeneration" classname="com.halo.player.YouTubeUrlParserTest" time="0.013"/>
   <testcase name="testExtractVideoIdFromVariousFormats" classname="com.halo.player.YouTubeUrlParserTest" time="0.0"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>

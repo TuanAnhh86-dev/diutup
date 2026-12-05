@@ -15,5 +15,9 @@ data class TrackEntity(
     val artworkUri: String?,
     val sourceType: String,
     val dateAdded: Long,
-    val isFavorite: Boolean = false
+    val isFavorite: Boolean = false,
+    val localFilePath: String? = null,
+    val downloadStatus: String = "NONE",
+    val downloadProgress: Int = 0,
+    val fileSizeBytes: Long = 0L
 )

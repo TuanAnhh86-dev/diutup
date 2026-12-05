@@ -13,11 +13,14 @@ import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.HttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import com.halo.player.core.database.dao.PlaybackStateDao
+import com.halo.player.core.database.entity.PlaybackStateEntity
 import com.halo.player.core.datastore.HaloPreferences
 import com.halo.player.domain.model.AudioSourceType
 import com.halo.player.domain.model.PlaybackState
 import com.halo.player.domain.model.RepeatMode
 import com.halo.player.domain.model.Track
+import com.halo.player.domain.repository.AudioRepository
 import com.halo.player.integration.youtube.YouTubeStreamExtractor
 import com.halo.player.integration.youtube.YouTubeUrlParser
 import com.halo.player.playback.queue.QueueManager
@@ -47,6 +50,8 @@ class PlayerManager @Inject constructor(
     dataSourceFactory: DataSource.Factory,
     audioAttributes: AudioAttributes,
     private val youTubeStreamExtractor: YouTubeStreamExtractor,
+    private val audioRepository: AudioRepository,
+    private val playbackStateDao: PlaybackStateDao,
     private val preferences: HaloPreferences
 ) {
     val exoPlayer: ExoPlayer
@@ -58,6 +63,7 @@ class PlayerManager @Inject constructor(
     private var resolveJob: Job? = null
     private var progressTrackingJob: Job? = null
     private var hasRetriedHttp403 = false
+    private var lastPersistedAtMs = 0L
 
     init {
         exoPlayer = ExoPlayer.Builder(context)
@@ -79,6 +85,7 @@ class PlayerManager @Inject constructor(
                 exoPlayer.playbackParameters = PlaybackParameters(defaultSpeed)
                 _playbackState.update { it.copy(playbackSpeed = defaultSpeed) }
             }
+            restoreLastSavedPlayback()
         }
 
         exoPlayer.addListener(object : Player.Listener {
@@ -114,6 +121,7 @@ class PlayerManager @Inject constructor(
                     startProgressTracking()
                 } else {
                     stopProgressTracking()
+                    persistCurrentPlaybackState(force = true)
                 }
             }
 
@@ -137,11 +145,13 @@ class PlayerManager @Inject constructor(
                         errorMessage = null
                     )
                 }
+                persistCurrentPlaybackState(force = true)
             }
 
             override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
                 queueManager.setShuffleEnabled(shuffleModeEnabled)
                 _playbackState.update { it.copy(isShuffle = shuffleModeEnabled) }
+                persistCurrentPlaybackState(force = true)
             }
 
             override fun onRepeatModeChanged(repeatMode: Int) {
@@ -152,10 +162,12 @@ class PlayerManager @Inject constructor(
                 }
                 queueManager.setRepeatMode(mappedMode)
                 _playbackState.update { it.copy(repeatMode = mappedMode) }
+                persistCurrentPlaybackState(force = true)
             }
 
             override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) {
                 _playbackState.update { it.copy(playbackSpeed = playbackParameters.speed) }
+                persistCurrentPlaybackState(force = true)
             }
 
             override fun onPlayerError(error: PlaybackException) {
@@ -182,6 +194,11 @@ class PlayerManager @Inject constructor(
         resolveJob?.cancel()
         queueManager.setQueue(listOf(track), 0)
 
+        if (TrackMediaMapper.hasValidOfflineFile(track)) {
+            loadQueueIntoExoPlayer(listOf(track), startIndex = 0, startPositionMs = startPositionMs)
+            return
+        }
+
         if (isYouTubeTrack(track)) {
             _playbackState.update { current ->
                 current.copy(
@@ -200,8 +217,28 @@ class PlayerManager @Inject constructor(
 
             resolveJob = coroutineScope.launch {
                 try {
+                    val saved = audioRepository.getTrackById(track.id)
+                    if (saved != null && TrackMediaMapper.hasValidOfflineFile(saved)) {
+                        val offlineTrack = track.copy(
+                            isFavorite = saved.isFavorite || track.isFavorite,
+                            localFilePath = saved.localFilePath,
+                            downloadStatus = saved.downloadStatus,
+                            downloadProgress = saved.downloadProgress,
+                            fileSizeBytes = saved.fileSizeBytes
+                        )
+                        queueManager.setQueue(listOf(offlineTrack), 0)
+                        loadQueueIntoExoPlayer(listOf(offlineTrack), startIndex = 0, startPositionMs = startPositionMs)
+                        return@launch
+                    }
+
                     val resolved = youTubeStreamExtractor.resolveStream(track.mediaUri)
-                    val enrichedTrack = resolved.track.copy(isFavorite = track.isFavorite)
+                    val enrichedTrack = resolved.track.copy(
+                        isFavorite = saved?.isFavorite ?: track.isFavorite,
+                        localFilePath = saved?.localFilePath ?: track.localFilePath,
+                        downloadStatus = saved?.downloadStatus ?: track.downloadStatus,
+                        downloadProgress = saved?.downloadProgress ?: track.downloadProgress,
+                        fileSizeBytes = saved?.fileSizeBytes ?: track.fileSizeBytes
+                    )
                     val fullQueue = listOf(enrichedTrack) + resolved.relatedTracks
                     queueManager.setQueue(fullQueue, 0)
 
@@ -230,6 +267,11 @@ class PlayerManager @Inject constructor(
         queueManager.setQueue(tracks, safeIndex)
 
         val targetTrack = tracks[safeIndex]
+        if (TrackMediaMapper.hasValidOfflineFile(targetTrack)) {
+            loadQueueIntoExoPlayer(tracks, startIndex = safeIndex, startPositionMs = 0L)
+            return
+        }
+
         if (isYouTubeTrack(targetTrack)) {
             _playbackState.update { current ->
                 current.copy(
@@ -248,9 +290,35 @@ class PlayerManager @Inject constructor(
 
             resolveJob = coroutineScope.launch {
                 try {
-                    val resolved = youTubeStreamExtractor.resolveStream(targetTrack.mediaUri)
                     val updatedList = tracks.toMutableList()
-                    updatedList[safeIndex] = resolved.track.copy(isFavorite = targetTrack.isFavorite)
+                    for (i in updatedList.indices) {
+                        val saved = audioRepository.getTrackById(updatedList[i].id)
+                        if (saved != null) {
+                            updatedList[i] = updatedList[i].copy(
+                                isFavorite = saved.isFavorite || updatedList[i].isFavorite,
+                                localFilePath = saved.localFilePath ?: updatedList[i].localFilePath,
+                                downloadStatus = if (TrackMediaMapper.hasValidOfflineFile(saved)) saved.downloadStatus else updatedList[i].downloadStatus,
+                                downloadProgress = saved.downloadProgress,
+                                fileSizeBytes = saved.fileSizeBytes
+                            )
+                        }
+                    }
+
+                    val targetAfterDb = updatedList[safeIndex]
+                    if (TrackMediaMapper.hasValidOfflineFile(targetAfterDb)) {
+                        queueManager.setQueue(updatedList, safeIndex)
+                        loadQueueIntoExoPlayer(updatedList, startIndex = safeIndex, startPositionMs = 0L)
+                        return@launch
+                    }
+
+                    val resolved = youTubeStreamExtractor.resolveStream(targetAfterDb.mediaUri)
+                    updatedList[safeIndex] = resolved.track.copy(
+                        isFavorite = targetAfterDb.isFavorite,
+                        localFilePath = targetAfterDb.localFilePath,
+                        downloadStatus = targetAfterDb.downloadStatus,
+                        downloadProgress = targetAfterDb.downloadProgress,
+                        fileSizeBytes = targetAfterDb.fileSizeBytes
+                    )
                     queueManager.setQueue(updatedList, safeIndex)
                     loadQueueIntoExoPlayer(updatedList, startIndex = safeIndex, startPositionMs = 0L)
                 } catch (e: CancellationException) {
@@ -345,7 +413,12 @@ class PlayerManager @Inject constructor(
     }
 
     fun resume() {
-        if (exoPlayer.playbackState == Player.STATE_IDLE && _playbackState.value.currentTrack != null) {
+        val currentTrack = _playbackState.value.currentTrack
+        if (exoPlayer.mediaItemCount == 0 && currentTrack != null) {
+            playTrack(currentTrack, _playbackState.value.currentPositionMs)
+            return
+        }
+        if (exoPlayer.playbackState == Player.STATE_IDLE && currentTrack != null) {
             exoPlayer.prepare()
         }
         exoPlayer.play()
@@ -353,6 +426,7 @@ class PlayerManager @Inject constructor(
 
     fun pause() {
         exoPlayer.pause()
+        persistCurrentPlaybackState(force = true)
     }
 
     fun playNext() {
@@ -374,6 +448,7 @@ class PlayerManager @Inject constructor(
         val target = positionMs.coerceIn(0L, duration)
         exoPlayer.seekTo(target)
         _playbackState.update { it.copy(currentPositionMs = target) }
+        persistCurrentPlaybackState(force = true)
     }
 
     fun seekForward(intervalMs: Long = 10000L) {
@@ -417,6 +492,55 @@ class PlayerManager @Inject constructor(
         exoPlayer.volume = volume.coerceIn(0f, 1f)
     }
 
+    fun updateTrackFavorite(trackId: String, isFavorite: Boolean) {
+        val currentQueue = queueManager.getQueue()
+        val updatedQueue = currentQueue.map { item ->
+            if (item.id == trackId) item.copy(isFavorite = isFavorite) else item
+        }
+        if (updatedQueue != currentQueue) {
+            queueManager.setQueue(updatedQueue, queueManager.getCurrentIndex())
+        }
+        _playbackState.update { state ->
+            val updatedCurrent = if (state.currentTrack?.id == trackId) {
+                state.currentTrack.copy(isFavorite = isFavorite)
+            } else {
+                state.currentTrack
+            }
+            val updatedStateQueue = state.queue.map { item ->
+                if (item.id == trackId) item.copy(isFavorite = isFavorite) else item
+            }
+            state.copy(
+                currentTrack = updatedCurrent,
+                queue = updatedStateQueue
+            )
+        }
+    }
+
+    fun syncFavoriteIds(favoriteIds: Set<String>) {
+        val currentQueue = queueManager.getQueue()
+        val updatedQueue = currentQueue.map { item ->
+            val fav = item.id in favoriteIds
+            if (item.isFavorite != fav) item.copy(isFavorite = fav) else item
+        }
+        if (updatedQueue != currentQueue) {
+            queueManager.setQueue(updatedQueue, queueManager.getCurrentIndex())
+        }
+        _playbackState.update { state ->
+            val updatedCurrent = state.currentTrack?.let { current ->
+                val fav = current.id in favoriteIds
+                if (current.isFavorite != fav) current.copy(isFavorite = fav) else current
+            }
+            val updatedStateQueue = state.queue.map { item ->
+                val fav = item.id in favoriteIds
+                if (item.isFavorite != fav) item.copy(isFavorite = fav) else item
+            }
+            state.copy(
+                currentTrack = updatedCurrent,
+                queue = updatedStateQueue
+            )
+        }
+    }
+
     fun stop() {
         resolveJob?.cancel()
         stopProgressTracking()
@@ -436,16 +560,104 @@ class PlayerManager @Inject constructor(
         progressTrackingJob = coroutineScope.launch {
             while (isActive) {
                 if (exoPlayer.isPlaying) {
+                    val pos = exoPlayer.currentPosition.coerceAtLeast(0L)
                     val dur = exoPlayer.duration.takeIf { it > 0L && it != C.TIME_UNSET }
                         ?: _playbackState.value.currentTrack?.durationMs ?: 0L
                     _playbackState.update { current ->
                         current.copy(
-                            currentPositionMs = exoPlayer.currentPosition.coerceAtLeast(0L),
+                            currentPositionMs = pos,
                             durationMs = dur
                         )
                     }
+                    persistCurrentPlaybackState(force = false, explicitPosMs = pos)
                 }
                 delay(500L)
+            }
+        }
+    }
+
+    private suspend fun restoreLastSavedPlayback() {
+        if (_playbackState.value.currentTrack != null || exoPlayer.mediaItemCount > 0) return
+        try {
+            val saved = kotlinx.coroutines.withContext(Dispatchers.IO) {
+                playbackStateDao.getSavedState()
+            } ?: return
+            val trackId = saved.lastTrackId ?: return
+            val track = kotlinx.coroutines.withContext(Dispatchers.IO) {
+                audioRepository.getTrackById(trackId)
+            } ?: return
+
+            if (_playbackState.value.currentTrack != null || exoPlayer.mediaItemCount > 0) return
+
+            val mappedRepeat = runCatching { RepeatMode.valueOf(saved.repeatMode) }
+                .getOrDefault(RepeatMode.OFF)
+            val speed = saved.lastSpeed.coerceIn(0.25f, 2.0f)
+
+            queueManager.setQueue(listOf(track), 0)
+            queueManager.setShuffleEnabled(saved.isShuffle)
+            queueManager.setRepeatMode(mappedRepeat)
+
+            exoPlayer.shuffleModeEnabled = saved.isShuffle
+            exoPlayer.repeatMode = when (mappedRepeat) {
+                RepeatMode.ALL -> Player.REPEAT_MODE_ALL
+                RepeatMode.ONE -> Player.REPEAT_MODE_ONE
+                RepeatMode.OFF -> Player.REPEAT_MODE_OFF
+            }
+            exoPlayer.playbackParameters = PlaybackParameters(speed)
+
+            if (!isYouTubeTrack(track)) {
+                exoPlayer.setMediaItems(
+                    listOf(TrackMediaMapper.toMediaItem(track)),
+                    0,
+                    saved.lastPositionMs.coerceAtLeast(0L)
+                )
+                exoPlayer.prepare()
+            }
+
+            _playbackState.update { current ->
+                current.copy(
+                    currentTrack = track,
+                    isPlaying = false,
+                    isBuffering = false,
+                    currentPositionMs = saved.lastPositionMs.coerceAtLeast(0L),
+                    durationMs = track.durationMs,
+                    playbackSpeed = speed,
+                    isShuffle = saved.isShuffle,
+                    repeatMode = mappedRepeat,
+                    queue = listOf(track),
+                    queueIndex = 0
+                )
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
+    private fun persistCurrentPlaybackState(force: Boolean, explicitPosMs: Long? = null) {
+        val now = System.currentTimeMillis()
+        if (!force && (now - lastPersistedAtMs) < 3000L) return
+        val state = _playbackState.value
+        val track = state.currentTrack ?: return
+        lastPersistedAtMs = now
+
+        val pos = explicitPosMs ?: if (exoPlayer.mediaItemCount > 0) {
+            exoPlayer.currentPosition.coerceAtLeast(0L)
+        } else {
+            state.currentPositionMs.coerceAtLeast(0L)
+        }
+        val entity = PlaybackStateEntity(
+            id = 1,
+            lastTrackId = track.id,
+            lastPositionMs = pos,
+            lastSpeed = state.playbackSpeed.coerceIn(0.25f, 2.0f),
+            repeatMode = state.repeatMode.name,
+            isShuffle = state.isShuffle,
+            updatedAt = now
+        )
+        coroutineScope.launch(Dispatchers.IO) {
+            runCatching {
+                audioRepository.upsertTrackPreservingUserState(track)
+                playbackStateDao.saveState(entity)
             }
         }
     }
@@ -456,6 +668,7 @@ class PlayerManager @Inject constructor(
     }
 
     private fun isYouTubeTrack(track: Track): Boolean {
+        if (TrackMediaMapper.hasValidOfflineFile(track)) return false
         return track.sourceType == AudioSourceType.YOUTUBE || YouTubeUrlParser.isYouTubeUrl(track.mediaUri)
     }
 

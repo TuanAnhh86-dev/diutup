@@ -1,6 +1,8 @@
 package com.halo.player.ui.search;
 
 import com.halo.player.domain.repository.AudioRepository;
+import com.halo.player.domain.usecase.ImportYouTubePlaylistUseCase;
+import com.halo.player.download.OfflineDownloadManager;
 import com.halo.player.integration.youtube.YouTubeStreamExtractor;
 import dagger.internal.DaggerGenerated;
 import dagger.internal.Factory;
@@ -30,24 +32,35 @@ public final class SearchViewModel_Factory implements Factory<SearchViewModel> {
 
   private final Provider<YouTubeStreamExtractor> youTubeStreamExtractorProvider;
 
+  private final Provider<OfflineDownloadManager> offlineDownloadManagerProvider;
+
+  private final Provider<ImportYouTubePlaylistUseCase> importYouTubePlaylistUseCaseProvider;
+
   public SearchViewModel_Factory(Provider<AudioRepository> audioRepositoryProvider,
-      Provider<YouTubeStreamExtractor> youTubeStreamExtractorProvider) {
+      Provider<YouTubeStreamExtractor> youTubeStreamExtractorProvider,
+      Provider<OfflineDownloadManager> offlineDownloadManagerProvider,
+      Provider<ImportYouTubePlaylistUseCase> importYouTubePlaylistUseCaseProvider) {
     this.audioRepositoryProvider = audioRepositoryProvider;
     this.youTubeStreamExtractorProvider = youTubeStreamExtractorProvider;
+    this.offlineDownloadManagerProvider = offlineDownloadManagerProvider;
+    this.importYouTubePlaylistUseCaseProvider = importYouTubePlaylistUseCaseProvider;
   }
 
   @Override
   public SearchViewModel get() {
-    return newInstance(audioRepositoryProvider.get(), youTubeStreamExtractorProvider.get());
+    return newInstance(audioRepositoryProvider.get(), youTubeStreamExtractorProvider.get(), offlineDownloadManagerProvider.get(), importYouTubePlaylistUseCaseProvider.get());
   }
 
   public static SearchViewModel_Factory create(Provider<AudioRepository> audioRepositoryProvider,
-      Provider<YouTubeStreamExtractor> youTubeStreamExtractorProvider) {
-    return new SearchViewModel_Factory(audioRepositoryProvider, youTubeStreamExtractorProvider);
+      Provider<YouTubeStreamExtractor> youTubeStreamExtractorProvider,
+      Provider<OfflineDownloadManager> offlineDownloadManagerProvider,
+      Provider<ImportYouTubePlaylistUseCase> importYouTubePlaylistUseCaseProvider) {
+    return new SearchViewModel_Factory(audioRepositoryProvider, youTubeStreamExtractorProvider, offlineDownloadManagerProvider, importYouTubePlaylistUseCaseProvider);
   }
 
   public static SearchViewModel newInstance(AudioRepository audioRepository,
-      YouTubeStreamExtractor youTubeStreamExtractor) {
-    return new SearchViewModel(audioRepository, youTubeStreamExtractor);
+      YouTubeStreamExtractor youTubeStreamExtractor, OfflineDownloadManager offlineDownloadManager,
+      ImportYouTubePlaylistUseCase importYouTubePlaylistUseCase) {
+    return new SearchViewModel(audioRepository, youTubeStreamExtractor, offlineDownloadManager, importYouTubePlaylistUseCase);
   }
 }

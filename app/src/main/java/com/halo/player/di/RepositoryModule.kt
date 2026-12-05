@@ -1,9 +1,5 @@
 package com.halo.player.di
 
-import com.halo.player.companion.media.MediaSessionCompanion
-import com.halo.player.companion.media.MediaSessionCompanionController
-import com.halo.player.core.datastore.PlayItOverlayPreferencesImpl
-import com.halo.player.core.datastore.PlayItPreferencesRepository
 import com.halo.player.data.repository.AudioRepositoryImpl
 import com.halo.player.data.repository.HistoryRepositoryImpl
 import com.halo.player.data.repository.PlaylistRepositoryImpl
@@ -45,16 +41,4 @@ abstract class RepositoryModule {
     abstract fun bindPlaybackRepository(
         impl: PlaybackConnectionManager
     ): PlaybackRepository
-
-    @Binds
-    @Singleton
-    abstract fun bindPlayItPreferencesRepository(
-        impl: PlayItOverlayPreferencesImpl
-    ): PlayItPreferencesRepository
-
-    @Binds
-    @Singleton
-    abstract fun bindMediaSessionCompanionController(
-        impl: MediaSessionCompanion
-    ): MediaSessionCompanionController
 }

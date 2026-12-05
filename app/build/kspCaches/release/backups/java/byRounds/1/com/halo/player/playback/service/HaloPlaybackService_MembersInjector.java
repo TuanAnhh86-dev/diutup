@@ -29,22 +29,28 @@ public final class HaloPlaybackService_MembersInjector implements MembersInjecto
 
   private final Provider<AudioRepository> audioRepositoryProvider;
 
+  private final Provider<CoilBitmapLoader> coilBitmapLoaderProvider;
+
   public HaloPlaybackService_MembersInjector(Provider<PlayerManager> playerManagerProvider,
-      Provider<AudioRepository> audioRepositoryProvider) {
+      Provider<AudioRepository> audioRepositoryProvider,
+      Provider<CoilBitmapLoader> coilBitmapLoaderProvider) {
     this.playerManagerProvider = playerManagerProvider;
     this.audioRepositoryProvider = audioRepositoryProvider;
+    this.coilBitmapLoaderProvider = coilBitmapLoaderProvider;
   }
 
   public static MembersInjector<HaloPlaybackService> create(
       Provider<PlayerManager> playerManagerProvider,
-      Provider<AudioRepository> audioRepositoryProvider) {
-    return new HaloPlaybackService_MembersInjector(playerManagerProvider, audioRepositoryProvider);
+      Provider<AudioRepository> audioRepositoryProvider,
+      Provider<CoilBitmapLoader> coilBitmapLoaderProvider) {
+    return new HaloPlaybackService_MembersInjector(playerManagerProvider, audioRepositoryProvider, coilBitmapLoaderProvider);
   }
 
   @Override
   public void injectMembers(HaloPlaybackService instance) {
     injectPlayerManager(instance, playerManagerProvider.get());
     injectAudioRepository(instance, audioRepositoryProvider.get());
+    injectCoilBitmapLoader(instance, coilBitmapLoaderProvider.get());
   }
 
   @InjectedFieldSignature("com.halo.player.playback.service.HaloPlaybackService.playerManager")
@@ -57,5 +63,11 @@ public final class HaloPlaybackService_MembersInjector implements MembersInjecto
   public static void injectAudioRepository(HaloPlaybackService instance,
       AudioRepository audioRepository) {
     instance.audioRepository = audioRepository;
+  }
+
+  @InjectedFieldSignature("com.halo.player.playback.service.HaloPlaybackService.coilBitmapLoader")
+  public static void injectCoilBitmapLoader(HaloPlaybackService instance,
+      CoilBitmapLoader coilBitmapLoader) {
+    instance.coilBitmapLoader = coilBitmapLoader;
   }
 }

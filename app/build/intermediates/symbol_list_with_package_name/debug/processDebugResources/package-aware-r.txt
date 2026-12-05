@@ -114,6 +114,10 @@ attr uri
 attr use_artwork
 attr use_controller
 attr vr_icon
+bool enable_system_alarm_service_default
+bool enable_system_foreground_service_default
+bool enable_system_job_service_default
+bool workmanager_test_configuration
 color androidx_core_ripple_material_light
 color androidx_core_secondary_text_default_material_light
 color call_notification_answer_color
@@ -285,6 +289,7 @@ drawable ic_call_decline
 drawable ic_call_decline_low
 drawable ic_close
 drawable ic_favorite
+drawable ic_favorite_border
 drawable ic_pause
 drawable ic_play
 drawable ic_skip_next

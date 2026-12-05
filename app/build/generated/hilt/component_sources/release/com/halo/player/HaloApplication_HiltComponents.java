@@ -1,16 +1,17 @@
 package com.halo.player;
 
-import com.halo.player.companion.bubble.PlayItFloatingBubbleService_GeneratedInjector;
-import com.halo.player.companion.media.PlayItNotificationListenerService_GeneratedInjector;
+import androidx.hilt.work.HiltWrapper_WorkerFactoryModule;
 import com.halo.player.di.DatabaseModule;
 import com.halo.player.di.NetworkModule;
 import com.halo.player.di.PlaybackModule;
 import com.halo.player.di.RepositoryModule;
+import com.halo.player.download.AudioDownloadWorker_HiltModule;
+import com.halo.player.overlay.PlayItFloatingBubbleService_GeneratedInjector;
 import com.halo.player.playback.service.HaloPlaybackService_GeneratedInjector;
-import com.halo.player.playback.service.PlayItMediaActionReceiver_GeneratedInjector;
 import com.halo.player.ui.home.HomeViewModel_HiltModules;
 import com.halo.player.ui.library.LibraryViewModel_HiltModules;
 import com.halo.player.ui.player.PlaybackViewModel_HiltModules;
+import com.halo.player.ui.playlist.PlaylistDetailViewModel_HiltModules;
 import com.halo.player.ui.search.SearchViewModel_HiltModules;
 import com.halo.player.ui.settings.SettingsViewModel_HiltModules;
 import dagger.Binds;
@@ -138,10 +139,12 @@ public final class HaloApplication_HiltComponents {
   @Component(
       modules = {
           ApplicationContextModule.class,
+          AudioDownloadWorker_HiltModule.class,
           DatabaseModule.class,
           ActivityRetainedCBuilderModule.class,
           ServiceCBuilderModule.class,
           HiltWrapper_FragmentGetContextFix_FragmentGetContextFixModule.class,
+          HiltWrapper_WorkerFactoryModule.class,
           NetworkModule.class,
           PlaybackModule.class,
           RepositoryModule.class
@@ -149,7 +152,6 @@ public final class HaloApplication_HiltComponents {
   )
   @Singleton
   public abstract static class SingletonC implements HaloApplication_GeneratedInjector,
-      PlayItMediaActionReceiver_GeneratedInjector,
       FragmentGetContextFix.FragmentGetContextFixEntryPoint,
       HiltWrapper_ActivityRetainedComponentManager_ActivityRetainedComponentBuilderEntryPoint,
       ServiceComponentManager.ServiceComponentBuilderEntryPoint,
@@ -160,7 +162,6 @@ public final class HaloApplication_HiltComponents {
   @Subcomponent
   @ServiceScoped
   public abstract static class ServiceC implements PlayItFloatingBubbleService_GeneratedInjector,
-      PlayItNotificationListenerService_GeneratedInjector,
       HaloPlaybackService_GeneratedInjector,
       ServiceComponent,
       GeneratedComponent {
@@ -178,6 +179,7 @@ public final class HaloApplication_HiltComponents {
           HomeViewModel_HiltModules.KeyModule.class,
           LibraryViewModel_HiltModules.KeyModule.class,
           PlaybackViewModel_HiltModules.KeyModule.class,
+          PlaylistDetailViewModel_HiltModules.KeyModule.class,
           SearchViewModel_HiltModules.KeyModule.class,
           SettingsViewModel_HiltModules.KeyModule.class
       }
@@ -219,6 +221,7 @@ public final class HaloApplication_HiltComponents {
           HomeViewModel_HiltModules.BindsModule.class,
           LibraryViewModel_HiltModules.BindsModule.class,
           PlaybackViewModel_HiltModules.BindsModule.class,
+          PlaylistDetailViewModel_HiltModules.BindsModule.class,
           SearchViewModel_HiltModules.BindsModule.class,
           SettingsViewModel_HiltModules.BindsModule.class
       }

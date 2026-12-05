@@ -99,10 +99,16 @@ dependencies {
     implementation(libs.androidx.media3.common)
     implementation(libs.androidx.media3.datasource.okhttp)
 
-    // Hilt Dependency Injection
+    // Hilt Dependency Injection & Hilt Work
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
     implementation(libs.androidx.hilt.navigation.compose)
+    implementation(libs.androidx.hilt.work)
+    ksp(libs.androidx.hilt.compiler)
+
+    // WorkManager & Palette
+    implementation(libs.androidx.work.runtime.ktx)
+    implementation(libs.androidx.palette.ktx)
 
     // Network & YouTube Extraction (NewPipeExtractor + OkHttp)
     implementation(libs.okhttp)

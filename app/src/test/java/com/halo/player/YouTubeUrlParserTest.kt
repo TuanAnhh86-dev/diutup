@@ -34,4 +34,20 @@ class YouTubeUrlParserTest {
         assertNull(YouTubeUrlParser.extractVideoId("https://google.com"))
         assertNull(YouTubeUrlParser.extractVideoId("random string"))
     }
+
+    @Test
+    fun testExtractPlaylistIdAndNormalization() {
+        val playlistUrl = "https://www.youtube.com/playlist?list=PL1234567890abcdef"
+        assertTrue(YouTubeUrlParser.isPlaylistUrl(playlistUrl))
+        assertTrue(YouTubeUrlParser.isYouTubeUrl(playlistUrl))
+        assertEquals("PL1234567890abcdef", YouTubeUrlParser.extractPlaylistId(playlistUrl))
+        assertEquals(playlistUrl, YouTubeUrlParser.normalizePlaylistUrl(playlistUrl))
+
+        val watchWithList = "https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=PL_abc123"
+        assertEquals("PL_abc123", YouTubeUrlParser.extractPlaylistId(watchWithList))
+        assertEquals(
+            "https://www.youtube.com/playlist?list=PL_abc123",
+            YouTubeUrlParser.normalizePlaylistUrl(watchWithList)
+        )
+    }
 }

@@ -1,0 +1,8 @@
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.home.HomeViewModel
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.home.HomeViewModel
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.library.LibraryViewModel
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.library.LibraryViewModel
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.player.PlaybackViewModel
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.player.PlaybackViewModel
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.playlist.PlaylistDetailViewModel
+-keep,allowobfuscation,allowshrinking class com.halo.player.ui.playlist.PlaylistDetailViewModel

@@ -2,6 +2,7 @@ package com.halo.player.core.database.dao;
 
 import android.database.Cursor;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.room.CoroutinesRoom;
 import androidx.room.EntityInsertionAdapter;
 import androidx.room.RoomDatabase;
@@ -272,6 +273,57 @@ public final class PlaylistDao_Impl implements PlaylistDao {
   }
 
   @Override
+  public Flow<PlaylistWithCount> getPlaylistWithCountById(final long playlistId) {
+    final String _sql = "\n"
+            + "        SELECT p.id, p.name, p.createdAt, COUNT(pt.trackId) AS trackCount\n"
+            + "        FROM playlists p\n"
+            + "        LEFT JOIN playlist_tracks pt ON p.id = pt.playlistId\n"
+            + "        WHERE p.id = ?\n"
+            + "        GROUP BY p.id\n"
+            + "        LIMIT 1\n"
+            + "    ";
+    final RoomSQLiteQuery _statement = RoomSQLiteQuery.acquire(_sql, 1);
+    int _argIndex = 1;
+    _statement.bindLong(_argIndex, playlistId);
+    return CoroutinesRoom.createFlow(__db, false, new String[] {"playlists",
+        "playlist_tracks"}, new Callable<PlaylistWithCount>() {
+      @Override
+      @Nullable
+      public PlaylistWithCount call() throws Exception {
+        final Cursor _cursor = DBUtil.query(__db, _statement, false, null);
+        try {
+          final int _cursorIndexOfId = 0;
+          final int _cursorIndexOfName = 1;
+          final int _cursorIndexOfCreatedAt = 2;
+          final int _cursorIndexOfTrackCount = 3;
+          final PlaylistWithCount _result;
+          if (_cursor.moveToFirst()) {
+            final long _tmpId;
+            _tmpId = _cursor.getLong(_cursorIndexOfId);
+            final String _tmpName;
+            _tmpName = _cursor.getString(_cursorIndexOfName);
+            final long _tmpCreatedAt;
+            _tmpCreatedAt = _cursor.getLong(_cursorIndexOfCreatedAt);
+            final int _tmpTrackCount;
+            _tmpTrackCount = _cursor.getInt(_cursorIndexOfTrackCount);
+            _result = new PlaylistWithCount(_tmpId,_tmpName,_tmpCreatedAt,_tmpTrackCount);
+          } else {
+            _result = null;
+          }
+          return _result;
+        } finally {
+          _cursor.close();
+        }
+      }
+
+      @Override
+      protected void finalize() {
+        _statement.release();
+      }
+    });
+  }
+
+  @Override
   public Flow<List<TrackEntity>> getTracksForPlaylist(final long playlistId) {
     final String _sql = "\n"
             + "        SELECT t.* FROM tracks t\n"
@@ -299,6 +351,10 @@ public final class PlaylistDao_Impl implements PlaylistDao {
           final int _cursorIndexOfSourceType = CursorUtil.getColumnIndexOrThrow(_cursor, "sourceType");
           final int _cursorIndexOfDateAdded = CursorUtil.getColumnIndexOrThrow(_cursor, "dateAdded");
           final int _cursorIndexOfIsFavorite = CursorUtil.getColumnIndexOrThrow(_cursor, "isFavorite");
+          final int _cursorIndexOfLocalFilePath = CursorUtil.getColumnIndexOrThrow(_cursor, "localFilePath");
+          final int _cursorIndexOfDownloadStatus = CursorUtil.getColumnIndexOrThrow(_cursor, "downloadStatus");
+          final int _cursorIndexOfDownloadProgress = CursorUtil.getColumnIndexOrThrow(_cursor, "downloadProgress");
+          final int _cursorIndexOfFileSizeBytes = CursorUtil.getColumnIndexOrThrow(_cursor, "fileSizeBytes");
           final List<TrackEntity> _result = new ArrayList<TrackEntity>(_cursor.getCount());
           while (_cursor.moveToNext()) {
             final TrackEntity _item;
@@ -328,7 +384,19 @@ public final class PlaylistDao_Impl implements PlaylistDao {
             final int _tmp;
             _tmp = _cursor.getInt(_cursorIndexOfIsFavorite);
             _tmpIsFavorite = _tmp != 0;
-            _item = new TrackEntity(_tmpId,_tmpTitle,_tmpArtist,_tmpAlbum,_tmpDurationMs,_tmpMediaUri,_tmpArtworkUri,_tmpSourceType,_tmpDateAdded,_tmpIsFavorite);
+            final String _tmpLocalFilePath;
+            if (_cursor.isNull(_cursorIndexOfLocalFilePath)) {
+              _tmpLocalFilePath = null;
+            } else {
+              _tmpLocalFilePath = _cursor.getString(_cursorIndexOfLocalFilePath);
+            }
+            final String _tmpDownloadStatus;
+            _tmpDownloadStatus = _cursor.getString(_cursorIndexOfDownloadStatus);
+            final int _tmpDownloadProgress;
+            _tmpDownloadProgress = _cursor.getInt(_cursorIndexOfDownloadProgress);
+            final long _tmpFileSizeBytes;
+            _tmpFileSizeBytes = _cursor.getLong(_cursorIndexOfFileSizeBytes);
+            _item = new TrackEntity(_tmpId,_tmpTitle,_tmpArtist,_tmpAlbum,_tmpDurationMs,_tmpMediaUri,_tmpArtworkUri,_tmpSourceType,_tmpDateAdded,_tmpIsFavorite,_tmpLocalFilePath,_tmpDownloadStatus,_tmpDownloadProgress,_tmpFileSizeBytes);
             _result.add(_item);
           }
           return _result;
