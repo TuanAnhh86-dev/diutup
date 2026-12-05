@@ -75,14 +75,14 @@
 44        android:extractNativeLibs="false"
 45        android:fullBackupContent="@xml/backup_rules"
 45-->E:\diutup\app\src\main\AndroidManifest.xml:30:9-54
-46        android:icon="@android:drawable/ic_media_play"
-46-->E:\diutup\app\src\main\AndroidManifest.xml:31:9-55
+46        android:icon="@mipmap/ic_launcher"
+46-->E:\diutup\app\src\main\AndroidManifest.xml:31:9-43
 47        android:label="@string/app_name"
 47-->E:\diutup\app\src\main\AndroidManifest.xml:32:9-41
 48        android:networkSecurityConfig="@xml/network_security_config"
 48-->E:\diutup\app\src\main\AndroidManifest.xml:33:9-69
-49        android:roundIcon="@android:drawable/ic_media_play"
-49-->E:\diutup\app\src\main\AndroidManifest.xml:34:9-60
+49        android:roundIcon="@mipmap/ic_launcher_round"
+49-->E:\diutup\app\src\main\AndroidManifest.xml:34:9-54
 50        android:supportsRtl="true"
 50-->E:\diutup\app\src\main\AndroidManifest.xml:35:9-35
 51        android:theme="@style/Theme.HaloPlayer" >

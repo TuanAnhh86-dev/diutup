@@ -10,10 +10,12 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -21,6 +23,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.DownloadDone
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
@@ -29,13 +33,20 @@ import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -54,6 +65,107 @@ import com.halo.player.ui.theme.OfflineGreen
 import com.halo.player.ui.theme.TextPrimary
 import com.halo.player.ui.theme.TextSecondary
 import com.halo.player.ui.theme.rememberArtworkPaletteColor
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SwipeableMiniPlayer(
+    playbackState: PlaybackState,
+    dismissNonce: Int,
+    onDismiss: () -> Unit,
+    onPlayPause: () -> Unit,
+    onNext: () -> Unit,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    isFavoriteOverride: Boolean? = null,
+    onToggleFavorite: (() -> Unit)? = null
+) {
+    val track = playbackState.currentTrack ?: return
+    val currentOnDismiss by rememberUpdatedState(onDismiss)
+
+    key(track.id, dismissNonce) {
+        val dismissState = rememberSwipeToDismissBoxState(
+            initialValue = SwipeToDismissBoxValue.Settled,
+            confirmValueChange = { targetValue ->
+                if (targetValue == SwipeToDismissBoxValue.StartToEnd ||
+                    targetValue == SwipeToDismissBoxValue.EndToStart
+                ) {
+                    currentOnDismiss()
+                    true
+                } else {
+                    false
+                }
+            }
+        )
+
+        SwipeToDismissBox(
+            state = dismissState,
+            modifier = modifier.fillMaxWidth(),
+            enableDismissFromStartToEnd = true,
+            enableDismissFromEndToStart = true,
+            backgroundContent = {
+                val direction = dismissState.dismissDirection
+                val isSwiping = direction != SwipeToDismissBoxValue.Settled
+                val align = when (direction) {
+                    SwipeToDismissBoxValue.StartToEnd -> Alignment.CenterStart
+                    SwipeToDismissBoxValue.EndToStart -> Alignment.CenterEnd
+                    SwipeToDismissBoxValue.Settled -> Alignment.CenterEnd
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(if (isSwiping) Color(0xFFB8323E) else Color.Transparent)
+                        .padding(horizontal = 20.dp),
+                    contentAlignment = align
+                ) {
+                    if (isSwiping) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            if (direction == SwipeToDismissBoxValue.StartToEnd) {
+                                Icon(
+                                    imageVector = Icons.Rounded.DeleteOutline,
+                                    contentDescription = "Tắt trình phát",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                                Text(
+                                    text = "Tắt phát nhạc",
+                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                                    color = Color.White
+                                )
+                            } else {
+                                Text(
+                                    text = "Tắt phát nhạc",
+                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                                    color = Color.White
+                                )
+                                Icon(
+                                    imageVector = Icons.Rounded.Close,
+                                    contentDescription = "Tắt trình phát",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            content = {
+                MiniPlayer(
+                    playbackState = playbackState,
+                    onPlayPause = onPlayPause,
+                    onNext = onNext,
+                    onClick = onClick,
+                    isFavoriteOverride = isFavoriteOverride,
+                    onToggleFavorite = onToggleFavorite
+                )
+            }
+        )
+    }
+}
 
 @Composable
 fun MiniPlayer(

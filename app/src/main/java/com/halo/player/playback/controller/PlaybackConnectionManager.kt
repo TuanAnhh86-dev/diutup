@@ -480,11 +480,47 @@ class PlaybackConnectionManager @Inject constructor(
     }
 
     override fun stop() {
-        withController(startServiceIfNeeded = false) { controller ->
-            controller.stop()
-        }
+        pendingActions.clear()
+        queueManager.clearQueue()
         stopProgressPolling()
-        _playbackState.update { it.copy(isPlaying = false, isBuffering = false, currentPositionMs = 0L) }
+        _playbackState.update { current ->
+            PlaybackState(
+                playbackSpeed = current.playbackSpeed,
+                isShuffle = current.isShuffle,
+                repeatMode = current.repeatMode
+            )
+        }
+        val controller = mediaController
+        if (controller != null && controller.isConnected) {
+            controller.stop()
+            controller.clearMediaItems()
+            controller.sendCustomCommand(
+                SessionCommand(HaloPlaybackService.CMD_DISMISS_PLAYER, Bundle.EMPTY),
+                Bundle.EMPTY
+            )
+        } else {
+            runCatching {
+                context.stopService(Intent(context, HaloPlaybackService::class.java))
+                val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? android.app.NotificationManager
+                nm?.cancel(HaloPlaybackService.NOTIFICATION_ID)
+            }
+        }
+        scope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching {
+                val state = _playbackState.value
+                playbackStateDao.saveState(
+                    com.halo.player.core.database.entity.PlaybackStateEntity(
+                        id = 1,
+                        lastTrackId = null,
+                        lastPositionMs = 0L,
+                        lastSpeed = state.playbackSpeed,
+                        repeatMode = state.repeatMode.name,
+                        isShuffle = state.isShuffle,
+                        updatedAt = System.currentTimeMillis()
+                    )
+                )
+            }
+        }
     }
 
     fun release() {

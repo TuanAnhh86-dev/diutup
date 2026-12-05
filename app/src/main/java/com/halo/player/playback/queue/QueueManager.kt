@@ -52,6 +52,12 @@ class QueueManager @Inject constructor() {
         repeatMode = mode
     }
 
+    fun clearQueue() {
+        originalQueue.clear()
+        shuffledIndices.clear()
+        currentIndex = -1
+    }
+
     fun appendTracksIfAbsent(tracks: List<Track>): List<Track> {
         val existingIds = originalQueue.mapTo(HashSet()) { it.id }
         val added = tracks.filter { existingIds.add(it.id) }

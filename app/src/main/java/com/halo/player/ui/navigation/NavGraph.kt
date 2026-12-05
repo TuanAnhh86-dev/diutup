@@ -27,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -45,7 +46,7 @@ import androidx.navigation.navArgument
 import com.halo.player.domain.model.Track
 import com.halo.player.ui.about.AboutScreen
 import com.halo.player.ui.components.AddToPlaylistBottomSheet
-import com.halo.player.ui.components.MiniPlayer
+import com.halo.player.ui.components.SwipeableMiniPlayer
 import com.halo.player.ui.home.HomeScreen
 import com.halo.player.ui.home.HomeViewModel
 import com.halo.player.ui.library.LibraryScreen
@@ -115,6 +116,13 @@ fun MainAppNavHost(
     val playlists = playlistsState?.value ?: emptyList()
 
     var trackForPlaylistSheet by remember { mutableStateOf<Track?>(null) }
+    var miniPlayerDismissNonce by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(playbackState.currentTrack == null) {
+        if (playbackState.currentTrack == null) {
+            miniPlayerDismissNonce += 1
+        }
+    }
 
     val isFullScreen = currentRoute == Screen.NowPlaying.route ||
             currentRoute == Screen.About.route
@@ -143,8 +151,10 @@ fun MainAppNavHost(
                             targetOffsetY = { it }
                         ) + fadeOut()
                     ) {
-                        MiniPlayer(
+                        SwipeableMiniPlayer(
                             playbackState = playbackState,
+                            dismissNonce = miniPlayerDismissNonce,
+                            onDismiss = { playbackViewModel.stop() },
                             isFavoriteOverride = liveTrack?.isFavorite,
                             onToggleFavorite = { playbackViewModel.toggleFavoriteCurrentTrack() },
                             onPlayPause = { playbackViewModel.togglePlayPause() },

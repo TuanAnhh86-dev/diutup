@@ -6421,7 +6421,6 @@ androidx.compose.material.icons.automirrored.rounded.PhoneForwardedKt
 androidx.compose.material.icons.automirrored.rounded.PhoneMissedKt
 androidx.compose.material.icons.automirrored.rounded.PlaylistAddCheckKt
 androidx.compose.material.icons.automirrored.rounded.PlaylistPlayKt
-androidx.compose.material.icons.automirrored.rounded.QueueMusicKt
 androidx.compose.material.icons.automirrored.rounded.ReadMoreKt
 androidx.compose.material.icons.automirrored.rounded.ReceiptLongKt
 androidx.compose.material.icons.automirrored.rounded.RedoKt
@@ -17662,7 +17661,6 @@ androidx.compose.material3.ColorScheme:
     private androidx.compose.material3.CardColors defaultOutlinedCardColorsCached
     private androidx.compose.material3.IconButtonColors defaultOutlinedIconButtonColorsCached
     private androidx.compose.material3.IconToggleButtonColors defaultOutlinedIconToggleButtonColorsCached
-    private androidx.compose.material3.RadioButtonColors defaultRadioButtonColorsCached
     private androidx.compose.material3.RichTooltipColors defaultRichTooltipColorsCached
     private androidx.compose.material3.SegmentedButtonColors defaultSegmentedButtonColorsCached
     private androidx.compose.material3.ChipColors defaultSuggestionChipColorsCached
@@ -17702,7 +17700,6 @@ androidx.compose.material3.ColorScheme:
     public final androidx.compose.material3.CardColors getDefaultOutlinedCardColorsCached$material3_release()
     public final androidx.compose.material3.IconButtonColors getDefaultOutlinedIconButtonColorsCached$material3_release()
     public final androidx.compose.material3.IconToggleButtonColors getDefaultOutlinedIconToggleButtonColorsCached$material3_release()
-    public final androidx.compose.material3.RadioButtonColors getDefaultRadioButtonColorsCached$material3_release()
     public final androidx.compose.material3.RichTooltipColors getDefaultRichTooltipColorsCached$material3_release()
     public static synthetic void getDefaultRichTooltipColorsCached$material3_release$annotations()
     public final androidx.compose.material3.SegmentedButtonColors getDefaultSegmentedButtonColorsCached$material3_release()
@@ -17736,7 +17733,6 @@ androidx.compose.material3.ColorScheme:
     public final void setDefaultOutlinedCardColorsCached$material3_release(androidx.compose.material3.CardColors)
     public final void setDefaultOutlinedIconButtonColorsCached$material3_release(androidx.compose.material3.IconButtonColors)
     public final void setDefaultOutlinedIconToggleButtonColorsCached$material3_release(androidx.compose.material3.IconToggleButtonColors)
-    public final void setDefaultRadioButtonColorsCached$material3_release(androidx.compose.material3.RadioButtonColors)
     public final void setDefaultRichTooltipColorsCached$material3_release(androidx.compose.material3.RichTooltipColors)
     public final void setDefaultSegmentedButtonColorsCached$material3_release(androidx.compose.material3.SegmentedButtonColors)
     public final void setDefaultSuggestionChipColorsCached$material3_release(androidx.compose.material3.ChipColors)
@@ -18500,11 +18496,15 @@ androidx.compose.material3.R$style:
     public static int EdgeToEdgeFloatingDialogTheme
     private void <init>()
 androidx.compose.material3.R
-androidx.compose.material3.RadioButtonColors
-androidx.compose.material3.RadioButtonDefaults
-androidx.compose.material3.RadioButtonKt$RadioButton$1$1
-androidx.compose.material3.RadioButtonKt$RadioButton$2
-androidx.compose.material3.RadioButtonKt
+androidx.compose.material3.RadioButtonColors:
+    public static final int $stable
+    public static synthetic androidx.compose.material3.RadioButtonColors copy-jRlVdoo$default(androidx.compose.material3.RadioButtonColors,long,long,long,long,int,java.lang.Object)
+    public final long getDisabledSelectedColor-0d7_KjU()
+    public final long getDisabledUnselectedColor-0d7_KjU()
+    public final long getSelectedColor-0d7_KjU()
+    public final long getUnselectedColor-0d7_KjU()
+androidx.compose.material3.RadioButtonKt:
+    private static final int RadioAnimationDuration
 androidx.compose.material3.RangeSliderComponents
 androidx.compose.material3.RangeSliderLogic$captureThumb$1
 androidx.compose.material3.RangeSliderLogic
@@ -18746,21 +18746,16 @@ androidx.compose.material3.SurfaceKt:
     public static final void Surface-d85dljk(boolean,kotlin.jvm.functions.Function0,androidx.compose.ui.Modifier,boolean,androidx.compose.ui.graphics.Shape,long,long,float,float,androidx.compose.foundation.BorderStroke,androidx.compose.foundation.interaction.MutableInteractionSource,kotlin.jvm.functions.Function2,androidx.compose.runtime.Composer,int,int,int)
     public static final void Surface-d85dljk(boolean,kotlin.jvm.functions.Function1,androidx.compose.ui.Modifier,boolean,androidx.compose.ui.graphics.Shape,long,long,float,float,androidx.compose.foundation.BorderStroke,androidx.compose.foundation.interaction.MutableInteractionSource,kotlin.jvm.functions.Function2,androidx.compose.runtime.Composer,int,int,int)
     public static final androidx.compose.runtime.ProvidableCompositionLocal getLocalAbsoluteTonalElevation()
-androidx.compose.material3.SwipeToDismissBoxDefaults$positionalThreshold$1$1$1
-androidx.compose.material3.SwipeToDismissBoxDefaults
-androidx.compose.material3.SwipeToDismissBoxKt$SwipeToDismissBox$1$1$1$1
-androidx.compose.material3.SwipeToDismissBoxKt$SwipeToDismissBox$1$1$1
-androidx.compose.material3.SwipeToDismissBoxKt$SwipeToDismissBox$2
-androidx.compose.material3.SwipeToDismissBoxKt$rememberSwipeToDismissBoxState$1
-androidx.compose.material3.SwipeToDismissBoxKt$rememberSwipeToDismissBoxState$2$1
-androidx.compose.material3.SwipeToDismissBoxKt
+androidx.compose.material3.SwipeToDismissBoxDefaults:
+    public static final int $stable
 androidx.compose.material3.SwipeToDismissBoxState$1
-androidx.compose.material3.SwipeToDismissBoxState$Companion$Saver$1
-androidx.compose.material3.SwipeToDismissBoxState$Companion$Saver$2
-androidx.compose.material3.SwipeToDismissBoxState$Companion
-androidx.compose.material3.SwipeToDismissBoxState$anchoredDraggableState$1
-androidx.compose.material3.SwipeToDismissBoxState
-androidx.compose.material3.SwipeToDismissBoxValue
+androidx.compose.material3.SwipeToDismissBoxState:
+    public synthetic void <init>(androidx.compose.material3.SwipeToDismissBoxValue,androidx.compose.ui.unit.Density,kotlin.jvm.functions.Function1,kotlin.jvm.functions.Function1,int,kotlin.jvm.internal.DefaultConstructorMarker)
+    public final java.lang.Object dismiss(androidx.compose.material3.SwipeToDismissBoxValue,kotlin.coroutines.Continuation)
+    public final float getProgress()
+    public final float requireOffset()
+    public final java.lang.Object reset(kotlin.coroutines.Continuation)
+    public final java.lang.Object snapTo(androidx.compose.material3.SwipeToDismissBoxValue,kotlin.coroutines.Continuation)
 androidx.compose.material3.SwitchColors:
     public static final int $stable
     public final androidx.compose.material3.SwitchColors copy-Q_H9qLU(long,long,long,long,long,long,long,long,long,long,long,long,long,long,long,long)
@@ -19177,13 +19172,10 @@ androidx.compose.material3.internal.AnchorAlignmentOffsetPosition$Vertical:
     public final androidx.compose.material3.internal.AnchorAlignmentOffsetPosition$Vertical copy(androidx.compose.ui.Alignment$Vertical,androidx.compose.ui.Alignment$Vertical,int)
     public static synthetic androidx.compose.material3.internal.AnchorAlignmentOffsetPosition$Vertical copy$default(androidx.compose.material3.internal.AnchorAlignmentOffsetPosition$Vertical,androidx.compose.ui.Alignment$Vertical,androidx.compose.ui.Alignment$Vertical,int,int,java.lang.Object)
 androidx.compose.material3.internal.AnchorAlignmentOffsetPosition
-androidx.compose.material3.internal.AnchoredDraggableDefaults
-androidx.compose.material3.internal.AnchoredDraggableKt$anchoredDraggable$1$1
-androidx.compose.material3.internal.AnchoredDraggableKt$anchoredDraggable$1
+androidx.compose.material3.internal.AnchoredDraggableDefaults:
+    public static final int $stable
 androidx.compose.material3.internal.AnchoredDraggableKt$snapTo$2
 androidx.compose.material3.internal.AnchoredDraggableKt:
-    public static final androidx.compose.ui.Modifier anchoredDraggable(androidx.compose.ui.Modifier,androidx.compose.material3.internal.AnchoredDraggableState,androidx.compose.foundation.gestures.Orientation,boolean,boolean,androidx.compose.foundation.interaction.MutableInteractionSource)
-    public static synthetic androidx.compose.ui.Modifier anchoredDraggable$default(androidx.compose.ui.Modifier,androidx.compose.material3.internal.AnchoredDraggableState,androidx.compose.foundation.gestures.Orientation,boolean,boolean,androidx.compose.foundation.interaction.MutableInteractionSource,int,java.lang.Object)
     public static final java.lang.Object snapTo(androidx.compose.material3.internal.AnchoredDraggableState,java.lang.Object,kotlin.coroutines.Continuation)
 androidx.compose.material3.internal.AnchoredDraggableState$1
 androidx.compose.material3.internal.AnchoredDraggableState$2
@@ -19787,7 +19779,16 @@ androidx.compose.material3.tokens.ProgressIndicatorTokens:
     public final androidx.compose.material3.tokens.ColorSchemeKeyTokens getStopColor()
     public final float getStopShape-D9Ej5fM()
     public final androidx.compose.material3.tokens.ShapeKeyTokens getTrackShape()
-androidx.compose.material3.tokens.RadioButtonTokens
+androidx.compose.material3.tokens.RadioButtonTokens:
+    public static final int $stable
+    public static final float DisabledSelectedIconOpacity
+    public static final float DisabledUnselectedIconOpacity
+    public final androidx.compose.material3.tokens.ColorSchemeKeyTokens getSelectedFocusIconColor()
+    public final androidx.compose.material3.tokens.ColorSchemeKeyTokens getSelectedHoverIconColor()
+    public final androidx.compose.material3.tokens.ColorSchemeKeyTokens getSelectedPressedIconColor()
+    public final androidx.compose.material3.tokens.ColorSchemeKeyTokens getUnselectedFocusIconColor()
+    public final androidx.compose.material3.tokens.ColorSchemeKeyTokens getUnselectedHoverIconColor()
+    public final androidx.compose.material3.tokens.ColorSchemeKeyTokens getUnselectedPressedIconColor()
 androidx.compose.material3.tokens.RichTooltipTokens
 androidx.compose.material3.tokens.ScrimTokens:
     public static final int $stable
@@ -19998,7 +19999,6 @@ androidx.compose.runtime.Composer:
     public static synthetic void getSkipping$annotations()
     public abstract void insertMovableContent(androidx.compose.runtime.MovableContent,java.lang.Object)
     public abstract void insertMovableContentReferences(java.util.List)
-    public abstract java.lang.Object joinKey(java.lang.Object,java.lang.Object)
     public abstract void skipCurrentGroup()
     public abstract void startNode()
 androidx.compose.runtime.ComposerImpl$CompositionContextImpl:
@@ -20031,7 +20031,6 @@ androidx.compose.runtime.ComposerImpl:
     public static synthetic void getSkipping$annotations()
     public void insertMovableContent(androidx.compose.runtime.MovableContent,java.lang.Object)
     public final boolean isDisposed$runtime_release()
-    public java.lang.Object joinKey(java.lang.Object,java.lang.Object)
     public final int parentKey$runtime_release()
     public final void setDeferredChanges$runtime_release(androidx.compose.runtime.changelist.ChangeList)
     public final void setInsertTable$runtime_release(androidx.compose.runtime.SlotTable)
@@ -20055,7 +20054,6 @@ androidx.compose.runtime.ComposerKt:
     public static final int referenceKey
     public static final int reuseKey
     private static final int rootKey
-    public static final synthetic java.lang.Object access$getKey(java.lang.Object,java.lang.Object,java.lang.Object)
     public static final synthetic void access$setCompositionTracer$p(androidx.compose.runtime.CompositionTracer)
     public static final java.lang.Object cache(androidx.compose.runtime.Composer,boolean,kotlin.jvm.functions.Function0)
     public static synthetic void getCompositionLocalMap$annotations()
@@ -20063,7 +20061,6 @@ androidx.compose.runtime.ComposerKt:
     private static synthetic void getCompositionTracer$annotations()
     public static synthetic void getInvocation$annotations()
     public static synthetic void getInvocationKey$annotations()
-    private static final java.lang.Object getKey(java.lang.Object,java.lang.Object,java.lang.Object)
     public static synthetic void getProvider$annotations()
     public static synthetic void getProviderKey$annotations()
     public static synthetic void getProviderMaps$annotations()
@@ -20230,8 +20227,6 @@ androidx.compose.runtime.JoinedKey:
     public final java.lang.Object component2()
     public final androidx.compose.runtime.JoinedKey copy(java.lang.Object,java.lang.Object)
     public static synthetic androidx.compose.runtime.JoinedKey copy$default(androidx.compose.runtime.JoinedKey,java.lang.Object,java.lang.Object,int,java.lang.Object)
-    public final java.lang.Object getLeft()
-    public final java.lang.Object getRight()
 androidx.compose.runtime.KeyInfo:
     public final int getIndex()
 androidx.compose.runtime.Latch:
@@ -28592,11 +28587,19 @@ androidx.core.app.RemoteInput:
     public static android.os.Bundle getResultsFromIntent(android.content.Intent)
     public static int getResultsSource(android.content.Intent)
     public static void setResultsSource(android.content.Intent,int)
-androidx.core.app.ServiceCompat$Api24Impl
+androidx.core.app.ServiceCompat$Api24Impl:
+    private void <init>()
 androidx.core.app.ServiceCompat$Api29Impl
 androidx.core.app.ServiceCompat$Api34Impl
 androidx.core.app.ServiceCompat$StopForegroundFlags
-androidx.core.app.ServiceCompat
+androidx.core.app.ServiceCompat:
+    private static final int FOREGROUND_SERVICE_TYPE_ALLOWED_SINCE_Q
+    private static final int FOREGROUND_SERVICE_TYPE_ALLOWED_SINCE_U
+    public static final int START_STICKY
+    public static final int STOP_FOREGROUND_DETACH
+    public static final int STOP_FOREGROUND_REMOVE
+    private void <init>()
+    public static void startForeground(android.app.Service,int,android.app.Notification,int)
 androidx.core.app.ShareCompat$IntentBuilder
 androidx.core.app.ShareCompat$IntentReader
 androidx.core.app.ShareCompat
@@ -40886,7 +40889,10 @@ com.halo.player.MainActivity_MembersInjector:
     public void injectMembers(com.halo.player.MainActivity)
     public synthetic bridge void injectMembers(java.lang.Object)
 com.halo.player.R$drawable:
+    public static int ic_launcher_background
+    public static int ic_launcher_foreground
     private void <init>()
+com.halo.player.R$mipmap
 com.halo.player.R$string:
     public static int app_name
     private void <init>()
@@ -41113,7 +41119,6 @@ com.halo.player.domain.repository.PlaybackRepository$DefaultImpls
 com.halo.player.domain.repository.PlaybackRepository:
     public abstract void seekBackward(long)
     public abstract void seekForward(long)
-    public abstract void stop()
 com.halo.player.domain.repository.PlaylistRepository:
     public abstract java.lang.Object addTrackToPlaylist(long,java.lang.String,kotlin.coroutines.Continuation)
 com.halo.player.domain.usecase.ImportYouTubePlaylistUseCase:
@@ -41146,11 +41151,10 @@ com.halo.player.playback.controller.PlaybackConnectionManager:
     private static final kotlin.Unit seekBackward$lambda$20(long,androidx.media3.session.MediaController)
     public void seekForward(long)
     private static final kotlin.Unit seekForward$lambda$19(long,androidx.media3.session.MediaController)
-    public void stop()
-    private static final kotlin.Unit stop$lambda$26(androidx.media3.session.MediaController)
     static synthetic void withController$default(com.halo.player.playback.controller.PlaybackConnectionManager,boolean,kotlin.jvm.functions.Function1,int,java.lang.Object)
 com.halo.player.playback.controller.PlaybackConnectionManager_Factory
 com.halo.player.playback.player.PlayerManager:
+    public final void dismissPlayer()
     public final void pause()
     public final void playNext()
     public final void playPrevious()
@@ -41163,7 +41167,6 @@ com.halo.player.playback.player.PlayerManager:
     public static synthetic void seekForward$default(com.halo.player.playback.player.PlayerManager,long,int,java.lang.Object)
     public final void seekTo(long)
     public final void setPlaybackSpeed(float)
-    public final void stop()
     public final void togglePlayPause()
     public final void toggleRepeatMode()
     public final void toggleShuffle()
@@ -41263,6 +41266,7 @@ com.halo.player.ui.player.PlaybackViewModel$currentTrackLive$lambda$3$$inlined$m
 com.halo.player.ui.player.PlaybackViewModel$special$$inlined$map$1$2$1:
     java.lang.Object L$0
 com.halo.player.ui.player.PlaybackViewModel:
+    public final void dismissPlayer()
     public static synthetic void playQueue$default(com.halo.player.ui.player.PlaybackViewModel,java.util.List,int,int,java.lang.Object)
     public final void seekBackward(long)
     public static synthetic void seekBackward$default(com.halo.player.ui.player.PlaybackViewModel,long,int,java.lang.Object)
@@ -56945,6 +56949,8 @@ androidx.compose.material.icons.automirrored.rounded.ArrowBackKt:
     static void <clinit>()
 androidx.compose.material.icons.automirrored.rounded.PlaylistAddKt:
     static void <clinit>()
+androidx.compose.material.icons.automirrored.rounded.QueueMusicKt:
+    static void <clinit>()
 androidx.compose.material.icons.rounded.AddKt:
     static void <clinit>()
 androidx.compose.material.icons.rounded.AddLinkKt:
@@ -57362,6 +57368,7 @@ androidx.compose.material3.ColorScheme:
     public static androidx.compose.material3.NavigationBarItemColors getDefaultNavigationBarItemColorsCached$material3_release()
     public static androidx.compose.material3.ButtonColors getDefaultOutlinedButtonColorsCached$material3_release()
     public static androidx.compose.material3.TextFieldColors getDefaultOutlinedTextFieldColorsCached$material3_release()
+    public static androidx.compose.material3.RadioButtonColors getDefaultRadioButtonColorsCached$material3_release()
     public static androidx.compose.material3.SliderColors getDefaultSliderColorsCached$material3_release()
     public static androidx.compose.material3.SwitchColors getDefaultSwitchColorsCached$material3_release()
     public static androidx.compose.material3.ButtonColors getDefaultTextButtonColorsCached$material3_release()
@@ -57408,6 +57415,7 @@ androidx.compose.material3.ColorScheme:
     public static void setDefaultNavigationBarItemColorsCached$material3_release()
     public static void setDefaultOutlinedButtonColorsCached$material3_release()
     public static void setDefaultOutlinedTextFieldColorsCached$material3_release()
+    public static void setDefaultRadioButtonColorsCached$material3_release()
     public static void setDefaultSliderColorsCached$material3_release()
     public static void setDefaultSwitchColorsCached$material3_release()
     public static void setDefaultTextButtonColorsCached$material3_release()
@@ -57632,9 +57640,9 @@ androidx.compose.material3.ModalBottomSheetKt$ModalBottomSheet$settleToDismiss$1
 androidx.compose.material3.ModalBottomSheetKt$ModalBottomSheetContent$1
 androidx.compose.material3.ModalBottomSheetKt$ModalBottomSheetContent$3$1$WhenMappings
 androidx.compose.material3.ModalBottomSheetKt$ModalBottomSheetContent$3$1$newAnchors$1:
-    public static void invoke$41()
+    public final void invoke$41()
 androidx.compose.material3.ModalBottomSheetKt$ModalBottomSheetContent$3$1:
-    public static kotlin.Pair invoke-GpV2Q24()
+    public final kotlin.Pair invoke-GpV2Q24()
 androidx.compose.material3.ModalBottomSheetKt$ModalBottomSheetContent$4$1:
     public int label
     public final java.lang.Object invoke$12()
@@ -57847,6 +57855,18 @@ androidx.compose.material3.ProgressIndicatorKt:
     public static final synthetic float access$getSemanticsBoundsPadding$p()
 androidx.compose.material3.R$string
 androidx.compose.material3.R$style
+androidx.compose.material3.RadioButtonColors:
+    static void <clinit>()
+    public static androidx.compose.material3.RadioButtonColors copy-jRlVdoo()
+    public static androidx.compose.runtime.State radioColor$material3_release()
+androidx.compose.material3.RadioButtonDefaults
+androidx.compose.material3.RadioButtonKt$RadioButton$1$1:
+    public final void invoke$28()
+androidx.compose.material3.RadioButtonKt$RadioButton$2:
+    public final synthetic int $$default
+    public final void invoke$2()
+androidx.compose.material3.RadioButtonKt:
+    public static final synthetic float access$getRadioStrokeWidth$p()
 androidx.compose.material3.RippleConfiguration:
     static void <clinit>()
     public static long getColor-0d7_KjU()
@@ -58052,6 +58072,38 @@ androidx.compose.material3.SurfaceKt$Surface$1:
     public final void invoke$2()
 androidx.compose.material3.SurfaceKt$Surface$2:
     public final void invoke$2()
+androidx.compose.material3.SwipeToDismissBoxDefaults$positionalThreshold$1$1$1:
+    public final java.lang.Float invoke$3()
+androidx.compose.material3.SwipeToDismissBoxDefaults
+androidx.compose.material3.SwipeToDismissBoxKt$SwipeToDismissBox$1$1$1$1:
+    public final void invoke$41()
+androidx.compose.material3.SwipeToDismissBoxKt$SwipeToDismissBox$1$1$1:
+    public final kotlin.Pair invoke-GpV2Q24()
+androidx.compose.material3.SwipeToDismissBoxKt$SwipeToDismissBox$2:
+    public final synthetic int $$default
+    public final void invoke$2()
+androidx.compose.material3.SwipeToDismissBoxKt$rememberSwipeToDismissBoxState$1
+androidx.compose.material3.SwipeToDismissBoxKt$rememberSwipeToDismissBoxState$2$1:
+    public static androidx.compose.material3.SwipeToDismissBoxState invoke()
+androidx.compose.material3.SwipeToDismissBoxKt:
+    public static final synthetic float access$getDismissVelocityThreshold$p()
+androidx.compose.material3.SwipeToDismissBoxState$Companion$Saver$1:
+    public static androidx.compose.material3.SwipeToDismissBoxValue invoke()
+androidx.compose.material3.SwipeToDismissBoxState$Companion$Saver$2:
+    public static androidx.compose.material3.SwipeToDismissBoxState invoke$1()
+androidx.compose.material3.SwipeToDismissBoxState$Companion
+androidx.compose.material3.SwipeToDismissBoxState$anchoredDraggableState$1:
+    public final java.lang.Float invoke$1()
+androidx.compose.material3.SwipeToDismissBoxState:
+    public static final int $stable
+    public static final androidx.compose.material3.SwipeToDismissBoxState$Companion Companion
+    static void <clinit>()
+    public static androidx.compose.material3.internal.AnchoredDraggableState getAnchoredDraggableState$material3_release()
+    public final androidx.compose.material3.SwipeToDismissBoxValue getCurrentValue()
+    public static androidx.compose.ui.unit.Density getDensity$material3_release()
+    public static androidx.compose.material3.SwipeToDismissBoxValue getDismissDirection()
+    public static float getOffset$material3_release()
+    public static androidx.compose.material3.SwipeToDismissBoxValue getTargetValue()
 androidx.compose.material3.SwitchColors:
     static void <clinit>()
     public static long borderColor-WaAFU9c$material3_release()
@@ -58211,6 +58263,14 @@ androidx.compose.material3.internal.AnchorAlignmentOffsetPosition$Horizontal:
 androidx.compose.material3.internal.AnchorAlignmentOffsetPosition$Vertical:
     static void <clinit>()
 androidx.compose.material3.internal.AnchoredDragScope
+androidx.compose.material3.internal.AnchoredDraggableDefaults:
+    public static final androidx.compose.material3.internal.AnchoredDraggableDefaults INSTANCE
+    public static androidx.compose.animation.core.SpringSpec getAnimationSpec()
+androidx.compose.material3.internal.AnchoredDraggableKt$anchoredDraggable$1$1:
+    public final java.lang.Object invoke(kotlinx.coroutines.CoroutineScope,kotlin.coroutines.Continuation)
+androidx.compose.material3.internal.AnchoredDraggableKt$anchoredDraggable$1:
+    public int label
+    public final java.lang.Object invoke$12()
 androidx.compose.material3.internal.AnchoredDraggableKt$animateTo$2$1:
     public final void invoke$18()
 androidx.compose.material3.internal.AnchoredDraggableKt$animateTo$2:
@@ -58221,6 +58281,8 @@ androidx.compose.material3.internal.AnchoredDraggableKt$restartable$2$1$emit$1:
     public kotlinx.coroutines.Job L$2
 androidx.compose.material3.internal.AnchoredDraggableKt$restartable$2:
     public final java.lang.Object invoke(kotlinx.coroutines.CoroutineScope,kotlin.coroutines.Continuation)
+androidx.compose.material3.internal.AnchoredDraggableKt:
+    public static final androidx.compose.material3.internal.MapDraggableAnchors DraggableAnchors(kotlin.jvm.functions.Function1)
 androidx.compose.material3.internal.AnchoredDraggableState$Companion
 androidx.compose.material3.internal.AnchoredDraggableState$anchoredDrag$2$1:
     public static androidx.compose.material3.internal.MapDraggableAnchors invoke()
@@ -58259,11 +58321,10 @@ androidx.compose.material3.internal.AnchoredDraggableState:
     public final float getLastVelocity()
     public final float getOffset()
     public final java.lang.Object getTargetValue()
-    public static boolean isAnimationRunning()
+    public final boolean isAnimationRunning()
     public static void setAnchors()
     public static void setLastVelocity()
     public final void setOffset(float)
-    public static java.lang.Object settle()
     public static boolean trySnapTo()
     public static void updateAnchors()
 androidx.compose.material3.internal.DefaultPlatformTextStyle_androidKt:
@@ -58272,11 +58333,9 @@ androidx.compose.material3.internal.DraggableAnchors
 androidx.compose.material3.internal.DraggableAnchorsConfig:
     public static final int $stable
     static void <clinit>()
-    public final void at(androidx.compose.material3.SheetValue,float)
     public static java.util.Map getAnchors$material3_release()
 androidx.compose.material3.internal.DraggableAnchorsElement$inspectableProperties$$inlined$debugInspectorInfo$1
 androidx.compose.material3.internal.DraggableAnchorsElement:
-    public final androidx.compose.foundation.gestures.Orientation orientation
     public static androidx.compose.material3.internal.DraggableAnchorsNode create()
     public static void update$39()
 androidx.compose.material3.internal.DraggableAnchorsNode$measure$1:
@@ -58910,6 +58969,24 @@ androidx.compose.material3.tokens.ProgressIndicatorTokens:
     public static float getStopSize-D9Ej5fM()
     public static int getTrackColor()
     public static float getTrackThickness-D9Ej5fM()
+androidx.compose.material3.tokens.RadioButtonTokens:
+    public static final int DisabledSelectedIconColor
+    public static final int DisabledUnselectedIconColor
+    public static final androidx.compose.material3.tokens.RadioButtonTokens INSTANCE
+    public static final int SelectedFocusIconColor
+    public static final int SelectedHoverIconColor
+    public static final int SelectedIconColor
+    public static final int SelectedPressedIconColor
+    public static final int UnselectedFocusIconColor
+    public static final int UnselectedHoverIconColor
+    public static final int UnselectedIconColor
+    public static final int UnselectedPressedIconColor
+    public static int getDisabledSelectedIconColor()
+    public static int getDisabledUnselectedIconColor()
+    public static float getIconSize-D9Ej5fM()
+    public static int getSelectedIconColor()
+    public static float getStateLayerSize-D9Ej5fM()
+    public static int getUnselectedIconColor()
 androidx.compose.material3.tokens.ScrimTokens
 androidx.compose.material3.tokens.ShapeKeyTokens$EnumUnboxingLocalUtility
 androidx.compose.material3.tokens.ShapeKeyTokens
@@ -59282,6 +59359,7 @@ androidx.compose.runtime.Composer:
     public abstract boolean getInserting()
     public abstract androidx.compose.runtime.RecomposeScope getRecomposeScope()
     public abstract boolean getSkipping()
+    public abstract java.lang.Object joinKey()
     public abstract void recordSideEffect()
     public abstract void recordUsed(androidx.compose.runtime.RecomposeScopeImpl)
     public abstract java.lang.Object rememberedValue()
@@ -59358,6 +59436,7 @@ androidx.compose.runtime.ComposerImpl:
     public static int insertedGroupVirtualIndex()
     public static void invokeMovableContentLambda()
     public static boolean isComposing$runtime_release()
+    public final java.lang.Object joinKey()
     public static java.lang.Object nextSlotForCache()
     public static java.lang.Object nodeAt()
     public static int nodeIndexOf()
@@ -59589,6 +59668,8 @@ androidx.compose.runtime.InvalidationResult
 androidx.compose.runtime.JoinedKey:
     public static final int $stable
     static void <clinit>()
+    public static java.lang.Object getLeft()
+    public static java.lang.Object getRight()
     public static int hashCodeOf(java.lang.Object)
 androidx.compose.runtime.KeyInfo:
     public static final int $stable
@@ -60878,7 +60959,7 @@ androidx.compose.ui.CombinedModifier:
 androidx.compose.ui.ComposedModifier:
     public static kotlin.jvm.functions.Function3 getFactory()
 androidx.compose.ui.ComposedModifierKt$materializeImpl$1:
-    public final java.lang.Boolean invoke$13()
+    public final java.lang.Boolean invoke$14()
 androidx.compose.ui.ComposedModifierKt$materializeImpl$result$1:
     public static androidx.compose.ui.Modifier invoke$2()
 androidx.compose.ui.ComposedModifierKt:
@@ -61158,16 +61239,16 @@ androidx.compose.ui.focus.FocusOwnerImpl$clearFocus$clearedFocusSuccessfully$1:
 androidx.compose.ui.focus.FocusOwnerImpl$focusInvalidationManager$1:
     public final void invoke()
 androidx.compose.ui.focus.FocusOwnerImpl$focusSearch$1:
-    public final java.lang.Boolean invoke$14()
+    public final java.lang.Boolean invoke$15()
 androidx.compose.ui.focus.FocusOwnerImpl$modifier$1:
     public static void invoke$50()
 androidx.compose.ui.focus.FocusOwnerImpl$modifier$2:
     public static androidx.compose.ui.focus.FocusTargetNode create()
     public static void update$46()
 androidx.compose.ui.focus.FocusOwnerImpl$moveFocus$focusSearchSuccess$1:
-    public final java.lang.Boolean invoke$14()
+    public final java.lang.Boolean invoke$15()
 androidx.compose.ui.focus.FocusOwnerImpl$takeFocus$1:
-    public final java.lang.Boolean invoke$14()
+    public final java.lang.Boolean invoke$15()
 androidx.compose.ui.focus.FocusOwnerImpl:
     public static final int $stable
     static void <clinit>()
@@ -61232,7 +61313,7 @@ androidx.compose.ui.focus.FocusPropertiesNode:
 androidx.compose.ui.focus.FocusPropertiesScope
 androidx.compose.ui.focus.FocusRequester$Companion
 androidx.compose.ui.focus.FocusRequester$focus$1:
-    public final java.lang.Boolean invoke$14()
+    public final java.lang.Boolean invoke$15()
 androidx.compose.ui.focus.FocusRequester:
     public static final androidx.compose.ui.focus.FocusRequester$Companion Companion
     public final void focus$ui_release()
@@ -61243,7 +61324,7 @@ androidx.compose.ui.focus.FocusRequesterElement:
     public static void update$48()
 androidx.compose.ui.focus.FocusRequesterModifier
 androidx.compose.ui.focus.FocusRequesterModifierNodeKt$requestFocus$1$1:
-    public final java.lang.Boolean invoke$14()
+    public final java.lang.Boolean invoke$15()
 androidx.compose.ui.focus.FocusRequesterModifierNodeKt
 androidx.compose.ui.focus.FocusRequesterNode:
     public static androidx.compose.ui.focus.FocusRequester getFocusRequester()
@@ -61290,10 +61371,10 @@ androidx.compose.ui.focus.FocusableChildrenComparator:
     public static androidx.compose.runtime.collection.MutableVector pathFromRoot(androidx.compose.ui.node.LayoutNode)
 androidx.compose.ui.focus.OneDimensionalFocusSearchKt$WhenMappings
 androidx.compose.ui.focus.OneDimensionalFocusSearchKt$generateAndSearchChildren$1:
-    public final java.lang.Boolean invoke$15()
+    public final java.lang.Boolean invoke$16()
 androidx.compose.ui.focus.TwoDimensionalFocusSearchKt$WhenMappings
 androidx.compose.ui.focus.TwoDimensionalFocusSearchKt$generateAndSearchChildren$1:
-    public final java.lang.Boolean invoke$15()
+    public final java.lang.Boolean invoke$16()
 androidx.compose.ui.geometry.CornerRadius$Companion
 androidx.compose.ui.geometry.CornerRadius:
     public static final androidx.compose.ui.geometry.CornerRadius$Companion Companion
@@ -62901,13 +62982,13 @@ androidx.compose.ui.input.pointer.PointerHoverIconModifierElement:
     public static androidx.compose.ui.input.pointer.PointerHoverIconModifierNode create()
     public static void update$52()
 androidx.compose.ui.input.pointer.PointerHoverIconModifierNode$displayIconFromAncestorNodeWithCursorInBoundsOrDefaultIcon$1:
-    public final java.lang.Boolean invoke$16()
+    public final java.lang.Boolean invoke$17()
 androidx.compose.ui.input.pointer.PointerHoverIconModifierNode$displayIconIfDescendantsDoNotHavePriority$1:
     public final androidx.compose.ui.node.TraversableNode$Companion$TraverseDescendantsAction invoke$2()
 androidx.compose.ui.input.pointer.PointerHoverIconModifierNode$findDescendantNodeWithCursorInBounds$1:
     public final androidx.compose.ui.node.TraversableNode$Companion$TraverseDescendantsAction invoke$2()
 androidx.compose.ui.input.pointer.PointerHoverIconModifierNode$findOverridingAncestorNode$1:
-    public final java.lang.Boolean invoke$16()
+    public final java.lang.Boolean invoke$17()
 androidx.compose.ui.input.pointer.PointerHoverIconModifierNode:
     public static final int $stable
     public androidx.compose.ui.input.pointer.AndroidPointerIconType icon
@@ -63233,7 +63314,7 @@ androidx.compose.ui.layout.LayoutNodeSubcompositionsState$Scope:
     public static void setFontScale()
     public final void setLayoutDirection(androidx.compose.ui.unit.LayoutDirection)
 androidx.compose.ui.layout.LayoutNodeSubcompositionsState$disposeUnusedSlotsInPostLookahead$1:
-    public static java.lang.Boolean invoke$17()
+    public static java.lang.Boolean invoke$18()
 androidx.compose.ui.layout.LayoutNodeSubcompositionsState$subcompose$3$1$1:
     public final void invoke$2()
 androidx.compose.ui.layout.LayoutNodeSubcompositionsState:
@@ -63913,7 +63994,7 @@ androidx.compose.ui.node.NodeChain:
     public static androidx.compose.ui.Modifier$Node trimChain()
     public static void updateFrom$ui_release()
 androidx.compose.ui.node.NodeChainKt$fillVector$1:
-    public final java.lang.Boolean invoke$13()
+    public final java.lang.Boolean invoke$14()
 androidx.compose.ui.node.NodeChainKt:
     public static final int actionForModifiers(androidx.compose.ui.Modifier$Element,androidx.compose.ui.Modifier$Element)
 androidx.compose.ui.node.NodeCoordinator$Companion$onCommitAffectingLayer$1:
@@ -64189,22 +64270,22 @@ androidx.compose.ui.platform.AndroidComposeView$focusOwner$4:
 androidx.compose.ui.platform.AndroidComposeView$focusOwner$5:
     public final androidx.compose.ui.geometry.Rect invoke$1()
 androidx.compose.ui.platform.AndroidComposeView$focusSearch$1:
-    public final java.lang.Boolean invoke$14()
+    public final java.lang.Boolean invoke$15()
 androidx.compose.ui.platform.AndroidComposeView$keyInputModifier$1$1:
-    public final java.lang.Boolean invoke$14()
+    public final java.lang.Boolean invoke$15()
 androidx.compose.ui.platform.AndroidComposeView$keyInputModifier$1$focusWasMovedOrCancelled$1:
-    public final java.lang.Boolean invoke$14()
+    public final java.lang.Boolean invoke$15()
 androidx.compose.ui.platform.AndroidComposeView$keyInputModifier$1:
     public final java.lang.Boolean invoke-ZmokQxo()
 androidx.compose.ui.platform.AndroidComposeView$pointerIconService$1:
     public androidx.compose.ui.input.pointer.PointerIcon currentIcon
     public final void setIcon(androidx.compose.ui.input.pointer.PointerIcon)
 androidx.compose.ui.platform.AndroidComposeView$requestFocus$1:
-    public final java.lang.Boolean invoke$14()
+    public final java.lang.Boolean invoke$15()
 androidx.compose.ui.platform.AndroidComposeView$resendMotionEventOnLayout$1:
     public final void invoke()
 androidx.compose.ui.platform.AndroidComposeView$rotaryInputModifier$1:
-    public static java.lang.Boolean invoke$18()
+    public static java.lang.Boolean invoke$19()
 androidx.compose.ui.platform.AndroidComposeView$snapshotObserver$1:
     public final void invoke$8()
 androidx.compose.ui.platform.AndroidComposeView$textInputSession$2:
@@ -64282,7 +64363,7 @@ androidx.compose.ui.platform.AndroidComposeViewAccessibilityDelegateCompat$TopBo
 androidx.compose.ui.platform.AndroidComposeViewAccessibilityDelegateCompat$WhenMappings
 androidx.compose.ui.platform.AndroidComposeViewAccessibilityDelegateCompat$geometryDepthFirstSearch$isTraversalGroup$1
 androidx.compose.ui.platform.AndroidComposeViewAccessibilityDelegateCompat$onSendAccessibilityEvent$1:
-    public static java.lang.Boolean invoke$19()
+    public static java.lang.Boolean invoke$20()
 androidx.compose.ui.platform.AndroidComposeViewAccessibilityDelegateCompat$scheduleScrollEventIfNeeded$1:
     public final void invoke()
 androidx.compose.ui.platform.AndroidComposeViewAccessibilityDelegateCompat$scheduleScrollEventIfNeededLambda$1:
@@ -64331,7 +64412,7 @@ androidx.compose.ui.platform.AndroidComposeViewAccessibilityDelegateCompat:
     public static boolean traverseAtGranularity()
     public final void updateHoveredVirtualView(int)
 androidx.compose.ui.platform.AndroidComposeViewAccessibilityDelegateCompat_androidKt$excludeLineAndPageGranularities$ancestor$1:
-    public final java.lang.Boolean invoke$20()
+    public final java.lang.Boolean invoke$21()
 androidx.compose.ui.platform.AndroidComposeViewAccessibilityDelegateCompat_androidKt:
     public static final boolean access$isVisible(androidx.compose.ui.semantics.SemanticsNode)
 androidx.compose.ui.platform.AndroidComposeViewAssistHelperMethodsO
@@ -65045,7 +65126,7 @@ androidx.compose.ui.semantics.SemanticsNode$emitFakeNodes$fakeNode$2:
     public final void invoke$12()
 androidx.compose.ui.semantics.SemanticsNode$isUnmergedLeafNode$1
 androidx.compose.ui.semantics.SemanticsNode$parent$1:
-    public final java.lang.Boolean invoke$20()
+    public final java.lang.Boolean invoke$21()
 androidx.compose.ui.semantics.SemanticsNode$parent$2
 androidx.compose.ui.semantics.SemanticsNode:
     public static final int $stable
@@ -65126,7 +65207,7 @@ androidx.compose.ui.semantics.SemanticsProperties:
     public static androidx.compose.ui.semantics.SemanticsPropertyKey getToggleableState()
     public static androidx.compose.ui.semantics.SemanticsPropertyKey getTraversalIndex()
 androidx.compose.ui.semantics.SemanticsPropertiesAndroid$TestTagsAsResourceId$1:
-    public static java.lang.Boolean invoke$21()
+    public static java.lang.Boolean invoke$22()
 androidx.compose.ui.semantics.SemanticsPropertiesAndroid:
     public static final int $stable
     public static final androidx.compose.ui.semantics.SemanticsPropertiesAndroid INSTANCE
@@ -65164,7 +65245,7 @@ androidx.compose.ui.state.ToggleableState:
 androidx.compose.ui.state.ToggleableStateKt
 androidx.compose.ui.text.AndroidParagraph$WhenMappings
 androidx.compose.ui.text.AndroidParagraph$getRangeForRect$range$1:
-    public static java.lang.Boolean invoke$22()
+    public static java.lang.Boolean invoke$23()
 androidx.compose.ui.text.AndroidParagraph:
     public static final int $stable
     public final boolean ellipsis
@@ -67078,6 +67159,8 @@ androidx.core.app.RemoteInput:
     public abstract java.lang.CharSequence getLabel()
     public abstract java.lang.String getResultKey()
     public abstract boolean isDataOnly()
+androidx.core.app.ServiceCompat$Api24Impl
+androidx.core.app.ServiceCompat
 androidx.core.app.TaskStackBuilder
 androidx.core.content.ContextCompat$Api21Impl
 androidx.core.content.ContextCompat$Api23Impl
@@ -69141,11 +69224,11 @@ androidx.navigation.NavController$executePopOperations$1:
 androidx.navigation.NavController$executePopOperations$2:
     public final androidx.navigation.NavDestination invoke()
 androidx.navigation.NavController$executePopOperations$3:
-    public final java.lang.Boolean invoke$23()
+    public final java.lang.Boolean invoke$24()
 androidx.navigation.NavController$executePopOperations$5:
     public final androidx.navigation.NavDestination invoke()
 androidx.navigation.NavController$executePopOperations$6:
-    public final java.lang.Boolean invoke$23()
+    public final java.lang.Boolean invoke$24()
 androidx.navigation.NavController$executeRestoreState$3:
     public final void invoke$85()
 androidx.navigation.NavController$handleDeepLink$2$1
@@ -69160,7 +69243,7 @@ androidx.navigation.NavController$navInflater$2:
 androidx.navigation.NavController$navigate$5:
     public final void invoke$85()
 androidx.navigation.NavController$restoreStateInternal$1:
-    public final java.lang.Boolean invoke$24()
+    public final java.lang.Boolean invoke$25()
 androidx.navigation.NavController:
     public static final androidx.navigation.NavController$Companion Companion
     public final kotlinx.coroutines.flow.StateFlow currentBackStack
@@ -69224,7 +69307,7 @@ androidx.navigation.NavDeepLink$fragPattern$2:
 androidx.navigation.NavDeepLink$fragRegex$2:
     public final java.lang.String invoke()
 androidx.navigation.NavDeepLink$getMatchingArguments$missingRequiredArguments$1:
-    public final java.lang.Boolean invoke$24()
+    public final java.lang.Boolean invoke$25()
 androidx.navigation.NavDeepLink$isParameterizedQuery$2:
     public final java.lang.Boolean invoke$2()
 androidx.navigation.NavDeepLink$mimeTypePattern$2:
@@ -69276,13 +69359,13 @@ androidx.navigation.NavDestination$DeepLinkMatch:
     public static android.os.Bundle getMatchingArgs()
     public static boolean hasMatchingArgs()
 androidx.navigation.NavDestination$addDeepLink$missingRequiredArguments$1:
-    public final java.lang.Boolean invoke$24()
+    public final java.lang.Boolean invoke$25()
 androidx.navigation.NavDestination$hasRequiredArguments$missingRequiredArguments$1:
-    public final java.lang.Boolean invoke$24()
+    public final java.lang.Boolean invoke$25()
 androidx.navigation.NavDestination$route$3:
     public static androidx.navigation.NavDeepLink invoke()
 androidx.navigation.NavDestination$route$missingRequiredArguments$1:
-    public final java.lang.Boolean invoke$24()
+    public final java.lang.Boolean invoke$25()
 androidx.navigation.NavDestination:
     public static final androidx.navigation.NavDestination$Companion Companion
     public static final java.util.Map classes
@@ -69345,7 +69428,7 @@ androidx.navigation.NavGraphBuilder:
     public static void destination()
     public static androidx.navigation.NavigatorProvider getProvider()
 androidx.navigation.NavGraphNavigator$navigate$missingRequiredArgs$1:
-    public final java.lang.Boolean invoke$24()
+    public final java.lang.Boolean invoke$25()
 androidx.navigation.NavGraphNavigator:
     public static void navigate()
 androidx.navigation.NavHostController:
@@ -72380,7 +72463,7 @@ com.halo.player.core.database.dao.PlaybackStateDao_Impl$3:
     public static com.halo.player.core.database.entity.PlaybackStateEntity call()
 com.halo.player.core.database.dao.PlaybackStateDao_Impl:
     public final java.lang.Object getSavedState(kotlin.coroutines.jvm.internal.SuspendLambda)
-    public static java.lang.Object saveState()
+    public final java.lang.Object saveState(com.halo.player.core.database.entity.PlaybackStateEntity,kotlin.coroutines.jvm.internal.SuspendLambda)
 com.halo.player.core.database.dao.PlaylistDao
 com.halo.player.core.database.dao.PlaylistDao_Impl$10:
     public static java.util.List call()
@@ -72657,6 +72740,7 @@ com.halo.player.domain.repository.PlaybackRepository:
     public abstract void seekTo()
     public abstract void setPlaybackSpeed()
     public abstract void setVolume(float)
+    public abstract void stop()
     public abstract void togglePlayPause()
     public abstract void toggleRepeatMode()
     public abstract void toggleShuffle()
@@ -72706,11 +72790,15 @@ com.halo.player.integration.local.LocalMediaStoreScanner:
     public static final int $stable
     static void <clinit>()
     public static java.lang.Object scanAudioFiles()
+com.halo.player.integration.youtube.ClipboardLinkState:
+    static void <clinit>()
 com.halo.player.integration.youtube.OkHttpDownloader:
     static void <clinit>()
 com.halo.player.integration.youtube.ResolvedYouTubePlaylist:
     static void <clinit>()
 com.halo.player.integration.youtube.ResolvedYouTubeStream:
+    static void <clinit>()
+com.halo.player.integration.youtube.YouTubeStreamExtractor$Companion$AudioStreamCandidate:
     static void <clinit>()
 com.halo.player.playback.controller.PlaybackConnectionManager$preloadSavedState$1$saved$1:
     public final java.lang.Object invoke(kotlinx.coroutines.CoroutineScope,kotlin.coroutines.Continuation)
@@ -72720,13 +72808,14 @@ com.halo.player.playback.controller.PlaybackConnectionManager$preloadSavedState$
     public final java.lang.Object invoke(kotlinx.coroutines.CoroutineScope,kotlin.coroutines.Continuation)
 com.halo.player.playback.controller.PlaybackConnectionManager$startProgressPolling$1:
     public final java.lang.Object invoke(kotlinx.coroutines.CoroutineScope,kotlin.coroutines.Continuation)
+com.halo.player.playback.controller.PlaybackConnectionManager$stop$3:
+    public final java.lang.Object invoke(kotlinx.coroutines.CoroutineScope,kotlin.coroutines.Continuation)
 com.halo.player.playback.controller.PlaybackConnectionManager$withController$1:
     public int label
     public final java.lang.Object invoke(kotlinx.coroutines.CoroutineScope,kotlin.coroutines.Continuation)
 com.halo.player.playback.controller.PlaybackConnectionManager:
     public static final int $stable
     static void <clinit>()
-    public static final void access$stopProgressPolling(com.halo.player.playback.controller.PlaybackConnectionManager)
     public static void ensureServiceStarted()
     public final kotlinx.coroutines.flow.StateFlow getPlaybackState()
     public final void pause()
@@ -72737,7 +72826,7 @@ com.halo.player.playback.controller.PlaybackConnectionManager:
     public static void preloadSavedState()
     public final void seekTo()
     public final void setPlaybackSpeed()
-    public static void stopProgressPolling()
+    public final void stop()
     public final void togglePlayPause()
     public final void toggleRepeatMode()
     public final void toggleShuffle()
@@ -72761,6 +72850,8 @@ com.halo.player.playback.player.PlayerManager$restoreLastSavedPlayback$track$1:
     public final java.lang.Object invoke(kotlinx.coroutines.CoroutineScope,kotlin.coroutines.Continuation)
 com.halo.player.playback.player.PlayerManager$startProgressTracking$1:
     public final java.lang.Object invoke(kotlinx.coroutines.CoroutineScope,kotlin.coroutines.Continuation)
+com.halo.player.playback.player.PlayerManager$stop$2:
+    public final java.lang.Object invoke(kotlinx.coroutines.CoroutineScope,kotlin.coroutines.Continuation)
 com.halo.player.playback.player.PlayerManager:
     public static final int $stable
     public final android.content.Context context
@@ -72777,6 +72868,7 @@ com.halo.player.playback.player.PlayerManager:
     public static void release()
     public static java.lang.Object restoreLastSavedPlayback()
     public static void setVolume()
+    public static void stop()
     public static void syncFavoriteIds()
     public static void updateTrackFavorite()
 com.halo.player.playback.player.TrackMediaMapper:
@@ -72787,6 +72879,7 @@ com.halo.player.playback.player.TrackMediaMapper:
 com.halo.player.playback.queue.QueueManager:
     public static final int $stable
     static void <clinit>()
+    public final void clearQueue()
     public static int getCurrentIndex()
     public static com.halo.player.domain.model.Track getCurrentTrack()
     public static java.util.List getQueue()
@@ -72859,9 +72952,13 @@ com.halo.player.ui.components.ComposableSingletons$TrackItemKt:
     public static kotlin.jvm.functions.Function2 getLambda-1$app_release()
     public static kotlin.jvm.functions.Function2 getLambda-2$app_release()
     public static kotlin.jvm.functions.Function2 getLambda-3$app_release()
-com.halo.player.ui.components.MiniPlayerKt$$InternalSyntheticLambda$4$db6faa784f2c81b17df27ab092ac55d5a2fa1192a28bf7912f64638b9fc3176c$0:
+com.halo.player.ui.components.MiniPlayerKt$$InternalSyntheticLambda$4$7213359d47702494dd14497222597ce987746e902f302bf7c418eb7b56235991$0:
+    public final synthetic int f$10
+com.halo.player.ui.components.MiniPlayerKt$$InternalSyntheticLambda$4$7213359d47702494dd14497222597ce987746e902f302bf7c418eb7b56235991$2:
+    public final synthetic int f$10
+com.halo.player.ui.components.MiniPlayerKt$$InternalSyntheticLambda$5$db6faa784f2c81b17df27ab092ac55d5a2fa1192a28bf7912f64638b9fc3176c$0:
     public final synthetic int f$8
-com.halo.player.ui.components.MiniPlayerKt$$InternalSyntheticLambda$4$db6faa784f2c81b17df27ab092ac55d5a2fa1192a28bf7912f64638b9fc3176c$1:
+com.halo.player.ui.components.MiniPlayerKt$$InternalSyntheticLambda$5$db6faa784f2c81b17df27ab092ac55d5a2fa1192a28bf7912f64638b9fc3176c$1:
     public final synthetic int f$8
 com.halo.player.ui.components.MiniPlayerKt$MiniPlayer$1$1$1$3:
     public final void invoke$2()
@@ -72871,6 +72968,11 @@ com.halo.player.ui.components.MiniPlayerKt$MiniPlayer$1$1$1$5:
     public final void invoke$92()
 com.halo.player.ui.components.MiniPlayerKt$MiniPlayer$1:
     public final void invoke$2()
+com.halo.player.ui.components.MiniPlayerKt$SwipeableMiniPlayer$1$WhenMappings
+com.halo.player.ui.components.MiniPlayerKt$SwipeableMiniPlayer$1:
+    public final void invoke$91()
+com.halo.player.ui.components.MiniPlayerKt$SwipeableMiniPlayer$2:
+    public final void invoke$91()
 com.halo.player.ui.components.TrackItemKt$$InternalSyntheticLambda$6$a4a9fef69bc67cfee46acc4af8eb45481ec595356652be85709e17661fbfcb03$0:
     public final synthetic int f$5
 com.halo.player.ui.components.TrackItemKt$DownloadActionIcon$1:
@@ -72947,11 +73049,11 @@ com.halo.player.ui.home.HomeScreenKt$HomeScreen$8$1:
 com.halo.player.ui.home.HomeScreenKt$HomeScreen$9$1:
     public int label
     public final java.lang.Object invoke(kotlinx.coroutines.CoroutineScope,kotlin.coroutines.Continuation)
-com.halo.player.ui.home.HomeScreenKt$HomeScreen$lambda$67$lambda$55$lambda$54$lambda$53$$inlined$itemsIndexed$default$1:
+com.halo.player.ui.home.HomeScreenKt$HomeScreen$lambda$62$lambda$50$lambda$49$lambda$48$$inlined$itemsIndexed$default$1:
     public final java.lang.Object invoke(int)
-com.halo.player.ui.home.HomeScreenKt$HomeScreen$lambda$67$lambda$55$lambda$54$lambda$53$$inlined$itemsIndexed$default$2:
+com.halo.player.ui.home.HomeScreenKt$HomeScreen$lambda$62$lambda$50$lambda$49$lambda$48$$inlined$itemsIndexed$default$2:
     public final java.lang.Object invoke(int)
-com.halo.player.ui.home.HomeScreenKt$HomeScreen$lambda$67$lambda$55$lambda$54$lambda$53$$inlined$itemsIndexed$default$3:
+com.halo.player.ui.home.HomeScreenKt$HomeScreen$lambda$62$lambda$50$lambda$49$lambda$48$$inlined$itemsIndexed$default$3:
     public final void invoke$20()
 com.halo.player.ui.home.HomeScreenKt:
     public static synthetic kotlin.Unit $r8$lambda$DZWytuy4a9wA5aMlkKEPm99MXxY()
@@ -72993,9 +73095,12 @@ com.halo.player.ui.home.HomeViewModel:
     public final void cancelDownload(java.lang.String)
     public static void clearStatusMessage()
     public final void deleteDownloadedTrack(java.lang.String)
+    public final void dismissClipboardBanner()
     public final void downloadTrack(com.halo.player.domain.model.Track)
     public final void downloadYouTubeItem()
     public static void downloadYouTubeUrl()
+    public static void evaluateClipboard()
+    public final kotlinx.coroutines.flow.StateFlow getDetectedClipboardUrl()
     public final kotlinx.coroutines.flow.StateFlow getDownloadedTracks()
     public final kotlinx.coroutines.flow.ReadonlyStateFlow getRecentHistory()
     public final kotlinx.coroutines.flow.ReadonlyStateFlow getStatusMessage()
@@ -73212,32 +73317,35 @@ com.halo.player.ui.navigation.NavGraphKt$MainAppNavHost$1$1:
 com.halo.player.ui.navigation.NavGraphKt$MainAppNavHost$2$1:
     public int label
     public final java.lang.Object invoke(kotlinx.coroutines.CoroutineScope,kotlin.coroutines.Continuation)
-com.halo.player.ui.navigation.NavGraphKt$MainAppNavHost$3$1$3:
+com.halo.player.ui.navigation.NavGraphKt$MainAppNavHost$3$1:
+    public int label
+    public final java.lang.Object invoke(kotlinx.coroutines.CoroutineScope,kotlin.coroutines.Continuation)
+com.halo.player.ui.navigation.NavGraphKt$MainAppNavHost$4$1$3:
     public final void invoke$4()
-com.halo.player.ui.navigation.NavGraphKt$MainAppNavHost$3$1$4$1$2:
+com.halo.player.ui.navigation.NavGraphKt$MainAppNavHost$4$1$4$1$2:
     public final void invoke$2()
-com.halo.player.ui.navigation.NavGraphKt$MainAppNavHost$3$1$4$1$3:
+com.halo.player.ui.navigation.NavGraphKt$MainAppNavHost$4$1$4$1$3:
     public final void invoke$2()
-com.halo.player.ui.navigation.NavGraphKt$MainAppNavHost$3$1$4:
+com.halo.player.ui.navigation.NavGraphKt$MainAppNavHost$4$1$4:
     public final void invoke$91()
-com.halo.player.ui.navigation.NavGraphKt$MainAppNavHost$3:
-    public final void invoke$2()
-com.halo.player.ui.navigation.NavGraphKt$MainAppNavHost$4$$InternalSyntheticLambda$3$42834287e3cb3151f95c81006718d2b547a604546e98cc58b1e70e62440cdbf0$0
-com.halo.player.ui.navigation.NavGraphKt$MainAppNavHost$4$1$5$1$1:
-    public final void invoke$88()
-com.halo.player.ui.navigation.NavGraphKt$MainAppNavHost$4$1$5$1$2:
-    public final void invoke$88()
-com.halo.player.ui.navigation.NavGraphKt$MainAppNavHost$4$1$5$1$3:
-    public final void invoke$88()
-com.halo.player.ui.navigation.NavGraphKt$MainAppNavHost$4$1$5$1$5:
-    public final void invoke$88()
-com.halo.player.ui.navigation.NavGraphKt$MainAppNavHost$4$1$5$1$6:
-    public final void invoke$88()
-com.halo.player.ui.navigation.NavGraphKt$MainAppNavHost$4$1$5$1$7:
-    public final void invoke$88()
-com.halo.player.ui.navigation.NavGraphKt$MainAppNavHost$4$1$5$1$8:
-    public final void invoke$88()
 com.halo.player.ui.navigation.NavGraphKt$MainAppNavHost$4:
+    public final void invoke$2()
+com.halo.player.ui.navigation.NavGraphKt$MainAppNavHost$5$$InternalSyntheticLambda$3$1cded81667462e1616a1714642de3331bd5a51d789179174070f52444a96383b$0
+com.halo.player.ui.navigation.NavGraphKt$MainAppNavHost$5$1$5$1$1:
+    public final void invoke$88()
+com.halo.player.ui.navigation.NavGraphKt$MainAppNavHost$5$1$5$1$2:
+    public final void invoke$88()
+com.halo.player.ui.navigation.NavGraphKt$MainAppNavHost$5$1$5$1$3:
+    public final void invoke$88()
+com.halo.player.ui.navigation.NavGraphKt$MainAppNavHost$5$1$5$1$5:
+    public final void invoke$88()
+com.halo.player.ui.navigation.NavGraphKt$MainAppNavHost$5$1$5$1$6:
+    public final void invoke$88()
+com.halo.player.ui.navigation.NavGraphKt$MainAppNavHost$5$1$5$1$7:
+    public final void invoke$88()
+com.halo.player.ui.navigation.NavGraphKt$MainAppNavHost$5$1$5$1$8:
+    public final void invoke$88()
+com.halo.player.ui.navigation.NavGraphKt$MainAppNavHost$5:
     public static void invoke$94()
 com.halo.player.ui.navigation.Screen$About:
     public static final com.halo.player.ui.navigation.Screen$About INSTANCE
@@ -73352,6 +73460,7 @@ com.halo.player.ui.player.PlaybackViewModel:
     public static void seekTo()
     public static void setPlaybackSpeed()
     public static void startSleepTimer()
+    public static void stop()
     public final void togglePlayPause()
     public static void toggleRepeatMode()
     public static void toggleShuffle()
@@ -73566,6 +73675,8 @@ com.halo.player.ui.search.SearchViewModel_HiltModules_KeyModule_Provide_LazyMapK
     static void <clinit>()
 com.halo.player.ui.settings.ComposableSingletons$SettingsScreenKt$lambda-1$1:
     public final void invoke$93()
+com.halo.player.ui.settings.ComposableSingletons$SettingsScreenKt$lambda-10$1:
+    public final void invoke$2()
 com.halo.player.ui.settings.ComposableSingletons$SettingsScreenKt$lambda-2$1:
     public final void invoke$91()
 com.halo.player.ui.settings.ComposableSingletons$SettingsScreenKt$lambda-3$1:
@@ -73585,6 +73696,7 @@ com.halo.player.ui.settings.ComposableSingletons$SettingsScreenKt$lambda-9$1:
 com.halo.player.ui.settings.ComposableSingletons$SettingsScreenKt:
     public static final com.halo.player.ui.settings.ComposableSingletons$SettingsScreenKt INSTANCE
     public static kotlin.jvm.functions.Function3 getLambda-1$app_release()
+    public static kotlin.jvm.functions.Function2 getLambda-10$app_release()
     public static kotlin.jvm.functions.Function3 getLambda-2$app_release()
     public static kotlin.jvm.functions.Function3 getLambda-3$app_release()
     public static kotlin.jvm.functions.Function3 getLambda-4$app_release()
@@ -73598,8 +73710,6 @@ com.halo.player.ui.settings.SettingsScreenKt$$InternalSyntheticLambda$5$977231d1
     public final synthetic int f$3
 com.halo.player.ui.settings.SettingsScreenKt$AudioQualitySelectionDialog$1:
     public final void invoke$2()
-com.halo.player.ui.settings.SettingsScreenKt$AudioQualitySelectionDialog$2$1$1$2:
-    public final void invoke$91()
 com.halo.player.ui.settings.SettingsScreenKt$AudioQualitySelectionDialog$2:
     public final void invoke$2()
 com.halo.player.ui.settings.SettingsScreenKt$SettingsScreen$10:

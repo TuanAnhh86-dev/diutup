@@ -6,6 +6,7 @@ import com.halo.player.di.NetworkModule;
 import com.halo.player.di.PlaybackModule;
 import com.halo.player.di.RepositoryModule;
 import com.halo.player.download.AudioDownloadWorker_HiltModule;
+import com.halo.player.overlay.PlayItFloatingBubbleService_GeneratedInjector;
 import com.halo.player.playback.service.HaloPlaybackService_GeneratedInjector;
 import com.halo.player.ui.home.HomeViewModel_HiltModules;
 import com.halo.player.ui.library.LibraryViewModel_HiltModules;
@@ -160,7 +161,8 @@ public final class HaloApplication_HiltComponents {
 
   @Subcomponent
   @ServiceScoped
-  public abstract static class ServiceC implements HaloPlaybackService_GeneratedInjector,
+  public abstract static class ServiceC implements PlayItFloatingBubbleService_GeneratedInjector,
+      HaloPlaybackService_GeneratedInjector,
       ServiceComponent,
       GeneratedComponent {
     @Subcomponent.Builder

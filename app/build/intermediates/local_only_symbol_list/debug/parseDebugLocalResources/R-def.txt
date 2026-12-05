@@ -4,11 +4,15 @@ drawable ic_close
 drawable ic_collapse
 drawable ic_favorite
 drawable ic_favorite_border
+drawable ic_launcher_background
+drawable ic_launcher_foreground
 drawable ic_music_note
 drawable ic_pause
 drawable ic_play
 drawable ic_skip_next
 drawable ic_skip_previous
+mipmap ic_launcher
+mipmap ic_launcher_round
 string app_name
 string channel_desc
 string channel_name

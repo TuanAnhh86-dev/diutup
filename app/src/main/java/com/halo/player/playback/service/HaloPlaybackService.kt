@@ -8,6 +8,7 @@ import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import androidx.annotation.OptIn
+import androidx.core.app.ServiceCompat
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.CommandButton
 import androidx.media3.session.DefaultMediaNotificationProvider
@@ -57,6 +58,7 @@ class HaloPlaybackService : MediaSessionService() {
         const val CMD_PLAY_CURRENT_QUEUE = "com.halo.player.CMD_PLAY_CURRENT_QUEUE"
         const val CMD_SET_VOLUME = "com.halo.player.CMD_SET_VOLUME"
         const val CMD_TOGGLE_FAVORITE = "com.halo.player.CMD_TOGGLE_FAVORITE"
+        const val CMD_DISMISS_PLAYER = "com.halo.player.CMD_DISMISS_PLAYER"
 
         const val EXTRA_START_POS_MS = "extra_start_pos_ms"
         const val EXTRA_VOLUME = "extra_volume"
@@ -98,6 +100,7 @@ class HaloPlaybackService : MediaSessionService() {
                     .add(SessionCommand(CMD_PLAY_CURRENT_QUEUE, Bundle.EMPTY))
                     .add(SessionCommand(CMD_SET_VOLUME, Bundle.EMPTY))
                     .add(SessionCommand(CMD_TOGGLE_FAVORITE, Bundle.EMPTY))
+                    .add(SessionCommand(CMD_DISMISS_PLAYER, Bundle.EMPTY))
                     .build()
 
                 val isFav = playerManager.playbackState.value.currentTrack?.isFavorite ?: false
@@ -139,6 +142,19 @@ class HaloPlaybackService : MediaSessionService() {
                                 audioRepository.toggleFavorite(track.id, nextFavorite)
                             }
                         }
+                    }
+                    CMD_DISMISS_PLAYER -> {
+                        playerManager.stop()
+                        session.setCustomLayout(buildCustomLayout(false))
+                        runCatching {
+                            ServiceCompat.stopForeground(
+                                this@HaloPlaybackService,
+                                ServiceCompat.STOP_FOREGROUND_REMOVE
+                            )
+                            val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                            nm.cancel(NOTIFICATION_ID)
+                        }
+                        stopSelf()
                     }
                 }
                 return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))

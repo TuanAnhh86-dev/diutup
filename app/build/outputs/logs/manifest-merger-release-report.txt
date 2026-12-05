@@ -212,11 +212,11 @@ MERGED from [androidx.versionedparcelable:versionedparcelable:1.1.1] C:\Users\ad
 	android:fullBackupContent
 		ADDED from E:\diutup\app\src\main\AndroidManifest.xml:30:9-54
 	android:roundIcon
-		ADDED from E:\diutup\app\src\main\AndroidManifest.xml:34:9-60
+		ADDED from E:\diutup\app\src\main\AndroidManifest.xml:34:9-54
 	tools:targetApi
 		ADDED from E:\diutup\app\src\main\AndroidManifest.xml:37:9-29
 	android:icon
-		ADDED from E:\diutup\app\src\main\AndroidManifest.xml:31:9-55
+		ADDED from E:\diutup\app\src\main\AndroidManifest.xml:31:9-43
 	android:allowBackup
 		ADDED from E:\diutup\app\src\main\AndroidManifest.xml:28:9-35
 	android:theme

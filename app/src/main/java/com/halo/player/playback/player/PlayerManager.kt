@@ -545,7 +545,35 @@ class PlayerManager @Inject constructor(
         resolveJob?.cancel()
         stopProgressTracking()
         exoPlayer.stop()
-        _playbackState.update { it.copy(isPlaying = false, isBuffering = false, currentPositionMs = 0L) }
+        exoPlayer.clearMediaItems()
+        queueManager.clearQueue()
+        _playbackState.update { current ->
+            PlaybackState(
+                playbackSpeed = current.playbackSpeed,
+                isShuffle = current.isShuffle,
+                repeatMode = current.repeatMode
+            )
+        }
+        coroutineScope.launch(Dispatchers.IO) {
+            runCatching {
+                val state = _playbackState.value
+                playbackStateDao.saveState(
+                    PlaybackStateEntity(
+                        id = 1,
+                        lastTrackId = null,
+                        lastPositionMs = 0L,
+                        lastSpeed = state.playbackSpeed,
+                        repeatMode = state.repeatMode.name,
+                        isShuffle = state.isShuffle,
+                        updatedAt = System.currentTimeMillis()
+                    )
+                )
+            }
+        }
+    }
+
+    fun dismissPlayer() {
+        stop()
     }
 
     fun release() {

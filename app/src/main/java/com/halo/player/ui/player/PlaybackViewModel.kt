@@ -111,6 +111,14 @@ class PlaybackViewModel @Inject constructor(
         playbackRepository.toggleRepeatMode()
     }
 
+    fun stop() {
+        playbackRepository.stop()
+    }
+
+    fun dismissPlayer() {
+        playbackRepository.stop()
+    }
+
     fun toggleFavoriteCurrentTrack() {
         val track = currentTrackLive.value ?: playbackState.value.currentTrack ?: return
         viewModelScope.launch {

@@ -291,6 +291,8 @@ drawable ic_close
 drawable ic_collapse
 drawable ic_favorite
 drawable ic_favorite_border
+drawable ic_launcher_background
+drawable ic_launcher_foreground
 drawable ic_music_note
 drawable ic_pause
 drawable ic_play
@@ -595,6 +597,8 @@ layout notification_template_media
 layout notification_template_media_custom
 layout notification_template_part_chronometer
 layout notification_template_part_time
+mipmap ic_launcher
+mipmap ic_launcher_round
 plurals exo_controls_fastforward_by_amount_description
 plurals exo_controls_rewind_by_amount_description
 string androidx_startup
