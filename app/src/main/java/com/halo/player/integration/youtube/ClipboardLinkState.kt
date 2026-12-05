@@ -14,32 +14,69 @@ import javax.inject.Singleton
 @Singleton
 class ClipboardLinkState @Inject constructor() {
 
-    private var dismissedClipboardUrl: String? = null
+    private var dismissedClipboardKey: String? = null
 
     private val _detectedClipboardUrl = MutableStateFlow<String?>(null)
     val detectedClipboardUrl: StateFlow<String?> = _detectedClipboardUrl.asStateFlow()
 
-    fun evaluateClipboard(rawText: String?): String? {
-        val trimmed = rawText?.trim().orEmpty()
-        if (trimmed.isEmpty() || !YouTubeUrlParser.isYouTubeUrl(trimmed)) {
+    fun evaluateClipboard(
+        rawText: String?,
+        clipTimestampMs: Long = 0L,
+        nowMs: Long = System.currentTimeMillis()
+    ): String? {
+        if (clipTimestampMs > 0L && (nowMs - clipTimestampMs) > STALE_CLIP_MAX_AGE_MS) {
             _detectedClipboardUrl.value = null
             return null
         }
 
-        if (trimmed == dismissedClipboardUrl) {
+        val extractedUrl = extractClipboardYouTubeUrl(rawText)
+        if (extractedUrl == null) {
             _detectedClipboardUrl.value = null
             return null
         }
 
-        _detectedClipboardUrl.value = trimmed
-        return trimmed
+        val canonicalKey = canonicalKeyFor(extractedUrl)
+        if (canonicalKey == dismissedClipboardKey) {
+            _detectedClipboardUrl.value = null
+            return null
+        }
+
+        _detectedClipboardUrl.value = extractedUrl
+        return extractedUrl
     }
 
     fun dismissCurrent() {
         val current = _detectedClipboardUrl.value
         if (!current.isNullOrBlank()) {
-            dismissedClipboardUrl = current
+            dismissedClipboardKey = canonicalKeyFor(current)
         }
         _detectedClipboardUrl.value = null
+    }
+
+    private fun extractClipboardYouTubeUrl(rawText: String?): String? {
+        val trimmed = rawText?.trim().orEmpty()
+        if (trimmed.isEmpty()) return null
+
+        val urlCandidate = URL_TOKEN_REGEX.find(trimmed)?.value ?: trimmed
+        if (!urlCandidate.startsWith("http://", ignoreCase = true) &&
+            !urlCandidate.startsWith("https://", ignoreCase = true)
+        ) {
+            return null
+        }
+        return if (YouTubeUrlParser.isYouTubeUrl(urlCandidate)) urlCandidate else null
+    }
+
+    private fun canonicalKeyFor(url: String): String {
+        val playlistId = YouTubeUrlParser.extractPlaylistId(url)
+        val videoId = YouTubeUrlParser.extractVideoId(url)
+        return listOfNotNull(videoId?.let { "v:$it" }, playlistId?.let { "p:$it" })
+            .takeIf { it.isNotEmpty() }
+            ?.joinToString("|")
+            ?: url
+    }
+
+    companion object {
+        const val STALE_CLIP_MAX_AGE_MS = 10 * 60 * 1000L
+        private val URL_TOKEN_REGEX = Regex("https?://\\S+", RegexOption.IGNORE_CASE)
     }
 }

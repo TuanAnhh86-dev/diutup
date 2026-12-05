@@ -136,16 +136,23 @@ class SearchViewModel @Inject constructor(
     }
 
     fun cancelOrDeleteDownload(trackId: String) {
-        val track = trackStatesById.value[trackId]
         viewModelScope.launch {
+            val track = trackStatesById.value[trackId] ?: audioRepository.getTrackById(trackId)
             when (track?.downloadStatus) {
-                DownloadStatus.QUEUED, DownloadStatus.DOWNLOADING ->
+                DownloadStatus.QUEUED, DownloadStatus.DOWNLOADING -> {
                     offlineDownloadManager.cancelDownload(trackId)
+                    _urlAddMessage.value = "Đã hủy tải xuống"
+                }
                 DownloadStatus.DOWNLOADED -> {
                     offlineDownloadManager.deleteDownloadedTrack(trackId)
-                    _urlAddMessage.value = "Đã xóa bản tải ngoại tuyến"
+                    _urlAddMessage.value = "Đã xóa file tải về"
                 }
-                else -> Unit
+                else -> {
+                    if (!track?.localFilePath.isNullOrBlank()) {
+                        offlineDownloadManager.deleteDownloadedTrack(trackId)
+                        _urlAddMessage.value = "Đã xóa file tải về"
+                    }
+                }
             }
         }
     }

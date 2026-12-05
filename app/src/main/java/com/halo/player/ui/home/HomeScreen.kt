@@ -74,6 +74,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -83,6 +84,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.delay
 import coil.compose.AsyncImage
 import com.halo.player.domain.model.DownloadStatus
 import com.halo.player.domain.model.Track
@@ -112,6 +114,7 @@ fun HomeScreen(
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+    val windowInfo = LocalWindowInfo.current
     val scrollState = rememberScrollState()
 
     val playbackState by playbackViewModel.playbackState.collectAsState()
@@ -128,10 +131,17 @@ fun HomeScreen(
     val detectedClipboardUrl by homeViewModel.detectedClipboardUrl.collectAsState()
 
     fun scanClipboardForYouTube() {
-        homeViewModel.evaluateClipboard(readClipboardRawText(context))
+        val snapshot = readClipboardSnapshot(context)
+        homeViewModel.evaluateClipboard(snapshot.text, snapshot.timestampMs)
     }
 
-    DisposableEffect(lifecycleOwner) {
+    DisposableEffect(lifecycleOwner, context) {
+        val clipboardManager = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        val clipListener = ClipboardManager.OnPrimaryClipChangedListener {
+            scanClipboardForYouTube()
+        }
+        runCatching { clipboardManager?.addPrimaryClipChangedListener(clipListener) }
+
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 scanClipboardForYouTube()
@@ -140,6 +150,14 @@ fun HomeScreen(
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
+            runCatching { clipboardManager?.removePrimaryClipChangedListener(clipListener) }
+        }
+    }
+
+    LaunchedEffect(windowInfo.isWindowFocused) {
+        if (windowInfo.isWindowFocused) {
+            delay(100L)
+            scanClipboardForYouTube()
         }
     }
 
@@ -508,10 +526,14 @@ fun HomeScreen(
                                     downloadProgress = savedState?.downloadProgress ?: 0,
                                     onClick = {
                                         when (savedState?.downloadStatus) {
-                                            DownloadStatus.QUEUED, DownloadStatus.DOWNLOADING ->
+                                            DownloadStatus.QUEUED, DownloadStatus.DOWNLOADING -> {
                                                 homeViewModel.cancelDownload(item.videoId)
-                                            DownloadStatus.DOWNLOADED ->
+                                                Toast.makeText(context, "Đã hủy tải xuống", Toast.LENGTH_SHORT).show()
+                                            }
+                                            DownloadStatus.DOWNLOADED -> {
                                                 homeViewModel.deleteDownloadedTrack(item.videoId)
+                                                Toast.makeText(context, "Đã xóa file tải về", Toast.LENGTH_SHORT).show()
+                                            }
                                             else -> homeViewModel.downloadYouTubeItem(item)
                                         }
                                     }
@@ -658,10 +680,14 @@ fun HomeScreen(
                         },
                         onDownloadClick = {
                             when (track.downloadStatus) {
-                                DownloadStatus.QUEUED, DownloadStatus.DOWNLOADING ->
+                                DownloadStatus.QUEUED, DownloadStatus.DOWNLOADING -> {
                                     homeViewModel.cancelDownload(track.id)
-                                DownloadStatus.DOWNLOADED ->
+                                    Toast.makeText(context, "Đã hủy tải xuống", Toast.LENGTH_SHORT).show()
+                                }
+                                DownloadStatus.DOWNLOADED -> {
                                     homeViewModel.deleteDownloadedTrack(track.id)
+                                    Toast.makeText(context, "Đã xóa file tải về", Toast.LENGTH_SHORT).show()
+                                }
                                 else -> homeViewModel.downloadTrack(track)
                             }
                         },
@@ -760,14 +786,39 @@ fun HomeScreen(
     }
 }
 
-private fun readClipboardRawText(context: Context): String? {
+private data class ClipboardSnapshot(
+    val text: String?,
+    val timestampMs: Long
+)
+
+private fun readClipboardSnapshot(context: Context): ClipboardSnapshot {
     return try {
-        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return null
-        if (!clipboard.hasPrimaryClip()) return null
-        val clip = clipboard.primaryClip ?: return null
-        if (clip.itemCount == 0) return null
-        clip.getItemAt(0).coerceToText(context)?.toString()?.trim()
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+            ?: return ClipboardSnapshot(null, 0L)
+        if (!clipboard.hasPrimaryClip()) {
+            return ClipboardSnapshot(null, 0L)
+        }
+        val clip = clipboard.primaryClip ?: return ClipboardSnapshot(null, 0L)
+        if (clip.itemCount == 0) {
+            return ClipboardSnapshot(null, 0L)
+        }
+        val description = clip.description
+        val hasTextMime = description == null || (0 until description.mimeTypeCount).any { idx ->
+            description.getMimeType(idx).startsWith("text/", ignoreCase = true)
+        }
+        if (!hasTextMime) {
+            return ClipboardSnapshot(null, 0L)
+        }
+        val item = clip.getItemAt(0)
+        val rawText = item.text?.toString()?.trim()?.takeIf { it.isNotEmpty() }
+            ?: item.coerceToText(context)?.toString()?.trim()?.takeIf { it.isNotEmpty() }
+        val timestampMs = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            description?.timestamp ?: 0L
+        } else {
+            0L
+        }
+        ClipboardSnapshot(rawText, timestampMs)
     } catch (_: Exception) {
-        null
+        ClipboardSnapshot(null, 0L)
     }
 }

@@ -1,11 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.halo.player.ClipboardLinkStateTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-05T04:07:51.412Z" hostname="TUANANHHH" time="0.019">
+<testsuite name="com.halo.player.ClipboardLinkStateTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-05T05:17:51.852Z" hostname="TUANANHHH" time="0.012">
   <properties/>
-  <testcase name="case1_clipboardWithYouTubeLink_showsBanner" classname="com.halo.player.ClipboardLinkStateTest" time="0.013"/>
-  <testcase name="case4_copyNewDifferentYouTubeLinkAfterDismiss_showsNewBanner" classname="com.halo.player.ClipboardLinkStateTest" time="0.001"/>
-  <testcase name="case2_dismissThenOnResumeWithSameLink_keepsBannerHidden" classname="com.halo.player.ClipboardLinkStateTest" time="0.0"/>
+  <testcase name="case6_staleClipboardTimestampOverMaxAge_isIgnored" classname="com.halo.player.ClipboardLinkStateTest" time="0.01"/>
+  <testcase name="case1_clipboardWithYouTubeLink_showsBanner" classname="com.halo.player.ClipboardLinkStateTest" time="0.001"/>
+  <testcase name="case7_nonUrl11CharTextRejected_andEmbeddedYouTubeUrlExtracted" classname="com.halo.player.ClipboardLinkStateTest" time="0.0"/>
+  <testcase name="case4_copyNewDifferentYouTubeLinkAfterDismiss_showsNewBanner" classname="com.halo.player.ClipboardLinkStateTest" time="0.0"/>
+  <testcase name="case2_dismissThenOnResumeWithSameLink_keepsBannerHidden" classname="com.halo.player.ClipboardLinkStateTest" time="0.001"/>
   <testcase name="case5_newProcessInstance_forgetsPreviousSessionDismissal" classname="com.halo.player.ClipboardLinkStateTest" time="0.0"/>
-  <testcase name="case3_clearedOrNonYouTubeClipboardOnResume_hidesBannerImmediately" classname="com.halo.player.ClipboardLinkStateTest" time="0.001"/>
+  <testcase name="case3_clearedOrNonYouTubeClipboardOnResume_hidesBannerImmediately" classname="com.halo.player.ClipboardLinkStateTest" time="0.0"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

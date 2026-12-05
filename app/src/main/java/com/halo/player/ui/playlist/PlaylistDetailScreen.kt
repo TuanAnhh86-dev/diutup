@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -133,7 +132,7 @@ fun PlaylistDetailScreen(
                     .padding(horizontal = 20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                PlaylistCollageArtwork(tracks = tracks)
+                PlaylistCoverArtwork(artworkUri = heroArtwork)
 
                 Spacer(modifier = Modifier.height(16.dp))
 
@@ -173,10 +172,21 @@ fun PlaylistDetailScreen(
                     if (downloadableTracks.isNotEmpty()) {
                         OutlinedButton(
                             onClick = {
-                                viewModel.downloadAll()
-                                Toast.makeText(context, "Đang tải toàn bộ danh sách để nghe ngoại tuyến", Toast.LENGTH_SHORT).show()
+                                when {
+                                    allDownloaded -> {
+                                        viewModel.deleteAllDownloaded()
+                                        Toast.makeText(context, "Đã xóa các file tải về trong danh sách", Toast.LENGTH_SHORT).show()
+                                    }
+                                    anyDownloading -> {
+                                        viewModel.cancelAllDownloads()
+                                        Toast.makeText(context, "Đã hủy tải danh sách", Toast.LENGTH_SHORT).show()
+                                    }
+                                    else -> {
+                                        viewModel.downloadAll()
+                                        Toast.makeText(context, "Đang tải toàn bộ danh sách để nghe ngoại tuyến", Toast.LENGTH_SHORT).show()
+                                    }
+                                }
                             },
-                            enabled = !allDownloaded && !anyDownloading,
                             shape = RoundedCornerShape(24.dp),
                             modifier = Modifier.weight(1f)
                         ) {
@@ -330,13 +340,7 @@ fun PlaylistDetailScreen(
 }
 
 @Composable
-private fun PlaylistCollageArtwork(tracks: List<Track>) {
-    val artworks = remember(tracks) {
-        tracks.mapNotNull { it.artworkUri?.takeIf { uri -> uri.isNotBlank() } }
-            .distinct()
-            .take(4)
-    }
-
+private fun PlaylistCoverArtwork(artworkUri: String?) {
     Box(
         modifier = Modifier
             .size(180.dp)
@@ -344,63 +348,20 @@ private fun PlaylistCollageArtwork(tracks: List<Track>) {
             .background(DarkSurface),
         contentAlignment = Alignment.Center
     ) {
-        when {
-            artworks.isEmpty() -> {
-                Icon(
-                    imageVector = Icons.Rounded.MusicNote,
-                    contentDescription = null,
-                    tint = AccentPrimary,
-                    modifier = Modifier.size(72.dp)
-                )
-            }
-            artworks.size < 4 -> {
-                AsyncImage(
-                    model = artworks.first(),
-                    contentDescription = null,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop
-                )
-            }
-            else -> {
-                Column(modifier = Modifier.fillMaxSize()) {
-                    Row(modifier = Modifier.weight(1f)) {
-                        AsyncImage(
-                            model = artworks[0],
-                            contentDescription = null,
-                            modifier = Modifier
-                                .weight(1f)
-                                .aspectRatio(1f),
-                            contentScale = ContentScale.Crop
-                        )
-                        AsyncImage(
-                            model = artworks[1],
-                            contentDescription = null,
-                            modifier = Modifier
-                                .weight(1f)
-                                .aspectRatio(1f),
-                            contentScale = ContentScale.Crop
-                        )
-                    }
-                    Row(modifier = Modifier.weight(1f)) {
-                        AsyncImage(
-                            model = artworks[2],
-                            contentDescription = null,
-                            modifier = Modifier
-                                .weight(1f)
-                                .aspectRatio(1f),
-                            contentScale = ContentScale.Crop
-                        )
-                        AsyncImage(
-                            model = artworks[3],
-                            contentDescription = null,
-                            modifier = Modifier
-                                .weight(1f)
-                                .aspectRatio(1f),
-                            contentScale = ContentScale.Crop
-                        )
-                    }
-                }
-            }
+        if (artworkUri.isNullOrBlank()) {
+            Icon(
+                imageVector = Icons.Rounded.MusicNote,
+                contentDescription = null,
+                tint = AccentPrimary,
+                modifier = Modifier.size(72.dp)
+            )
+        } else {
+            AsyncImage(
+                model = artworkUri,
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop
+            )
         }
     }
 }

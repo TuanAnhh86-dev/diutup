@@ -204,8 +204,8 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    fun evaluateClipboard(rawText: String?) {
-        clipboardLinkState.evaluateClipboard(rawText)
+    fun evaluateClipboard(rawText: String?, clipTimestampMs: Long = 0L) {
+        clipboardLinkState.evaluateClipboard(rawText = rawText, clipTimestampMs = clipTimestampMs)
     }
 
     fun dismissClipboardBanner() {

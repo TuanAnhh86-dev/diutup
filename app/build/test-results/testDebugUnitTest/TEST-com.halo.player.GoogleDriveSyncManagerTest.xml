@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.halo.player.GoogleDriveSyncManagerTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-05T05:17:51.874Z" hostname="TUANANHHH" time="0.146">
+  <properties/>
+  <testcase name="uploadBackup_whenFileAlreadyExists_usesMediaPatchToOverwrite" classname="com.halo.player.GoogleDriveSyncManagerTest" time="0.132"/>
+  <testcase name="uploadBackup_whenNoFileExists_usesMultipartRelatedPostWithAppDataParent" classname="com.halo.player.GoogleDriveSyncManagerTest" time="0.006"/>
+  <testcase name="downloadBackup_returnsContentOrNullAndThrowsUnauthorizedOn401" classname="com.halo.player.GoogleDriveSyncManagerTest" time="0.008"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

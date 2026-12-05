@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.halo.player.QueueManagerTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-05T04:07:51.598Z" hostname="TUANANHHH" time="0.003">
+<testsuite name="com.halo.player.QueueManagerTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-05T05:17:52.040Z" hostname="TUANANHHH" time="0.002">
   <properties/>
   <testcase name="testSequentialNextAndPrevious" classname="com.halo.player.QueueManagerTest" time="0.001"/>
-  <testcase name="testRepeatModeAll" classname="com.halo.player.QueueManagerTest" time="0.001"/>
+  <testcase name="testRepeatModeAll" classname="com.halo.player.QueueManagerTest" time="0.0"/>
   <testcase name="testRepeatModeOne" classname="com.halo.player.QueueManagerTest" time="0.0"/>
   <testcase name="testSetQueueAndCurrentTrack" classname="com.halo.player.QueueManagerTest" time="0.0"/>
-  <testcase name="testShuffleToggle" classname="com.halo.player.QueueManagerTest" time="0.0"/>
+  <testcase name="testShuffleToggle" classname="com.halo.player.QueueManagerTest" time="0.001"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

@@ -281,10 +281,14 @@ fun LibraryScreen(
                                     },
                                     onDownloadClick = {
                                         when (track.downloadStatus) {
-                                            DownloadStatus.QUEUED, DownloadStatus.DOWNLOADING ->
+                                            DownloadStatus.QUEUED, DownloadStatus.DOWNLOADING -> {
                                                 libraryViewModel.cancelDownload(track.id)
-                                            DownloadStatus.DOWNLOADED ->
+                                                Toast.makeText(context, "Đã hủy tải xuống", Toast.LENGTH_SHORT).show()
+                                            }
+                                            DownloadStatus.DOWNLOADED -> {
                                                 libraryViewModel.deleteDownloadedTrack(track.id)
+                                                Toast.makeText(context, "Đã xóa bản tải ngoại tuyến", Toast.LENGTH_SHORT).show()
+                                            }
                                             else -> libraryViewModel.downloadTrack(track)
                                         }
                                     },
@@ -398,10 +402,14 @@ fun LibraryScreen(
                                     },
                                     onDownloadClick = {
                                         when (track.downloadStatus) {
-                                            DownloadStatus.QUEUED, DownloadStatus.DOWNLOADING ->
+                                            DownloadStatus.QUEUED, DownloadStatus.DOWNLOADING -> {
                                                 libraryViewModel.cancelDownload(track.id)
-                                            DownloadStatus.DOWNLOADED ->
+                                                Toast.makeText(context, "Đã hủy tải xuống", Toast.LENGTH_SHORT).show()
+                                            }
+                                            DownloadStatus.DOWNLOADED -> {
                                                 libraryViewModel.deleteDownloadedTrack(track.id)
+                                                Toast.makeText(context, "Đã xóa bản tải ngoại tuyến", Toast.LENGTH_SHORT).show()
+                                            }
                                             else -> libraryViewModel.downloadTrack(track)
                                         }
                                     },

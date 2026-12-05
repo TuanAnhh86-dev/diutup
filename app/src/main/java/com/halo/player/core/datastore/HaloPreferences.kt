@@ -7,11 +7,15 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.halo.player.core.backup.BackupSettings
+import com.halo.player.core.backup.cloud.GoogleAccountInfo
 import com.halo.player.domain.model.AudioQuality
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -32,6 +36,10 @@ class HaloPreferences @Inject constructor(
         val KEY_FLOATING_BUBBLE_ENABLED = booleanPreferencesKey("floating_bubble_enabled")
         val KEY_AUDIO_DOWNLOAD_QUALITY = stringPreferencesKey("audio_download_quality")
         val KEY_WIFI_ONLY_DOWNLOAD = booleanPreferencesKey("wifi_only_download")
+        val KEY_GOOGLE_ACCOUNT_EMAIL = stringPreferencesKey("google_account_email")
+        val KEY_GOOGLE_ACCOUNT_NAME = stringPreferencesKey("google_account_name")
+        val KEY_GOOGLE_ACCOUNT_PHOTO = stringPreferencesKey("google_account_photo")
+        val KEY_LAST_CLOUD_SYNC_AT = longPreferencesKey("last_cloud_sync_at")
     }
 
     val seekIntervalFlow: Flow<Int> = context.dataStore.data.map { preferences ->
@@ -69,6 +77,20 @@ class HaloPreferences @Inject constructor(
 
     val wifiOnlyDownloadFlow: Flow<Boolean> = context.dataStore.data.map { preferences ->
         preferences[KEY_WIFI_ONLY_DOWNLOAD] ?: false
+    }
+
+    val googleAccountFlow: Flow<GoogleAccountInfo?> = context.dataStore.data.map { preferences ->
+        val email = preferences[KEY_GOOGLE_ACCOUNT_EMAIL]?.takeIf { it.isNotBlank() }
+            ?: return@map null
+        GoogleAccountInfo(
+            email = email,
+            displayName = preferences[KEY_GOOGLE_ACCOUNT_NAME]?.takeIf { it.isNotBlank() },
+            photoUrl = preferences[KEY_GOOGLE_ACCOUNT_PHOTO]?.takeIf { it.isNotBlank() }
+        )
+    }
+
+    val lastCloudSyncAtFlow: Flow<Long> = context.dataStore.data.map { preferences ->
+        preferences[KEY_LAST_CLOUD_SYNC_AT] ?: 0L
     }
 
     suspend fun setSeekInterval(seconds: Int) {
@@ -116,6 +138,75 @@ class HaloPreferences @Inject constructor(
     suspend fun setWifiOnlyDownload(enabled: Boolean) {
         context.dataStore.edit { preferences ->
             preferences[KEY_WIFI_ONLY_DOWNLOAD] = enabled
+        }
+    }
+
+    suspend fun setGoogleAccount(account: GoogleAccountInfo?) {
+        context.dataStore.edit { preferences ->
+            if (account == null || account.email.isBlank()) {
+                preferences.remove(KEY_GOOGLE_ACCOUNT_EMAIL)
+                preferences.remove(KEY_GOOGLE_ACCOUNT_NAME)
+                preferences.remove(KEY_GOOGLE_ACCOUNT_PHOTO)
+            } else {
+                val previousEmail = preferences[KEY_GOOGLE_ACCOUNT_EMAIL]
+                val sameEmail = previousEmail.equals(account.email, ignoreCase = true)
+                preferences[KEY_GOOGLE_ACCOUNT_EMAIL] = account.email
+                if (!account.displayName.isNullOrBlank()) {
+                    preferences[KEY_GOOGLE_ACCOUNT_NAME] = account.displayName
+                } else if (!sameEmail) {
+                    preferences.remove(KEY_GOOGLE_ACCOUNT_NAME)
+                }
+                if (!account.photoUrl.isNullOrBlank()) {
+                    preferences[KEY_GOOGLE_ACCOUNT_PHOTO] = account.photoUrl
+                } else if (!sameEmail) {
+                    preferences.remove(KEY_GOOGLE_ACCOUNT_PHOTO)
+                }
+            }
+        }
+    }
+
+    suspend fun setLastCloudSyncAt(timestampMs: Long) {
+        context.dataStore.edit { preferences ->
+            if (timestampMs <= 0L) {
+                preferences.remove(KEY_LAST_CLOUD_SYNC_AT)
+            } else {
+                preferences[KEY_LAST_CLOUD_SYNC_AT] = timestampMs
+            }
+        }
+    }
+
+    suspend fun getBackupSettingsSnapshot(): BackupSettings {
+        val prefs = context.dataStore.data.first()
+        val rawQuality = prefs[KEY_AUDIO_DOWNLOAD_QUALITY]
+        val quality = when {
+            rawQuality.isNullOrBlank() -> AudioQuality.MEDIUM_128K
+            rawQuality == "LOW_64K" -> AudioQuality.ULTRA_LIGHT
+            else -> runCatching { AudioQuality.valueOf(rawQuality) }.getOrDefault(AudioQuality.MEDIUM_128K)
+        }
+        return BackupSettings(
+            seekInterval = prefs[KEY_SEEK_INTERVAL] ?: 10,
+            defaultPlaybackSpeed = prefs[KEY_PLAYBACK_SPEED] ?: 1.0f,
+            audioDownloadQuality = quality.name,
+            wifiOnlyDownload = prefs[KEY_WIFI_ONLY_DOWNLOAD] ?: false,
+            sleepTimerFading = prefs[KEY_SLEEP_TIMER_FADING] ?: true
+        )
+    }
+
+    suspend fun applyBackupSettings(settings: BackupSettings) {
+        val normalizedQuality = when {
+            settings.audioDownloadQuality == "LOW_64K" -> AudioQuality.ULTRA_LIGHT
+            else -> runCatching { AudioQuality.valueOf(settings.audioDownloadQuality) }
+                .getOrDefault(AudioQuality.MEDIUM_128K)
+        }
+        val safeSeekInterval = settings.seekInterval.coerceIn(5, 60)
+        val safeSpeed = settings.defaultPlaybackSpeed.coerceIn(0.5f, 3.0f)
+
+        context.dataStore.edit { preferences ->
+            preferences[KEY_SEEK_INTERVAL] = safeSeekInterval
+            preferences[KEY_PLAYBACK_SPEED] = safeSpeed
+            preferences[KEY_AUDIO_DOWNLOAD_QUALITY] = normalizedQuality.name
+            preferences[KEY_WIFI_ONLY_DOWNLOAD] = settings.wifiOnlyDownload
+            preferences[KEY_SLEEP_TIMER_FADING] = settings.sleepTimerFading
         }
     }
 }

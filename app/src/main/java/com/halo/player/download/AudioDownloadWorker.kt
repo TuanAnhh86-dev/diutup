@@ -184,6 +184,11 @@ class AudioDownloadWorker @AssistedInject constructor(
                 tempFile.delete()
             }
 
+            if (isStopped) {
+                finalFile.delete()
+                throw CancellationException("Download cancelled")
+            }
+
             trackDao.markDownloaded(
                 id = trackId,
                 localFilePath = finalFile.absolutePath,

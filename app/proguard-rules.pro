@@ -54,3 +54,21 @@
 # Coil Image Loader
 -keep class coil.** { *; }
 -dontwarn coil.**
+
+# Kotlinx Serialization & Backup Engine
+-keepattributes *Annotation*, InnerClasses
+-dontnote kotlinx.serialization.AnnotationsKt
+-keepclassmembers class kotlinx.serialization.json.** {
+    *** Companion;
+}
+-keepclasseswithmembers class kotlinx.serialization.json.** {
+    kotlinx.serialization.KSerializer serializer(...);
+}
+-keep,includedescriptorclasses class com.halo.player.core.backup.**$$serializer { *; }
+-keepclassmembers class com.halo.player.core.backup.** {
+    *** Companion;
+}
+-keepclasseswithmembers class com.halo.player.core.backup.** {
+    kotlinx.serialization.KSerializer serializer(...);
+}
+-keep class com.halo.player.core.backup.** { *; }

@@ -20,6 +20,7 @@ import dagger.hilt.processor.internal.definecomponent.codegen._dagger_hilt_compo
 import hilt_aggregated_deps._androidx_hilt_work_HiltWrapper_WorkerFactoryModule;
 import hilt_aggregated_deps._com_halo_player_HaloApplication_GeneratedInjector;
 import hilt_aggregated_deps._com_halo_player_MainActivity_GeneratedInjector;
+import hilt_aggregated_deps._com_halo_player_di_BackupModule;
 import hilt_aggregated_deps._com_halo_player_di_DatabaseModule;
 import hilt_aggregated_deps._com_halo_player_di_NetworkModule;
 import hilt_aggregated_deps._com_halo_player_di_PlaybackModule;
@@ -82,6 +83,7 @@ import hilt_aggregated_deps._dagger_hilt_android_internal_modules_HiltWrapper_Ac
         _androidx_hilt_work_HiltWrapper_WorkerFactoryModule.class,
         _com_halo_player_HaloApplication_GeneratedInjector.class,
         _com_halo_player_MainActivity_GeneratedInjector.class,
+        _com_halo_player_di_BackupModule.class,
         _com_halo_player_di_DatabaseModule.class,
         _com_halo_player_di_NetworkModule.class,
         _com_halo_player_di_PlaybackModule.class,

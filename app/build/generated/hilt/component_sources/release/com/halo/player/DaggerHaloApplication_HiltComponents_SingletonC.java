@@ -17,6 +17,10 @@ import androidx.work.WorkerParameters;
 import coil.ImageLoader;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableSet;
+import com.halo.player.core.backup.BackupManager;
+import com.halo.player.core.backup.RoomBackupStore;
+import com.halo.player.core.backup.cloud.GoogleAuthManager;
+import com.halo.player.core.backup.cloud.GoogleDriveSyncManager;
 import com.halo.player.core.database.AppDatabase;
 import com.halo.player.core.database.dao.HistoryDao;
 import com.halo.player.core.database.dao.PlaybackStateDao;
@@ -583,7 +587,7 @@ public final class DaggerHaloApplication_HiltComponents_SingletonC {
           return (T) new SearchViewModel(singletonCImpl.audioRepositoryImplProvider.get(), singletonCImpl.youTubeStreamExtractorProvider.get(), singletonCImpl.offlineDownloadManagerProvider.get(), viewModelCImpl.importYouTubePlaylistUseCase());
 
           case 5: // com.halo.player.ui.settings.SettingsViewModel 
-          return (T) new SettingsViewModel(singletonCImpl.haloPreferencesProvider.get(), singletonCImpl.offlineDownloadManagerProvider.get(), singletonCImpl.audioRepositoryImplProvider.get());
+          return (T) new SettingsViewModel(singletonCImpl.haloPreferencesProvider.get(), singletonCImpl.offlineDownloadManagerProvider.get(), singletonCImpl.audioRepositoryImplProvider.get(), singletonCImpl.backupManagerProvider.get(), singletonCImpl.googleAuthManagerProvider.get(), singletonCImpl.googleDriveSyncManagerProvider.get());
 
           default: throw new AssertionError(id);
         }
@@ -756,6 +760,14 @@ public final class DaggerHaloApplication_HiltComponents_SingletonC {
 
     private Provider<SleepTimerManager> sleepTimerManagerProvider;
 
+    private Provider<RoomBackupStore> roomBackupStoreProvider;
+
+    private Provider<BackupManager> backupManagerProvider;
+
+    private Provider<GoogleAuthManager> googleAuthManagerProvider;
+
+    private Provider<GoogleDriveSyncManager> googleDriveSyncManagerProvider;
+
     private Provider<DataSource.Factory> provideDataSourceFactoryProvider;
 
     private Provider<AudioAttributes> provideAudioAttributesProvider;
@@ -811,9 +823,13 @@ public final class DaggerHaloApplication_HiltComponents_SingletonC {
       this.queueManagerProvider = DoubleCheck.provider(new SwitchingProvider<QueueManager>(singletonCImpl, 14));
       this.playbackConnectionManagerProvider = DoubleCheck.provider(new SwitchingProvider<PlaybackConnectionManager>(singletonCImpl, 13));
       this.sleepTimerManagerProvider = DoubleCheck.provider(new SwitchingProvider<SleepTimerManager>(singletonCImpl, 15));
-      this.provideDataSourceFactoryProvider = DoubleCheck.provider(new SwitchingProvider<DataSource.Factory>(singletonCImpl, 16));
-      this.provideAudioAttributesProvider = DoubleCheck.provider(new SwitchingProvider<AudioAttributes>(singletonCImpl, 17));
-      this.coilBitmapLoaderProvider = DoubleCheck.provider(new SwitchingProvider<CoilBitmapLoader>(singletonCImpl, 18));
+      this.roomBackupStoreProvider = DoubleCheck.provider(new SwitchingProvider<RoomBackupStore>(singletonCImpl, 17));
+      this.backupManagerProvider = DoubleCheck.provider(new SwitchingProvider<BackupManager>(singletonCImpl, 16));
+      this.googleAuthManagerProvider = DoubleCheck.provider(new SwitchingProvider<GoogleAuthManager>(singletonCImpl, 18));
+      this.googleDriveSyncManagerProvider = DoubleCheck.provider(new SwitchingProvider<GoogleDriveSyncManager>(singletonCImpl, 19));
+      this.provideDataSourceFactoryProvider = DoubleCheck.provider(new SwitchingProvider<DataSource.Factory>(singletonCImpl, 20));
+      this.provideAudioAttributesProvider = DoubleCheck.provider(new SwitchingProvider<AudioAttributes>(singletonCImpl, 21));
+      this.coilBitmapLoaderProvider = DoubleCheck.provider(new SwitchingProvider<CoilBitmapLoader>(singletonCImpl, 22));
     }
 
     @Override
@@ -910,13 +926,25 @@ public final class DaggerHaloApplication_HiltComponents_SingletonC {
           case 15: // com.halo.player.smart.timer.SleepTimerManager 
           return (T) new SleepTimerManager(singletonCImpl.playbackConnectionManagerProvider.get(), singletonCImpl.haloPreferencesProvider.get());
 
-          case 16: // androidx.media3.datasource.DataSource.Factory 
+          case 16: // com.halo.player.core.backup.BackupManager 
+          return (T) new BackupManager(singletonCImpl.roomBackupStoreProvider.get());
+
+          case 17: // com.halo.player.core.backup.RoomBackupStore 
+          return (T) new RoomBackupStore(singletonCImpl.provideAppDatabaseProvider.get(), singletonCImpl.trackDao(), singletonCImpl.playlistDao(), singletonCImpl.haloPreferencesProvider.get());
+
+          case 18: // com.halo.player.core.backup.cloud.GoogleAuthManager 
+          return (T) new GoogleAuthManager(ApplicationContextModule_ProvideContextFactory.provideContext(singletonCImpl.applicationContextModule), singletonCImpl.haloPreferencesProvider.get());
+
+          case 19: // com.halo.player.core.backup.cloud.GoogleDriveSyncManager 
+          return (T) new GoogleDriveSyncManager(singletonCImpl.provideOkHttpClientProvider.get(), singletonCImpl.haloPreferencesProvider.get());
+
+          case 20: // androidx.media3.datasource.DataSource.Factory 
           return (T) PlaybackModule_ProvideDataSourceFactoryFactory.provideDataSourceFactory(ApplicationContextModule_ProvideContextFactory.provideContext(singletonCImpl.applicationContextModule), singletonCImpl.provideOkHttpClientProvider.get(), singletonCImpl.youTubeStreamExtractorProvider.get());
 
-          case 17: // androidx.media3.common.AudioAttributes 
+          case 21: // androidx.media3.common.AudioAttributes 
           return (T) PlaybackModule_ProvideAudioAttributesFactory.provideAudioAttributes();
 
-          case 18: // com.halo.player.playback.service.CoilBitmapLoader 
+          case 22: // com.halo.player.playback.service.CoilBitmapLoader 
           return (T) new CoilBitmapLoader(ApplicationContextModule_ProvideContextFactory.provideContext(singletonCImpl.applicationContextModule), singletonCImpl.provideImageLoaderProvider.get());
 
           default: throw new AssertionError(id);

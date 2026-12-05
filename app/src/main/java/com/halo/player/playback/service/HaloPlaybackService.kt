@@ -239,6 +239,30 @@ class HaloPlaybackService : MediaSessionService() {
                     mediaSession?.setCustomLayout(buildCustomLayout(isFavorite))
                 }
         }
+
+        serviceScope.launch {
+            audioRepository.getDownloadedTracks()
+                .map { tracks -> tracks.associateBy { it.id } }
+                .distinctUntilChanged()
+                .collectLatest { downloadedById ->
+                    playerManager.syncDownloadedTracks(downloadedById)
+                }
+        }
+
+        serviceScope.launch {
+            playerManager.playbackState
+                .map { it.currentTrack?.id }
+                .distinctUntilChanged()
+                .collectLatest { trackId ->
+                    if (trackId != null) {
+                        audioRepository.observeTrackById(trackId).collect { dbTrack ->
+                            if (dbTrack != null) {
+                                playerManager.syncTrackState(dbTrack)
+                            }
+                        }
+                    }
+                }
+        }
     }
 
     private fun createNotificationChannel() {

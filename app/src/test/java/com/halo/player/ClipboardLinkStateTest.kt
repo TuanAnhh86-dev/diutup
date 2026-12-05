@@ -78,4 +78,32 @@ class ClipboardLinkStateTest {
         val sessionTwo = ClipboardLinkState()
         assertEquals(url, sessionTwo.evaluateClipboard(url))
     }
+
+    @Test
+    fun case6_staleClipboardTimestampOverMaxAge_isIgnored() {
+        val state = ClipboardLinkState()
+        val url = "https://youtu.be/dQw4w9WgXcQ"
+        val now = 1_700_000_000_000L
+        val staleTimestamp = now - (ClipboardLinkState.STALE_CLIP_MAX_AGE_MS + 1_000L)
+
+        assertNull(state.evaluateClipboard(url, clipTimestampMs = staleTimestamp, nowMs = now))
+        assertNull(state.detectedClipboardUrl.value)
+
+        val freshTimestamp = now - 30_000L
+        assertEquals(url, state.evaluateClipboard(url, clipTimestampMs = freshTimestamp, nowMs = now))
+        assertEquals(url, state.detectedClipboardUrl.value)
+    }
+
+    @Test
+    fun case7_nonUrl11CharTextRejected_andEmbeddedYouTubeUrlExtracted() {
+        val state = ClipboardLinkState()
+
+        // Random 11-character word must NOT trigger false positive YouTube detection
+        assertNull(state.evaluateClipboard("programming"))
+        assertNull(state.detectedClipboardUrl.value)
+
+        // Share text wrapping a real YouTube link extracts the URL cleanly
+        val sharedText = "Nghe thử bài này\nhttps://youtu.be/dQw4w9WgXcQ rất hay"
+        assertEquals("https://youtu.be/dQw4w9WgXcQ", state.evaluateClipboard(sharedText))
+    }
 }

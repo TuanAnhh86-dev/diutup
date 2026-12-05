@@ -17,6 +17,7 @@ import com.halo.player.core.database.dao.PlaybackStateDao
 import com.halo.player.core.database.entity.PlaybackStateEntity
 import com.halo.player.core.datastore.HaloPreferences
 import com.halo.player.domain.model.AudioSourceType
+import com.halo.player.domain.model.DownloadStatus
 import com.halo.player.domain.model.PlaybackState
 import com.halo.player.domain.model.RepeatMode
 import com.halo.player.domain.model.Track
@@ -538,6 +539,81 @@ class PlayerManager @Inject constructor(
                 currentTrack = updatedCurrent,
                 queue = updatedStateQueue
             )
+        }
+    }
+
+    private fun applyOfflineCopyState(track: Track, offlineCopy: Track?): Track {
+        return if (offlineCopy != null) {
+            if (track.localFilePath != offlineCopy.localFilePath ||
+                track.downloadStatus != offlineCopy.downloadStatus ||
+                track.downloadProgress != offlineCopy.downloadProgress ||
+                track.fileSizeBytes != offlineCopy.fileSizeBytes
+            ) {
+                track.copy(
+                    localFilePath = offlineCopy.localFilePath,
+                    downloadStatus = offlineCopy.downloadStatus,
+                    downloadProgress = offlineCopy.downloadProgress,
+                    fileSizeBytes = offlineCopy.fileSizeBytes
+                )
+            } else {
+                track
+            }
+        } else if (track.downloadStatus == DownloadStatus.DOWNLOADED || !track.localFilePath.isNullOrBlank()) {
+            track.copy(
+                localFilePath = null,
+                downloadStatus = DownloadStatus.NONE,
+                downloadProgress = 0,
+                fileSizeBytes = 0L
+            )
+        } else {
+            track
+        }
+    }
+
+    fun syncDownloadedTracks(downloadedById: Map<String, Track>) {
+        val currentQueue = queueManager.getQueue()
+        val updatedQueue = currentQueue.map { item ->
+            applyOfflineCopyState(item, downloadedById[item.id])
+        }
+        if (updatedQueue != currentQueue) {
+            queueManager.setQueue(updatedQueue, queueManager.getCurrentIndex())
+        }
+        _playbackState.update { state ->
+            val updatedCurrent = state.currentTrack?.let { current ->
+                applyOfflineCopyState(current, downloadedById[current.id])
+            }
+            val updatedStateQueue = state.queue.map { item ->
+                applyOfflineCopyState(item, downloadedById[item.id])
+            }
+            state.copy(
+                currentTrack = updatedCurrent,
+                queue = updatedStateQueue
+            )
+        }
+    }
+
+    fun syncTrackState(dbTrack: Track) {
+        _playbackState.update { state ->
+            val current = state.currentTrack
+            val updatedCurrent = if (current != null && current.id == dbTrack.id && (
+                    current.isFavorite != dbTrack.isFavorite ||
+                    current.localFilePath != dbTrack.localFilePath ||
+                    current.downloadStatus != dbTrack.downloadStatus ||
+                    current.downloadProgress != dbTrack.downloadProgress ||
+                    current.fileSizeBytes != dbTrack.fileSizeBytes
+                )
+            ) {
+                current.copy(
+                    isFavorite = dbTrack.isFavorite,
+                    localFilePath = dbTrack.localFilePath,
+                    downloadStatus = dbTrack.downloadStatus,
+                    downloadProgress = dbTrack.downloadProgress,
+                    fileSizeBytes = dbTrack.fileSizeBytes
+                )
+            } else {
+                current
+            }
+            state.copy(currentTrack = updatedCurrent)
         }
     }
 

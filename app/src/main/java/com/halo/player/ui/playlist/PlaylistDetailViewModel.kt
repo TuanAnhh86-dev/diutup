@@ -3,6 +3,7 @@ package com.halo.player.ui.playlist
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.halo.player.domain.model.DownloadStatus
 import com.halo.player.domain.model.Playlist
 import com.halo.player.domain.model.Track
 import com.halo.player.domain.repository.AudioRepository
@@ -61,6 +62,28 @@ class PlaylistDetailViewModel @Inject constructor(
     fun deleteDownloadedTrack(trackId: String) {
         viewModelScope.launch {
             offlineDownloadManager.deleteDownloadedTrack(trackId)
+        }
+    }
+
+    fun cancelAllDownloads() {
+        val currentTracks = tracks.value
+        viewModelScope.launch {
+            currentTracks.forEach { track ->
+                if (track.downloadStatus == DownloadStatus.QUEUED || track.downloadStatus == DownloadStatus.DOWNLOADING) {
+                    offlineDownloadManager.cancelDownload(track.id)
+                }
+            }
+        }
+    }
+
+    fun deleteAllDownloaded() {
+        val currentTracks = tracks.value
+        viewModelScope.launch {
+            currentTracks.forEach { track ->
+                if (track.hasOfflineCopy || track.downloadStatus == DownloadStatus.DOWNLOADED) {
+                    offlineDownloadManager.deleteDownloadedTrack(track.id)
+                }
+            }
         }
     }
 

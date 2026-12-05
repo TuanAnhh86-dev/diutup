@@ -5,7 +5,7 @@ import java.util.regex.Pattern
 object YouTubeUrlParser {
 
     private val YOUTUBE_VIDEO_ID_REGEX = Pattern.compile(
-        "^.*(?:(?:youtu\\.be\\/|v\\/|vi\\/|u\\/\\w\\/|embed\\/|shorts\\/)|(?:(?:watch)?\\?v(?:i)?=|\\&v(?:i)?=))([^#\\&\\?]*).*"
+        "^.*(?:(?:youtu\\.be\\/|v\\/|vi\\/|u\\/\\w\\/|embed\\/|shorts\\/)|(?:(?:watch)?\\?v(?:i)?=|\\&v(?:i)?=))([^#\\&\\?\\s]*).*"
     )
 
     private val YOUTUBE_PLAYLIST_ID_REGEX = Pattern.compile(

@@ -1,6 +1,7 @@
 package com.halo.player;
 
 import androidx.hilt.work.HiltWrapper_WorkerFactoryModule;
+import com.halo.player.di.BackupModule;
 import com.halo.player.di.DatabaseModule;
 import com.halo.player.di.NetworkModule;
 import com.halo.player.di.PlaybackModule;
@@ -140,6 +141,7 @@ public final class HaloApplication_HiltComponents {
       modules = {
           ApplicationContextModule.class,
           AudioDownloadWorker_HiltModule.class,
+          BackupModule.class,
           DatabaseModule.class,
           ActivityRetainedCBuilderModule.class,
           ServiceCBuilderModule.class,

@@ -13,6 +13,9 @@ interface TrackDao {
     @Query("SELECT * FROM tracks ORDER BY title ASC")
     fun getAllTracks(): Flow<List<TrackEntity>>
 
+    @Query("SELECT * FROM tracks ORDER BY dateAdded DESC")
+    suspend fun getAllTracksSync(): List<TrackEntity>
+
     @Query("SELECT * FROM tracks WHERE isFavorite = 1 ORDER BY dateAdded DESC")
     fun getFavoriteTracks(): Flow<List<TrackEntity>>
 

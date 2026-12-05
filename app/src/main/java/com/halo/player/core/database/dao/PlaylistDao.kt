@@ -62,4 +62,16 @@ interface PlaylistDao {
 
     @Query("SELECT COUNT(*) FROM playlist_tracks WHERE playlistId = :playlistId")
     fun getTrackCountForPlaylist(playlistId: Long): Flow<Int>
+
+    @Query("SELECT * FROM playlists ORDER BY createdAt ASC, id ASC")
+    suspend fun getAllPlaylistsSync(): List<PlaylistEntity>
+
+    @Query("SELECT * FROM playlists WHERE name = :name LIMIT 1")
+    suspend fun getPlaylistByNameSync(name: String): PlaylistEntity?
+
+    @Query("SELECT trackId FROM playlist_tracks WHERE playlistId = :playlistId ORDER BY orderIndex ASC")
+    suspend fun getTrackIdsForPlaylistSync(playlistId: Long): List<String>
+
+    @Query("SELECT COALESCE(MAX(orderIndex), -1) FROM playlist_tracks WHERE playlistId = :playlistId")
+    suspend fun getMaxOrderIndexSync(playlistId: Long): Int
 }
