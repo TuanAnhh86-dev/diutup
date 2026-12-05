@@ -31,6 +31,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.DownloadDone
+import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
@@ -54,6 +55,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -85,6 +87,7 @@ import com.halo.player.ui.theme.AccentPrimary
 import com.halo.player.ui.theme.DarkBackground
 import com.halo.player.ui.theme.DarkSurfaceVariant
 import com.halo.player.ui.theme.DividerColor
+import com.halo.player.ui.theme.ErrorColor
 import com.halo.player.ui.theme.OfflineGreen
 import com.halo.player.ui.theme.TextPrimary
 import com.halo.player.ui.theme.TextSecondary
@@ -304,6 +307,41 @@ fun NowPlayingScreen(
                 style = MaterialTheme.typography.labelMedium,
                 color = OfflineGreen
             )
+        }
+
+        playbackState.errorMessage?.takeIf { it.isNotBlank() }?.let { errMsg ->
+            Spacer(modifier = Modifier.height(10.dp))
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = ErrorColor.copy(alpha = 0.16f),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.ErrorOutline,
+                        contentDescription = null,
+                        tint = ErrorColor,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Text(
+                        text = errMsg,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextPrimary,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(onClick = { playbackViewModel.retryCurrentTrack() }) {
+                        Text(
+                            text = "Thử lại",
+                            color = OfflineGreen,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
         }
 
         Spacer(modifier = Modifier.height(16.dp))

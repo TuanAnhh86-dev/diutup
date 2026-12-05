@@ -27,6 +27,9 @@ class PlaylistUseCases @Inject constructor(
     suspend fun removeTrackFromPlaylist(playlistId: Long, trackId: String) =
         playlistRepository.removeTrackFromPlaylist(playlistId, trackId)
 
+    suspend fun reorderPlaylistTracks(playlistId: Long, orderedTrackIds: List<String>) =
+        playlistRepository.reorderPlaylistTracks(playlistId, orderedTrackIds)
+
     fun getTracksForPlaylist(playlistId: Long): Flow<List<Track>> =
         playlistRepository.getTracksForPlaylist(playlistId)
 }

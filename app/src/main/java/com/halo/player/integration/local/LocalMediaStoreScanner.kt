@@ -1,8 +1,10 @@
 package com.halo.player.integration.local
 
+import android.Manifest
 import android.content.ContentUris
 import android.content.Context
 import android.net.Uri
+import android.os.Build
 import android.provider.MediaStore
 import com.halo.player.domain.model.AudioSourceType
 import com.halo.player.domain.model.Track
@@ -86,5 +88,15 @@ class LocalMediaStoreScanner @Inject constructor(
         }
 
         trackList
+    }
+
+    companion object {
+        fun requiredAudioReadPermission(): String {
+            return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                Manifest.permission.READ_MEDIA_AUDIO
+            } else {
+                Manifest.permission.READ_EXTERNAL_STORAGE
+            }
+        }
     }
 }

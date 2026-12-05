@@ -14,6 +14,7 @@ import com.halo.player.integration.youtube.ClipboardLinkState
 import com.halo.player.integration.youtube.YouTubeStreamExtractor
 import com.halo.player.integration.youtube.YouTubeUrlParser
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -54,6 +55,9 @@ class HomeViewModel @Inject constructor(
     private val _isScanning = MutableStateFlow(false)
     val isScanning: StateFlow<Boolean> = _isScanning.asStateFlow()
 
+    private val _isRefreshing = MutableStateFlow(false)
+    val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
+
     private val _youtubeSearchResults = MutableStateFlow<List<YouTubeItem>>(emptyList())
     val youtubeSearchResults: StateFlow<List<YouTubeItem>> = _youtubeSearchResults.asStateFlow()
 
@@ -68,6 +72,35 @@ class HomeViewModel @Inject constructor(
             _isScanning.value = true
             scanLocalMediaUseCase()
             _isScanning.value = false
+        }
+    }
+
+    fun refreshHome(
+        clipboardText: String? = null,
+        clipboardTimestampMs: Long = 0L,
+        activeQuery: String = "",
+        hasAudioPermission: Boolean = false
+    ) {
+        if (_isRefreshing.value) return
+        viewModelScope.launch {
+            _isRefreshing.value = true
+            try {
+                if (hasAudioPermission) {
+                    scanLocalMediaUseCase()
+                }
+                clipboardLinkState.evaluateClipboard(clipboardText, clipboardTimestampMs)
+                if (activeQuery.isNotBlank() && !YouTubeUrlParser.isYouTubeUrl(activeQuery)) {
+                    runCatching {
+                        val results = youTubeStreamExtractor.searchYouTubeOrThrow(activeQuery.trim())
+                        _youtubeSearchResults.value = results
+                    }.onFailure { err ->
+                        _statusMessage.value = err.localizedMessage
+                    }
+                }
+                delay(550L)
+            } finally {
+                _isRefreshing.value = false
+            }
         }
     }
 
@@ -101,18 +134,26 @@ class HomeViewModel @Inject constructor(
                         onPlaylistImported(imported.playlistId)
                         return@launch
                     }
-                } catch (_: Exception) {
+                } catch (e: Exception) {
+                    if (YouTubeUrlParser.extractVideoId(url) == null) {
+                        _isSearchingYouTube.value = false
+                        _statusMessage.value = e.localizedMessage
+                            ?: "Không thể trích xuất danh sách phát YouTube này."
+                        return@launch
+                    }
                 }
             }
 
             val quality = preferences.audioDownloadQualityFlow.first()
-            val resolved = youTubeStreamExtractor.resolveTrack(url, audioQuality = quality)
-            _isSearchingYouTube.value = false
-            if (resolved != null) {
+            try {
+                val resolved = youTubeStreamExtractor.resolveStream(url, audioQuality = quality).track
+                _isSearchingYouTube.value = false
                 offlineDownloadManager.downloadTrack(resolved)
                 _statusMessage.value = "Đã thêm vào hàng đợi tải: ${resolved.title}"
-            } else {
-                _statusMessage.value = "Không thể trích xuất âm thanh từ liên kết YouTube này."
+            } catch (e: Exception) {
+                _isSearchingYouTube.value = false
+                _statusMessage.value = e.localizedMessage
+                    ?: "Không thể trích xuất âm thanh từ liên kết YouTube này."
             }
         }
     }
@@ -162,26 +203,32 @@ class HomeViewModel @Inject constructor(
                     e.printStackTrace()
                     if (YouTubeUrlParser.extractVideoId(trimmed) == null) {
                         _isSearchingYouTube.value = false
-                        _statusMessage.value = "Không thể trích xuất playlist YouTube này."
+                        _statusMessage.value = e.localizedMessage ?: "Không thể trích xuất playlist YouTube này."
                         return@launch
                     }
                 }
             }
 
             if (YouTubeUrlParser.extractVideoId(trimmed) != null) {
-                val resolved = youTubeStreamExtractor.resolveTrack(trimmed)
-                _isSearchingYouTube.value = false
-                if (resolved != null) {
+                try {
+                    val resolved = youTubeStreamExtractor.resolveStream(trimmed).track
+                    _isSearchingYouTube.value = false
                     onTrackReady(resolved)
-                } else {
-                    _statusMessage.value = "Không thể trích xuất âm thanh từ liên kết YouTube này."
+                } catch (e: Exception) {
+                    _isSearchingYouTube.value = false
+                    _statusMessage.value = e.localizedMessage ?: "Không thể trích xuất âm thanh từ liên kết YouTube này."
                 }
             } else {
-                val results = youTubeStreamExtractor.searchYouTube(trimmed)
-                _youtubeSearchResults.value = results
-                _isSearchingYouTube.value = false
-                if (results.isEmpty()) {
-                    _statusMessage.value = "Không tìm thấy kết quả phù hợp trên YouTube."
+                try {
+                    val results = youTubeStreamExtractor.searchYouTubeOrThrow(trimmed)
+                    _youtubeSearchResults.value = results
+                    _isSearchingYouTube.value = false
+                    if (results.isEmpty()) {
+                        _statusMessage.value = "Không tìm thấy kết quả phù hợp trên YouTube."
+                    }
+                } catch (e: Exception) {
+                    _isSearchingYouTube.value = false
+                    _statusMessage.value = e.localizedMessage ?: "Không thể tìm kiếm trên YouTube."
                 }
             }
         }
@@ -194,12 +241,13 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch {
             _isSearchingYouTube.value = true
             _statusMessage.value = null
-            val resolved = youTubeStreamExtractor.resolveTrack(item.videoId)
-            _isSearchingYouTube.value = false
-            if (resolved != null) {
+            try {
+                val resolved = youTubeStreamExtractor.resolveStream(item.videoId).track
+                _isSearchingYouTube.value = false
                 onTrackReady(resolved)
-            } else {
-                _statusMessage.value = "Không thể phát bài hát: ${item.title}"
+            } catch (e: Exception) {
+                _isSearchingYouTube.value = false
+                _statusMessage.value = e.localizedMessage ?: "Không thể phát bài hát: ${item.title}"
             }
         }
     }

@@ -14,6 +14,7 @@ import com.halo.player.download.OfflineDownloadManager
 import com.halo.player.smart.timer.SleepTimerManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChangedBy
@@ -38,6 +39,8 @@ class PlaybackViewModel @Inject constructor(
     val playbackState: StateFlow<PlaybackState> = playbackRepository.playbackState
 
     val sleepTimerState: StateFlow<SleepTimerState> = sleepTimerManager.timerState
+
+    val downloadErrors: SharedFlow<String> = offlineDownloadManager.downloadErrors
 
     val currentTrackLive: StateFlow<Track?> = playbackState
         .map { it.currentTrack }
@@ -109,6 +112,18 @@ class PlaybackViewModel @Inject constructor(
 
     fun toggleRepeatMode() {
         playbackRepository.toggleRepeatMode()
+    }
+
+    fun retryCurrentTrack() {
+        playbackRepository.retryCurrentTrack()
+    }
+
+    fun syncPlaylistTrackMoved(movedTrackId: String, orderedTrackIds: List<String>) {
+        playbackRepository.movePlaylistTrackInQueue(movedTrackId, orderedTrackIds)
+    }
+
+    fun removeTrackFromActiveQueue(trackId: String) {
+        playbackRepository.removeTrackFromQueue(trackId)
     }
 
     fun stop() {

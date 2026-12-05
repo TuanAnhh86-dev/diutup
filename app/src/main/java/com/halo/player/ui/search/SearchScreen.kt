@@ -237,8 +237,6 @@ fun SearchScreen(
                                                 directUrlInput = ""
                                                 playbackViewModel.playTrack(track)
                                                 onNavigateToPlayer()
-                                            } else {
-                                                Toast.makeText(context, "Không thể trích xuất luồng YouTube", Toast.LENGTH_SHORT).show()
                                             }
                                         },
                                         onPlaylistImported = { playlistId, title, count ->

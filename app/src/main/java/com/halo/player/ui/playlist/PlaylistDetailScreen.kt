@@ -1,7 +1,17 @@
 package com.halo.player.ui.playlist
 
+import com.halo.player.ui.components.PlayItPullToRefreshContainer
+import com.halo.player.ui.components.PlayItSoundFeedback
+
 import android.widget.Toast
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,13 +26,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.DownloadDone
+import androidx.compose.material.icons.rounded.DragHandle
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Shuffle
@@ -31,33 +44,48 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import coil.compose.AsyncImage
 import com.halo.player.domain.model.AudioSourceType
 import com.halo.player.domain.model.DownloadStatus
 import com.halo.player.domain.model.Track
 import com.halo.player.ui.components.TrackItem
 import com.halo.player.ui.player.PlaybackViewModel
+import com.halo.player.ui.player.SleepTimerDialog
 import com.halo.player.ui.theme.AccentPrimary
 import com.halo.player.ui.theme.DarkBackground
 import com.halo.player.ui.theme.DarkSurface
@@ -67,7 +95,9 @@ import com.halo.player.ui.theme.TextPrimary
 import com.halo.player.ui.theme.TextSecondary
 import com.halo.player.ui.theme.formatDurationReadable
 import com.halo.player.ui.theme.rememberArtworkPaletteColor
+import kotlinx.coroutines.delay
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlaylistDetailScreen(
     viewModel: PlaylistDetailViewModel,
@@ -76,25 +106,152 @@ fun PlaylistDetailScreen(
     onNavigateToPlayer: () -> Unit
 ) {
     val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
     val playlist by viewModel.playlist.collectAsState()
     val tracks by viewModel.tracks.collectAsState()
+    val isRefreshing by viewModel.isRefreshing.collectAsState()
     val playbackState by playbackViewModel.playbackState.collectAsState()
+    val sleepTimerState by playbackViewModel.sleepTimerState.collectAsState()
 
-    val heroArtwork = remember(tracks) {
-        tracks.firstOrNull { !it.artworkUri.isNullOrBlank() }?.artworkUri
+    val displayTracks = remember { mutableStateListOf<Track>() }
+    var draggedTrackId by remember { mutableStateOf<String?>(null) }
+    var draggingOffsetY by remember { mutableFloatStateOf(0f) }
+    var initialOrderBeforeDrag by remember { mutableStateOf<List<String>>(emptyList()) }
+    var pendingReorderedIds by remember { mutableStateOf<List<String>?>(null) }
+
+    LaunchedEffect(tracks, draggedTrackId) {
+        if (draggedTrackId != null) return@LaunchedEffect
+        val pending = pendingReorderedIds
+        val incomingIds = tracks.map { it.id }
+        if (pending != null) {
+            if (incomingIds == pending || tracks.size != pending.size) {
+                pendingReorderedIds = null
+                displayTracks.clear()
+                displayTracks.addAll(tracks)
+            } else {
+                // Keep optimistic order while updating download/favorite metadata until DB confirms order
+                val byId = tracks.associateBy { it.id }
+                val refreshedOptimistic = pending.mapNotNull { byId[it] }
+                if (refreshedOptimistic.size == pending.size) {
+                    displayTracks.clear()
+                    displayTracks.addAll(refreshedOptimistic)
+                }
+            }
+        } else {
+            displayTracks.clear()
+            displayTracks.addAll(tracks)
+        }
+    }
+
+    val lazyListState = rememberLazyListState()
+
+    fun checkAndPerformSwap() {
+        val activeId = draggedTrackId ?: return
+        val visibleItems = lazyListState.layoutInfo.visibleItemsInfo
+        val draggedInfo = visibleItems.firstOrNull { it.key == activeId } ?: return
+        val currentIdx = displayTracks.indexOfFirst { it.id == activeId }
+        if (currentIdx < 0) return
+
+        val draggedStart = draggedInfo.offset + draggingOffsetY
+        val draggedEnd = draggedStart + draggedInfo.size
+
+        if (currentIdx > 0) {
+            val aboveId = displayTracks[currentIdx - 1].id
+            val aboveInfo = visibleItems.firstOrNull { it.key == aboveId }
+            if (aboveInfo != null && draggedStart < aboveInfo.offset + aboveInfo.size * 0.5f) {
+                val moved = displayTracks.removeAt(currentIdx)
+                displayTracks.add(currentIdx - 1, moved)
+                draggingOffsetY += (draggedInfo.offset - aboveInfo.offset)
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                return
+            }
+        }
+
+        if (currentIdx < displayTracks.lastIndex) {
+            val belowId = displayTracks[currentIdx + 1].id
+            val belowInfo = visibleItems.firstOrNull { it.key == belowId }
+            if (belowInfo != null && draggedEnd > belowInfo.offset + belowInfo.size * 0.5f) {
+                val moved = displayTracks.removeAt(currentIdx)
+                displayTracks.add(currentIdx + 1, moved)
+                draggingOffsetY -= (belowInfo.offset - draggedInfo.offset)
+                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            }
+        }
+    }
+
+    fun startDrag(trackId: String) {
+        draggedTrackId = trackId
+        draggingOffsetY = 0f
+        initialOrderBeforeDrag = displayTracks.map { it.id }
+        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+    }
+
+    fun onDragDelta(deltaY: Float) {
+        if (draggedTrackId == null) return
+        draggingOffsetY += deltaY
+        checkAndPerformSwap()
+    }
+
+    fun finishDrag() {
+        val activeId = draggedTrackId ?: return
+        val orderedIds = displayTracks.map { it.id }
+        if (orderedIds != initialOrderBeforeDrag && orderedIds.isNotEmpty()) {
+            pendingReorderedIds = orderedIds
+            viewModel.reorderTracks(orderedIds)
+            playbackViewModel.syncPlaylistTrackMoved(activeId, orderedIds)
+            PlayItSoundFeedback.playSoftTick(context)
+        }
+        draggedTrackId = null
+        draggingOffsetY = 0f
+        initialOrderBeforeDrag = emptyList()
+    }
+
+    LaunchedEffect(draggedTrackId) {
+        val activeId = draggedTrackId ?: return@LaunchedEffect
+        while (draggedTrackId == activeId) {
+            val info = lazyListState.layoutInfo
+            val draggedInfo = info.visibleItemsInfo.firstOrNull { it.key == activeId }
+            if (draggedInfo != null) {
+                val top = draggedInfo.offset + draggingOffsetY
+                val bottom = top + draggedInfo.size
+                val viewportTop = info.viewportStartOffset.toFloat()
+                val viewportBottom = info.viewportEndOffset.toFloat()
+                val edgeThreshold = 140f
+                val scrollStep = when {
+                    top < viewportTop + edgeThreshold -> -18f
+                    bottom > viewportBottom - edgeThreshold -> 18f
+                    else -> 0f
+                }
+                if (scrollStep != 0f) {
+                    val consumed = lazyListState.scrollBy(scrollStep)
+                    if (consumed != 0f) {
+                        draggingOffsetY += consumed
+                        checkAndPerformSwap()
+                    }
+                }
+            }
+            delay(16L)
+        }
+    }
+
+    val heroArtwork = remember(displayTracks.toList()) {
+        displayTracks.firstOrNull { !it.artworkUri.isNullOrBlank() }?.artworkUri
     }
     val heroPalette = rememberArtworkPaletteColor(heroArtwork, AccentPrimary)
 
-    val downloadableTracks = tracks.filter { it.sourceType != AudioSourceType.LOCAL }
+    val downloadableTracks = displayTracks.filter { it.sourceType != AudioSourceType.LOCAL }
     val allDownloaded = downloadableTracks.isNotEmpty() && downloadableTracks.all { it.hasOfflineCopy }
     val anyDownloading = downloadableTracks.any {
         it.downloadStatus == DownloadStatus.QUEUED || it.downloadStatus == DownloadStatus.DOWNLOADING
     }
-    val totalDurationMs = tracks.sumOf { it.durationMs.coerceAtLeast(0L) }
+    val totalDurationMs = displayTracks.sumOf { it.durationMs.coerceAtLeast(0L) }
 
     var menuTrack by remember { mutableStateOf<Track?>(null) }
+    var showSleepTimerDialog by remember { mutableStateOf(false) }
 
-    LazyColumn(
+    PlayItPullToRefreshContainer(
+        isRefreshing = isRefreshing,
+        onRefresh = { viewModel.refreshPlaylist() },
         modifier = Modifier
             .fillMaxSize()
             .background(
@@ -105,15 +262,20 @@ fun PlaylistDetailScreen(
                         DarkBackground
                     )
                 )
-            ),
-        contentPadding = PaddingValues(bottom = 24.dp)
+            )
     ) {
-        item {
+        LazyColumn(
+            state = lazyListState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(bottom = 24.dp)
+        ) {
+        item(key = "playlist_top_bar") {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 8.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 IconButton(onClick = onNavigateBack) {
                     Icon(
@@ -122,10 +284,44 @@ fun PlaylistDetailScreen(
                         tint = TextPrimary
                     )
                 }
+
+                if (sleepTimerState.isActive) {
+                    OutlinedButton(
+                        onClick = { showSleepTimerDialog = true },
+                        shape = RoundedCornerShape(20.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Bedtime,
+                            contentDescription = "Hẹn giờ tắt nhạc",
+                            tint = OfflineGreen,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        val label = if (sleepTimerState.remainingSeconds > 0L) {
+                            sleepTimerState.formattedRemaining
+                        } else {
+                            "Hết bài"
+                        }
+                        Text(
+                            text = label,
+                            color = OfflineGreen,
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
+                        )
+                    }
+                } else {
+                    IconButton(onClick = { showSleepTimerDialog = true }) {
+                        Icon(
+                            imageVector = Icons.Rounded.Bedtime,
+                            contentDescription = "Hẹn giờ tắt nhạc",
+                            tint = TextPrimary
+                        )
+                    }
+                }
             }
         }
 
-        item {
+        item(key = "playlist_header") {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -146,9 +342,9 @@ fun PlaylistDetailScreen(
 
                 Spacer(modifier = Modifier.height(6.dp))
 
-                val offlineCount = tracks.count { it.hasOfflineCopy || it.sourceType == AudioSourceType.LOCAL }
+                val offlineCount = displayTracks.count { it.hasOfflineCopy || it.sourceType == AudioSourceType.LOCAL }
                 val metaText = buildString {
-                    append("${tracks.size} bài hát")
+                    append("${displayTracks.size} bài hát")
                     if (totalDurationMs > 0L) {
                         append(" • ${formatDurationReadable(totalDurationMs)}")
                     }
@@ -212,13 +408,13 @@ fun PlaylistDetailScreen(
 
                     IconButton(
                         onClick = {
-                            if (tracks.isNotEmpty()) {
-                                val shuffled = tracks.shuffled()
+                            if (displayTracks.isNotEmpty()) {
+                                val shuffled = displayTracks.shuffled()
                                 playbackViewModel.playQueue(shuffled, 0)
                                 onNavigateToPlayer()
                             }
                         },
-                        enabled = tracks.isNotEmpty(),
+                        enabled = displayTracks.isNotEmpty(),
                         modifier = Modifier
                             .size(46.dp)
                             .clip(CircleShape)
@@ -229,12 +425,12 @@ fun PlaylistDetailScreen(
 
                     Button(
                         onClick = {
-                            if (tracks.isNotEmpty()) {
-                                playbackViewModel.playQueue(tracks, 0)
+                            if (displayTracks.isNotEmpty()) {
+                                playbackViewModel.playQueue(displayTracks.toList(), 0)
                                 onNavigateToPlayer()
                             }
                         },
-                        enabled = tracks.isNotEmpty(),
+                        enabled = displayTracks.isNotEmpty(),
                         shape = RoundedCornerShape(24.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = OfflineGreen),
                         modifier = Modifier.height(46.dp)
@@ -245,12 +441,20 @@ fun PlaylistDetailScreen(
                     }
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(10.dp))
+                if (displayTracks.size > 1) {
+                    Text(
+                        text = "Kéo ≡ để đổi thứ tự phát • Vuốt ngang để xóa khỏi playlist",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = TextSecondary
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
             }
         }
 
-        if (tracks.isEmpty()) {
-            item {
+        if (displayTracks.isEmpty()) {
+            item(key = "playlist_empty") {
                 Text(
                     text = "Danh sách phát này chưa có bài hát nào. Hãy dùng nút \"+\" trên bài hát để thêm vào đây!",
                     style = MaterialTheme.typography.bodyMedium,
@@ -259,83 +463,243 @@ fun PlaylistDetailScreen(
                 )
             }
         } else {
-            itemsIndexed(tracks, key = { _, track -> track.id }) { index, track ->
-                TrackItem(
-                    track = track,
-                    isPlaying = playbackState.currentTrack?.id == track.id,
-                    onClick = {
-                        playbackViewModel.playQueue(tracks, index)
-                        onNavigateToPlayer()
-                    },
-                    onDownloadClick = {
-                        when (track.downloadStatus) {
-                            DownloadStatus.QUEUED, DownloadStatus.DOWNLOADING ->
-                                viewModel.cancelDownload(track.id)
-                            DownloadStatus.DOWNLOADED -> {
-                                viewModel.deleteDownloadedTrack(track.id)
-                                Toast.makeText(context, "Đã xóa file tải về", Toast.LENGTH_SHORT).show()
-                            }
-                            else -> viewModel.downloadTrack(track)
+            itemsIndexed(displayTracks, key = { _, track -> track.id }) { index, track ->
+                val isDraggingThis = draggedTrackId == track.id
+                val dragScale by animateFloatAsState(
+                    targetValue = if (isDraggingThis) 1.03f else 1f,
+                    animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                    label = "playlist_drag_scale"
+                )
+                val rowBgColor by animateColorAsState(
+                    targetValue = if (isDraggingThis) DarkSurfaceVariant else Color.Transparent,
+                    label = "playlist_drag_bg"
+                )
+                val itemModifier = if (isDraggingThis) {
+                    Modifier
+                        .zIndex(2f)
+                        .graphicsLayer {
+                            translationY = draggingOffsetY
+                            scaleX = dragScale
+                            scaleY = dragScale
                         }
-                    },
-                    onToggleFavorite = { viewModel.toggleFavorite(track) },
-                    onMoreClick = { menuTrack = track },
-                    moreMenuContent = {
-                        DropdownMenu(
-                            expanded = menuTrack?.id == track.id,
-                            onDismissRequest = { menuTrack = null },
-                            containerColor = DarkSurfaceVariant
+                } else {
+                    Modifier.animateItem(
+                        fadeInSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                        placementSpec = spring(
+                            dampingRatio = Spring.DampingRatioNoBouncy,
+                            stiffness = Spring.StiffnessMediumLow
+                        ),
+                        fadeOutSpec = spring(stiffness = Spring.StiffnessMediumLow)
+                    )
+                }
+
+                val currentTrackId by rememberUpdatedState(track.id)
+                val dismissState = rememberSwipeToDismissBoxState(
+                    initialValue = SwipeToDismissBoxValue.Settled,
+                    confirmValueChange = { targetValue ->
+                        draggedTrackId == null && (
+                            targetValue == SwipeToDismissBoxValue.StartToEnd ||
+                                targetValue == SwipeToDismissBoxValue.EndToStart
+                            )
+                    }
+                )
+
+                LaunchedEffect(dismissState.currentValue) {
+                    if (dismissState.currentValue == SwipeToDismissBoxValue.StartToEnd ||
+                        dismissState.currentValue == SwipeToDismissBoxValue.EndToStart
+                    ) {
+                        displayTracks.removeAll { it.id == currentTrackId }
+                        viewModel.removeTrackFromPlaylist(currentTrackId)
+                        playbackViewModel.removeTrackFromActiveQueue(currentTrackId)
+                        PlayItSoundFeedback.playSoftTick(context)
+                        Toast.makeText(context, "Đã xóa khỏi playlist", Toast.LENGTH_SHORT).show()
+                    }
+                }
+
+                SwipeToDismissBox(
+                    state = dismissState,
+                    modifier = itemModifier.fillMaxWidth(),
+                    enableDismissFromStartToEnd = draggedTrackId == null,
+                    enableDismissFromEndToStart = draggedTrackId == null,
+                    backgroundContent = {
+                        val direction = dismissState.dismissDirection
+                        val isSwiping = direction != SwipeToDismissBoxValue.Settled
+                        val align = when (direction) {
+                            SwipeToDismissBoxValue.StartToEnd -> Alignment.CenterStart
+                            SwipeToDismissBoxValue.EndToStart -> Alignment.CenterEnd
+                            SwipeToDismissBoxValue.Settled -> Alignment.CenterEnd
+                        }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 8.dp, vertical = 2.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(if (isSwiping) Color(0xFFB8323E) else Color.Transparent)
+                                .padding(horizontal = 20.dp),
+                            contentAlignment = align
                         ) {
-                            DropdownMenuItem(
-                                leadingIcon = {
+                            if (isSwiping) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
                                     Icon(
                                         imageVector = Icons.Rounded.DeleteOutline,
-                                        contentDescription = null,
-                                        tint = TextPrimary
+                                        contentDescription = "Xóa khỏi playlist",
+                                        tint = Color.White,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                    Text(
+                                        text = "Xóa khỏi playlist",
+                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                                        color = Color.White
+                                    )
+                                }
+                            }
+                        }
+                    },
+                    content = {
+                        Surface(
+                            color = rowBgColor,
+                            shadowElevation = if (isDraggingThis) 10.dp else 0.dp,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            TrackItem(
+                                track = track,
+                                isPlaying = playbackState.currentTrack?.id == track.id,
+                                onClick = {
+                                    if (draggedTrackId == null) {
+                                        playbackViewModel.playQueue(displayTracks.toList(), index)
+                                        onNavigateToPlayer()
+                                    }
+                                },
+                                onDownloadClick = {
+                                    when (track.downloadStatus) {
+                                        DownloadStatus.QUEUED, DownloadStatus.DOWNLOADING ->
+                                            viewModel.cancelDownload(track.id)
+                                        DownloadStatus.DOWNLOADED -> {
+                                            viewModel.deleteDownloadedTrack(track.id)
+                                            Toast.makeText(context, "Đã xóa file tải về", Toast.LENGTH_SHORT).show()
+                                        }
+                                        else -> viewModel.downloadTrack(track)
+                                    }
+                                },
+                                onToggleFavorite = { viewModel.toggleFavorite(track) },
+                                onMoreClick = { menuTrack = track },
+                                moreMenuContent = {
+                                    DropdownMenu(
+                                        expanded = menuTrack?.id == track.id,
+                                        onDismissRequest = { menuTrack = null },
+                                        containerColor = DarkSurfaceVariant
+                                    ) {
+                                        DropdownMenuItem(
+                                            leadingIcon = {
+                                                Icon(
+                                                    imageVector = Icons.Rounded.DeleteOutline,
+                                                    contentDescription = null,
+                                                    tint = TextPrimary
+                                                )
+                                            },
+                                            text = { Text("Xóa khỏi playlist", color = TextPrimary) },
+                                            onClick = {
+                                                menuTrack = null
+                                                displayTracks.removeAll { it.id == track.id }
+                                                viewModel.removeTrackFromPlaylist(track.id)
+                                                playbackViewModel.removeTrackFromActiveQueue(track.id)
+                                            }
+                                        )
+                                        if (track.hasOfflineCopy) {
+                                            DropdownMenuItem(
+                                                leadingIcon = {
+                                                    Icon(
+                                                        imageVector = Icons.Rounded.DeleteOutline,
+                                                        contentDescription = null,
+                                                        tint = TextPrimary
+                                                    )
+                                                },
+                                                text = { Text("Xóa file đã tải", color = TextPrimary) },
+                                                onClick = {
+                                                    menuTrack = null
+                                                    viewModel.deleteDownloadedTrack(track.id)
+                                                }
+                                            )
+                                        } else if (track.sourceType != AudioSourceType.LOCAL) {
+                                            DropdownMenuItem(
+                                                leadingIcon = {
+                                                    Icon(
+                                                        imageVector = Icons.Rounded.Download,
+                                                        contentDescription = null,
+                                                        tint = OfflineGreen
+                                                    )
+                                                },
+                                                text = { Text("Tải nghe ngoại tuyến", color = TextPrimary) },
+                                                onClick = {
+                                                    menuTrack = null
+                                                    viewModel.downloadTrack(track)
+                                                }
+                                            )
+                                        }
+                                    }
+                                },
+                                modifier = Modifier.pointerInput(track.id) {
+                                    detectDragGesturesAfterLongPress(
+                                        onDragStart = { startDrag(track.id) },
+                                        onDrag = { change, dragAmount ->
+                                            change.consume()
+                                            onDragDelta(dragAmount.y)
+                                        },
+                                        onDragEnd = { finishDrag() },
+                                        onDragCancel = { finishDrag() }
                                     )
                                 },
-                                text = { Text("Xóa khỏi playlist", color = TextPrimary) },
-                                onClick = {
-                                    menuTrack = null
-                                    viewModel.removeTrackFromPlaylist(track.id)
+                                dragHandleContent = {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(28.dp, 44.dp)
+                                            .pointerInput(track.id) {
+                                                detectDragGestures(
+                                                    onDragStart = { startDrag(track.id) },
+                                                    onDrag = { change, dragAmount ->
+                                                        change.consume()
+                                                        onDragDelta(dragAmount.y)
+                                                    },
+                                                    onDragEnd = { finishDrag() },
+                                                    onDragCancel = { finishDrag() }
+                                                )
+                                            },
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.DragHandle,
+                                            contentDescription = "Kéo để đổi thứ tự phát",
+                                            tint = if (isDraggingThis) OfflineGreen else TextSecondary.copy(alpha = 0.75f),
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
                                 }
                             )
-                            if (track.hasOfflineCopy) {
-                                DropdownMenuItem(
-                                    leadingIcon = {
-                                        Icon(
-                                            imageVector = Icons.Rounded.DeleteOutline,
-                                            contentDescription = null,
-                                            tint = TextPrimary
-                                        )
-                                    },
-                                    text = { Text("Xóa file đã tải", color = TextPrimary) },
-                                    onClick = {
-                                        menuTrack = null
-                                        viewModel.deleteDownloadedTrack(track.id)
-                                    }
-                                )
-                            } else if (track.sourceType != AudioSourceType.LOCAL) {
-                                DropdownMenuItem(
-                                    leadingIcon = {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Download,
-                                            contentDescription = null,
-                                            tint = OfflineGreen
-                                        )
-                                    },
-                                    text = { Text("Tải nghe ngoại tuyến", color = TextPrimary) },
-                                    onClick = {
-                                        menuTrack = null
-                                        viewModel.downloadTrack(track)
-                                    }
-                                )
-                            }
                         }
                     }
                 )
             }
         }
+        }
+    }
+
+    if (showSleepTimerDialog) {
+        SleepTimerDialog(
+            currentState = sleepTimerState,
+            onSetTimer = { minutes, stopAfterTrack ->
+                playbackViewModel.startSleepTimer(minutes, stopAfterTrack)
+                showSleepTimerDialog = false
+            },
+            onCancelTimer = {
+                playbackViewModel.cancelSleepTimer()
+                showSleepTimerDialog = false
+            },
+            onDismiss = { showSleepTimerDialog = false }
+        )
     }
 }
 

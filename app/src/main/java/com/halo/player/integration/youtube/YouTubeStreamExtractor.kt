@@ -9,9 +9,14 @@ import kotlinx.coroutines.withContext
 import org.schabi.newpipe.extractor.MediaFormat
 import org.schabi.newpipe.extractor.NewPipe
 import org.schabi.newpipe.extractor.ServiceList
+import org.schabi.newpipe.extractor.exceptions.ReCaptchaException
+import org.schabi.newpipe.extractor.localization.ContentCountry
+import org.schabi.newpipe.extractor.localization.Localization
 import org.schabi.newpipe.extractor.playlist.PlaylistInfo
 import org.schabi.newpipe.extractor.search.SearchInfo
+import org.schabi.newpipe.extractor.services.youtube.YoutubeParsingHelper
 import org.schabi.newpipe.extractor.stream.AudioStream
+import org.schabi.newpipe.extractor.stream.DeliveryMethod
 import org.schabi.newpipe.extractor.stream.StreamInfo
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import java.io.IOException
@@ -36,6 +41,11 @@ data class ResolvedYouTubePlaylist(
     val tracks: List<Track>
 )
 
+class YouTubeBlockedException(
+    message: String,
+    cause: Throwable? = null
+) : IOException(message, cause)
+
 @Singleton
 class YouTubeStreamExtractor @Inject constructor(
     private val downloader: OkHttpDownloader
@@ -48,12 +58,18 @@ class YouTubeStreamExtractor @Inject constructor(
 
     private fun ensureNewPipeInitialized() {
         try {
+            val loc = Localization("vi", "VN")
+            val country = ContentCountry("VN")
             if (NewPipe.getDownloader() == null) {
-                NewPipe.init(downloader)
+                NewPipe.init(downloader, loc, country)
+            } else {
+                NewPipe.setupLocalization(loc, country)
             }
+            YoutubeParsingHelper.setConsentAccepted(true)
         } catch (_: Exception) {
             try {
-                NewPipe.init(downloader)
+                NewPipe.init(downloader, Localization("vi", "VN"), ContentCountry("VN"))
+                YoutubeParsingHelper.setConsentAccepted(true)
             } catch (_: Exception) {
             }
         }
@@ -80,7 +96,11 @@ class YouTubeStreamExtractor @Inject constructor(
         }
 
         val watchUrl = "https://www.youtube.com/watch?v=$videoId"
-        val streamInfo = StreamInfo.getInfo(ServiceList.YouTube, watchUrl)
+        val streamInfo = try {
+            StreamInfo.getInfo(ServiceList.YouTube, watchUrl)
+        } catch (e: Exception) {
+            throw classifyExtractionError(e)
+        }
 
         val selectedAudio = selectBestAudioStream(streamInfo, audioQuality)
             ?: throw IOException("Không tìm thấy luồng âm thanh khả dụng cho video: $videoId")
@@ -161,7 +181,11 @@ class YouTubeStreamExtractor @Inject constructor(
                 ?: throw IllegalArgumentException("URL Playlist YouTube không hợp lệ: $playlistUrl")
             val normalizedUrl = YouTubeUrlParser.normalizePlaylistUrl(playlistUrl) ?: playlistUrl
 
-            val info = PlaylistInfo.getInfo(ServiceList.YouTube, normalizedUrl)
+            val info = try {
+                PlaylistInfo.getInfo(ServiceList.YouTube, normalizedUrl)
+            } catch (e: Exception) {
+                throw classifyExtractionError(e)
+            }
             val tracks = mutableListOf<Track>()
 
             info.relatedItems
@@ -210,7 +234,16 @@ class YouTubeStreamExtractor @Inject constructor(
         }
     }
 
-    suspend fun searchYouTube(query: String): List<YouTubeItem> = withContext(Dispatchers.IO) {
+    suspend fun searchYouTube(query: String): List<YouTubeItem> {
+        return try {
+            searchYouTubeOrThrow(query)
+        } catch (e: Exception) {
+            e.printStackTrace()
+            emptyList()
+        }
+    }
+
+    suspend fun searchYouTubeOrThrow(query: String): List<YouTubeItem> = withContext(Dispatchers.IO) {
         if (query.isBlank()) return@withContext emptyList()
         ensureNewPipeInitialized()
 
@@ -242,8 +275,33 @@ class YouTubeStreamExtractor @Inject constructor(
                 .distinctBy { it.videoId }
                 .take(MAX_SEARCH_RESULTS)
         } catch (e: Exception) {
-            e.printStackTrace()
-            emptyList()
+            throw classifyExtractionError(e)
+        }
+    }
+
+    private fun classifyExtractionError(error: Throwable): Exception {
+        val rawMsg = buildString {
+            var current: Throwable? = error
+            while (current != null) {
+                append(current.message.orEmpty()).append(' ')
+                current = current.cause
+            }
+        }
+        val isBotOrLoginBlocked = error is ReCaptchaException ||
+            rawMsg.contains("LOGIN_REQUIRED", ignoreCase = true) ||
+            rawMsg.contains("Sign in to confirm", ignoreCase = true) ||
+            rawMsg.contains("not a bot", ignoreCase = true) ||
+            rawMsg.contains("reCaptcha", ignoreCase = true)
+
+        return if (isBotOrLoginBlocked) {
+            YouTubeBlockedException(
+                "YouTube tạm chặn IP mạng hiện tại (yêu cầu xác minh không phải bot). Hãy chuyển sang Wi-Fi hoặc bật/tắt Chế độ máy bay để đổi IP rồi thử lại.",
+                error
+            )
+        } else if (error is Exception) {
+            error
+        } else {
+            IOException(error.localizedMessage ?: "Không thể trích xuất dữ liệu từ YouTube", error)
         }
     }
 
@@ -279,12 +337,20 @@ class YouTubeStreamExtractor @Inject constructor(
         streamInfo: StreamInfo,
         audioQuality: AudioQuality
     ): AudioStreamCandidate? {
-        val candidates = streamInfo.audioStreams
+        val validUrlStreams = streamInfo.audioStreams
             .orEmpty()
             .filter { stream ->
                 val url = stream.content
-                !url.isNullOrBlank() && (url.startsWith("https://") || url.startsWith("http://"))
+                stream.isUrl &&
+                    !url.isNullOrBlank() &&
+                    (url.startsWith("https://") || url.startsWith("http://"))
             }
+
+        val progressiveStreams = validUrlStreams.filter {
+            it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP
+        }.ifEmpty { validUrlStreams }
+
+        val candidates = progressiveStreams
             .map { stream ->
                 val format = stream.format
                 AudioStreamCandidate(

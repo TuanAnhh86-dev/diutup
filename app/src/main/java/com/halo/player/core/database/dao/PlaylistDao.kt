@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import com.halo.player.core.database.entity.PlaylistEntity
 import com.halo.player.core.database.entity.PlaylistTrackCrossRef
 import com.halo.player.core.database.entity.TrackEntity
@@ -74,4 +75,14 @@ interface PlaylistDao {
 
     @Query("SELECT COALESCE(MAX(orderIndex), -1) FROM playlist_tracks WHERE playlistId = :playlistId")
     suspend fun getMaxOrderIndexSync(playlistId: Long): Int
+
+    @Query("UPDATE playlist_tracks SET orderIndex = :orderIndex WHERE playlistId = :playlistId AND trackId = :trackId")
+    suspend fun updateTrackOrder(playlistId: Long, trackId: String, orderIndex: Int)
+
+    @Transaction
+    suspend fun reorderPlaylistTracks(playlistId: Long, orderedTrackIds: List<String>) {
+        orderedTrackIds.forEachIndexed { index, trackId ->
+            updateTrackOrder(playlistId, trackId, index)
+        }
+    }
 }

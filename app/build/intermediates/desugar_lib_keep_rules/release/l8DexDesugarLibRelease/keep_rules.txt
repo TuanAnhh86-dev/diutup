@@ -9,6 +9,7 @@
   public static java.lang.String decode(java.lang.String,java.nio.charset.Charset);
 }
 -keep class j$.net.URLEncoder {
+  public static java.lang.String encode(java.lang.String,java.lang.String);
   public static java.lang.String encode(java.lang.String,java.nio.charset.Charset);
 }
 -keep class j$.util.stream.DesugarCollectors {

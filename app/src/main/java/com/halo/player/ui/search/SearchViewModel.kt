@@ -96,19 +96,34 @@ class SearchViewModel @Inject constructor(
                         onPlaylistImported(imported.playlistId, imported.title, imported.tracks.size)
                         return@launch
                     }
-                } catch (_: Exception) {
+                } catch (e: Exception) {
+                    if (YouTubeUrlParser.extractVideoId(urlOrId) == null) {
+                        _urlAddMessage.value = e.localizedMessage ?: "Không thể nhập playlist YouTube"
+                        onTrackResolved(null)
+                        return@launch
+                    }
                 }
             }
 
-            val track = youTubeStreamExtractor.resolveTrack(urlOrId)
-            onTrackResolved(track)
+            try {
+                val track = youTubeStreamExtractor.resolveStream(urlOrId).track
+                onTrackResolved(track)
+            } catch (e: Exception) {
+                _urlAddMessage.value = e.localizedMessage ?: "Không thể trích xuất luồng YouTube"
+                onTrackResolved(null)
+            }
         }
     }
 
     fun resolveYouTubeTrack(urlOrId: String, onResolved: (Track?) -> Unit) {
         viewModelScope.launch {
-            val track = youTubeStreamExtractor.resolveTrack(urlOrId)
-            onResolved(track)
+            try {
+                val track = youTubeStreamExtractor.resolveStream(urlOrId).track
+                onResolved(track)
+            } catch (e: Exception) {
+                _urlAddMessage.value = e.localizedMessage ?: "Không thể trích xuất luồng YouTube"
+                onResolved(null)
+            }
         }
     }
 
@@ -116,10 +131,15 @@ class SearchViewModel @Inject constructor(
         if (query.isBlank()) return
         viewModelScope.launch {
             _isSearchingYouTube.value = true
-            val items = youTubeStreamExtractor.searchYouTube(query)
-            _isSearchingYouTube.value = false
-            if (items.isNotEmpty()) {
-                _youtubeItems.value = items
+            try {
+                val items = youTubeStreamExtractor.searchYouTubeOrThrow(query)
+                _isSearchingYouTube.value = false
+                if (items.isNotEmpty()) {
+                    _youtubeItems.value = items
+                }
+            } catch (e: Exception) {
+                _isSearchingYouTube.value = false
+                _urlAddMessage.value = e.localizedMessage ?: "Không thể tìm kiếm YouTube"
             }
         }
     }

@@ -37,28 +37,33 @@ public final class AudioDownloadWorker_Factory {
 
   private final Provider<HaloPreferences> preferencesProvider;
 
+  private final Provider<DownloadEventBus> downloadEventBusProvider;
+
   public AudioDownloadWorker_Factory(Provider<OkHttpClient> okHttpClientProvider,
       Provider<YouTubeStreamExtractor> youTubeStreamExtractorProvider,
-      Provider<TrackDao> trackDaoProvider, Provider<HaloPreferences> preferencesProvider) {
+      Provider<TrackDao> trackDaoProvider, Provider<HaloPreferences> preferencesProvider,
+      Provider<DownloadEventBus> downloadEventBusProvider) {
     this.okHttpClientProvider = okHttpClientProvider;
     this.youTubeStreamExtractorProvider = youTubeStreamExtractorProvider;
     this.trackDaoProvider = trackDaoProvider;
     this.preferencesProvider = preferencesProvider;
+    this.downloadEventBusProvider = downloadEventBusProvider;
   }
 
   public AudioDownloadWorker get(Context appContext, WorkerParameters workerParams) {
-    return newInstance(appContext, workerParams, okHttpClientProvider.get(), youTubeStreamExtractorProvider.get(), trackDaoProvider.get(), preferencesProvider.get());
+    return newInstance(appContext, workerParams, okHttpClientProvider.get(), youTubeStreamExtractorProvider.get(), trackDaoProvider.get(), preferencesProvider.get(), downloadEventBusProvider.get());
   }
 
   public static AudioDownloadWorker_Factory create(Provider<OkHttpClient> okHttpClientProvider,
       Provider<YouTubeStreamExtractor> youTubeStreamExtractorProvider,
-      Provider<TrackDao> trackDaoProvider, Provider<HaloPreferences> preferencesProvider) {
-    return new AudioDownloadWorker_Factory(okHttpClientProvider, youTubeStreamExtractorProvider, trackDaoProvider, preferencesProvider);
+      Provider<TrackDao> trackDaoProvider, Provider<HaloPreferences> preferencesProvider,
+      Provider<DownloadEventBus> downloadEventBusProvider) {
+    return new AudioDownloadWorker_Factory(okHttpClientProvider, youTubeStreamExtractorProvider, trackDaoProvider, preferencesProvider, downloadEventBusProvider);
   }
 
   public static AudioDownloadWorker newInstance(Context appContext, WorkerParameters workerParams,
       OkHttpClient okHttpClient, YouTubeStreamExtractor youTubeStreamExtractor, TrackDao trackDao,
-      HaloPreferences preferences) {
-    return new AudioDownloadWorker(appContext, workerParams, okHttpClient, youTubeStreamExtractor, trackDao, preferences);
+      HaloPreferences preferences, DownloadEventBus downloadEventBus) {
+    return new AudioDownloadWorker(appContext, workerParams, okHttpClient, youTubeStreamExtractor, trackDao, preferences, downloadEventBus);
   }
 }

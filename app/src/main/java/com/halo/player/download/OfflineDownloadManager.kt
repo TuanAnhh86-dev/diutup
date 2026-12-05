@@ -1,18 +1,21 @@
 package com.halo.player.download
 
 import android.content.Context
+import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.workDataOf
+import java.util.concurrent.TimeUnit
 import com.halo.player.core.datastore.HaloPreferences
 import com.halo.player.domain.model.DownloadStatus
 import com.halo.player.domain.model.Track
 import com.halo.player.domain.repository.AudioRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -23,8 +26,10 @@ import javax.inject.Singleton
 class OfflineDownloadManager @Inject constructor(
     @ApplicationContext private val context: Context,
     private val audioRepository: AudioRepository,
-    private val preferences: HaloPreferences
+    private val preferences: HaloPreferences,
+    private val downloadEventBus: DownloadEventBus
 ) {
+    val downloadErrors: SharedFlow<String> = downloadEventBus.downloadErrors
     private val workManager: WorkManager
         get() = WorkManager.getInstance(context)
 
@@ -68,13 +73,14 @@ class OfflineDownloadManager @Inject constructor(
         val request = OneTimeWorkRequestBuilder<AudioDownloadWorker>()
             .setInputData(inputData)
             .setConstraints(constraints)
+            .setBackoffCriteria(BackoffPolicy.LINEAR, 3, TimeUnit.SECONDS)
             .addTag(TAG_OFFLINE_DOWNLOAD)
             .addTag(uniqueWorkName(track.id))
             .build()
 
         workManager.enqueueUniqueWork(
             uniqueWorkName(track.id),
-            ExistingWorkPolicy.KEEP,
+            ExistingWorkPolicy.REPLACE,
             request
         )
     }

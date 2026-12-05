@@ -106,15 +106,22 @@ fun TrackItem(
     onAddToPlaylist: (() -> Unit)? = null,
     onRemove: (() -> Unit)? = null,
     onMoreClick: (() -> Unit)? = null,
-    moreMenuContent: (@Composable () -> Unit)? = null
+    moreMenuContent: (@Composable () -> Unit)? = null,
+    modifier: Modifier = Modifier,
+    dragHandleContent: (@Composable () -> Unit)? = null
 ) {
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        if (dragHandleContent != null) {
+            dragHandleContent()
+            Spacer(modifier = Modifier.width(6.dp))
+        }
+
         Box(
             modifier = Modifier
                 .size(48.dp)

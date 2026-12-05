@@ -59,11 +59,16 @@ class HaloPlaybackService : MediaSessionService() {
         const val CMD_SET_VOLUME = "com.halo.player.CMD_SET_VOLUME"
         const val CMD_TOGGLE_FAVORITE = "com.halo.player.CMD_TOGGLE_FAVORITE"
         const val CMD_DISMISS_PLAYER = "com.halo.player.CMD_DISMISS_PLAYER"
+        const val CMD_MOVE_QUEUE_ITEM = "com.halo.player.CMD_MOVE_QUEUE_ITEM"
+        const val CMD_REMOVE_QUEUE_ITEM = "com.halo.player.CMD_REMOVE_QUEUE_ITEM"
 
         const val EXTRA_START_POS_MS = "extra_start_pos_ms"
         const val EXTRA_VOLUME = "extra_volume"
         const val EXTRA_IS_RESOLVING = "extra_is_resolving"
         const val EXTRA_ERROR_MESSAGE = "extra_error_message"
+        const val EXTRA_MOVED_TRACK_ID = "extra_moved_track_id"
+        const val EXTRA_ORDERED_TRACK_IDS = "extra_ordered_track_ids"
+        const val EXTRA_REMOVE_TRACK_ID = "extra_remove_track_id"
     }
 
     @OptIn(UnstableApi::class)
@@ -101,6 +106,8 @@ class HaloPlaybackService : MediaSessionService() {
                     .add(SessionCommand(CMD_SET_VOLUME, Bundle.EMPTY))
                     .add(SessionCommand(CMD_TOGGLE_FAVORITE, Bundle.EMPTY))
                     .add(SessionCommand(CMD_DISMISS_PLAYER, Bundle.EMPTY))
+                    .add(SessionCommand(CMD_MOVE_QUEUE_ITEM, Bundle.EMPTY))
+                    .add(SessionCommand(CMD_REMOVE_QUEUE_ITEM, Bundle.EMPTY))
                     .build()
 
                 val isFav = playerManager.playbackState.value.currentTrack?.isFavorite ?: false
@@ -154,7 +161,19 @@ class HaloPlaybackService : MediaSessionService() {
                             val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
                             nm.cancel(NOTIFICATION_ID)
                         }
-                        stopSelf()
+                    }
+                    CMD_MOVE_QUEUE_ITEM -> {
+                        val movedId = args.getString(EXTRA_MOVED_TRACK_ID)
+                        val orderedIds = args.getStringArrayList(EXTRA_ORDERED_TRACK_IDS)
+                        if (!movedId.isNullOrBlank() && !orderedIds.isNullOrEmpty()) {
+                            playerManager.moveTrackInQueue(movedId, orderedIds)
+                        }
+                    }
+                    CMD_REMOVE_QUEUE_ITEM -> {
+                        val removeId = args.getString(EXTRA_REMOVE_TRACK_ID)
+                        if (!removeId.isNullOrBlank()) {
+                            playerManager.removeTrackFromQueue(removeId)
+                        }
                     }
                 }
                 return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))

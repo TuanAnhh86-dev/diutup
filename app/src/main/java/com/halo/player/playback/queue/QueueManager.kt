@@ -58,6 +58,82 @@ class QueueManager @Inject constructor() {
         currentIndex = -1
     }
 
+    /**
+     * Repositions [movedTrackId] inside the active queue so its relative order matches
+     * [orderedPlaylistTrackIds], preserving playback of the current track.
+     * Returns (fromIndex, toIndex) suitable for ExoPlayer.moveMediaItem, or null if not applicable.
+     */
+    fun moveTrackRelativeToOrder(
+        movedTrackId: String,
+        orderedPlaylistTrackIds: List<String>
+    ): Pair<Int, Int>? {
+        val activeTrack = getCurrentTrack() ?: return null
+        if (activeTrack.id !in orderedPlaylistTrackIds) return null
+
+        val fromIndex = originalQueue.indexOfFirst { it.id == movedTrackId }
+        if (fromIndex < 0) return null
+
+        val targetPlaylistIdx = orderedPlaylistTrackIds.indexOf(movedTrackId)
+        if (targetPlaylistIdx < 0) return null
+
+        val remainingIds = originalQueue.mapIndexedNotNull { idx, track ->
+            if (idx == fromIndex) null else track.id
+        }
+
+        var toIndex: Int? = null
+        for (i in (targetPlaylistIdx - 1) downTo 0) {
+            val prevId = orderedPlaylistTrackIds[i]
+            val idxInRemaining = remainingIds.indexOf(prevId)
+            if (idxInRemaining >= 0) {
+                toIndex = idxInRemaining + 1
+                break
+            }
+        }
+        if (toIndex == null) {
+            for (i in (targetPlaylistIdx + 1) until orderedPlaylistTrackIds.size) {
+                val nextId = orderedPlaylistTrackIds[i]
+                val idxInRemaining = remainingIds.indexOf(nextId)
+                if (idxInRemaining >= 0) {
+                    toIndex = idxInRemaining
+                    break
+                }
+            }
+        }
+
+        val resolvedTo = (toIndex ?: return null).coerceIn(0, originalQueue.lastIndex)
+        if (fromIndex == resolvedTo) return null
+
+        val moved = originalQueue.removeAt(fromIndex)
+        originalQueue.add(resolvedTo, moved)
+
+        currentIndex = when {
+            currentIndex == fromIndex -> resolvedTo
+            fromIndex < currentIndex && resolvedTo >= currentIndex -> currentIndex - 1
+            fromIndex > currentIndex && resolvedTo <= currentIndex -> currentIndex + 1
+            else -> currentIndex
+        }
+        rebuildShuffledIndices()
+        return fromIndex to resolvedTo
+    }
+
+    /**
+     * Removes [trackId] from the active queue and shifts [currentIndex] cleanly.
+     * Returns the removed index, or null if not found.
+     */
+    fun removeTrackById(trackId: String): Int? {
+        val idx = originalQueue.indexOfFirst { it.id == trackId }
+        if (idx < 0) return null
+        originalQueue.removeAt(idx)
+        currentIndex = when {
+            originalQueue.isEmpty() -> -1
+            idx < currentIndex -> currentIndex - 1
+            idx == currentIndex -> currentIndex.coerceAtMost(originalQueue.lastIndex)
+            else -> currentIndex
+        }
+        rebuildShuffledIndices()
+        return idx
+    }
+
     fun appendTracksIfAbsent(tracks: List<Track>): List<Track> {
         val existingIds = originalQueue.mapTo(HashSet()) { it.id }
         val added = tracks.filter { existingIds.add(it.id) }

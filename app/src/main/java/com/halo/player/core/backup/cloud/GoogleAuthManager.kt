@@ -7,20 +7,11 @@ import android.content.ContextWrapper
 import android.content.Intent
 import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CredentialManager
-import androidx.credentials.CustomCredential
-import androidx.credentials.GetCredentialRequest
-import androidx.credentials.exceptions.GetCredentialCancellationException
-import androidx.credentials.exceptions.GetCredentialException
-import androidx.credentials.exceptions.NoCredentialException
 import com.google.android.gms.auth.api.identity.AuthorizationRequest
 import com.google.android.gms.auth.api.identity.AuthorizationResult
 import com.google.android.gms.auth.api.identity.Identity
 import com.google.android.gms.common.api.ApiException
 import com.google.android.gms.common.api.Scope
-import com.google.android.libraries.identity.googleid.GetGoogleIdOption
-import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
-import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException
-import com.halo.player.BuildConfig
 import com.halo.player.core.datastore.HaloPreferences
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
@@ -52,53 +43,11 @@ class GoogleAuthManager @Inject constructor(
     val lastCloudSyncAtFlow: Flow<Long> = preferences.lastCloudSyncAtFlow
 
     /**
-     * One-tap Google sign-in via Credential Manager followed by Drive AppData authorization.
-     * Falls back cleanly to AuthorizationClient if GOOGLE_WEB_CLIENT_ID is empty or no credential is saved.
+     * Single-step Google sign-in and Drive AppData authorization via Play Services AuthorizationClient.
+     * Shows the standard Google Account & permission picker cleanly without Credential Manager Passkey sheets.
      */
     suspend fun signInAndAuthorizeDrive(activityContext: Context): DriveAuthOutcome {
         val uiContext = activityContext.findActivity() ?: activityContext
-        val webClientId = BuildConfig.GOOGLE_WEB_CLIENT_ID.trim()
-
-        if (webClientId.isNotEmpty()) {
-            val credentialManager = CredentialManager.create(uiContext)
-            val googleIdOption = GetGoogleIdOption.Builder()
-                .setFilterByAuthorizedAccounts(false)
-                .setServerClientId(webClientId)
-                .setAutoSelectEnabled(true)
-                .build()
-
-            val request = GetCredentialRequest.Builder()
-                .addCredentialOption(googleIdOption)
-                .build()
-
-            try {
-                val result = credentialManager.getCredential(
-                    context = uiContext,
-                    request = request
-                )
-                val credential = result.credential
-                if (credential is CustomCredential &&
-                    credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
-                ) {
-                    val googleCredential = GoogleIdTokenCredential.createFrom(credential.data)
-                    val accountInfo = GoogleAccountInfo(
-                        email = googleCredential.id,
-                        displayName = googleCredential.displayName,
-                        photoUrl = googleCredential.profilePictureUri?.toString()
-                    )
-                    preferences.setGoogleAccount(accountInfo)
-                }
-            } catch (_: GetCredentialCancellationException) {
-                return DriveAuthOutcome.Cancelled
-            } catch (_: NoCredentialException) {
-                // No saved Google account credential on Credential Manager; fall through to AuthorizationClient.
-            } catch (_: GoogleIdTokenParsingException) {
-                return DriveAuthOutcome.Error("Không thể đọc thông tin tài khoản Google.")
-            } catch (_: GetCredentialException) {
-                // Fall back to AuthorizationClient (handles Web Client ID mismatch / Play Services fallback cleanly)
-            }
-        }
-
         return authorizeDriveAppData(uiContext)
     }
 
@@ -154,13 +103,25 @@ class GoogleAuthManager @Inject constructor(
 
     suspend fun ensureStoredAccountProfile(fallbackAccount: GoogleAccountInfo?) {
         val current = preferences.googleAccountFlow.first()
-        if (current == null || current.email == PLACEHOLDER_ACCOUNT_EMAIL) {
-            val resolved = fallbackAccount ?: GoogleAccountInfo(
-                email = PLACEHOLDER_ACCOUNT_EMAIL,
-                displayName = "Tài khoản Google",
-                photoUrl = null
-            )
+        if (fallbackAccount != null && fallbackAccount.email.isNotBlank()) {
+            val resolved = if (current != null && current.email.equals(fallbackAccount.email, ignoreCase = true)) {
+                GoogleAccountInfo(
+                    email = current.email,
+                    displayName = fallbackAccount.displayName?.takeIf { it.isNotBlank() } ?: current.displayName,
+                    photoUrl = fallbackAccount.photoUrl?.takeIf { it.isNotBlank() } ?: current.photoUrl
+                )
+            } else {
+                fallbackAccount
+            }
             preferences.setGoogleAccount(resolved)
+        } else if (current == null) {
+            preferences.setGoogleAccount(
+                GoogleAccountInfo(
+                    email = PLACEHOLDER_ACCOUNT_EMAIL,
+                    displayName = "Tài khoản Google",
+                    photoUrl = null
+                )
+            )
         }
     }
 
@@ -201,15 +162,15 @@ class GoogleAuthManager @Inject constructor(
 
     private fun formatAuthException(exception: Exception): String {
         val statusCode = (exception as? ApiException)?.statusCode
-        val webClientMissing = BuildConfig.GOOGLE_WEB_CLIENT_ID.isBlank()
-        return when {
-            statusCode != null && webClientMissing ->
-                "Chưa cấu hình GOOGLE_WEB_CLIENT_ID trong local.properties hoặc Google Cloud OAuth cho SHA-1 hiện tại (mã lỗi $statusCode)."
-            statusCode == 16 || statusCode == 12501 ->
-                "Đã hủy cấp quyền Google Drive."
-            !exception.localizedMessage.isNullOrBlank() ->
-                exception.localizedMessage ?: "Đăng nhập Google thất bại."
-            else -> "Đăng nhập Google thất bại. Vui lòng thử lại."
+        return when (statusCode) {
+            10 -> "Lỗi cấu hình OAuth (mã 10). Vui lòng kiểm tra SHA-1 và package com.halo.player trên Google Cloud Console."
+            403, 12500 -> "Không có quyền truy cập Drive (mã $statusCode). Kiểm tra Google Drive API và danh sách Test users."
+            7 -> "Lỗi kết nối mạng. Vui lòng kiểm tra Internet và thử lại."
+            16, 12501 -> "Đã hủy đăng nhập hoặc cấp quyền Google Drive."
+            8 -> "Lỗi tạm thời từ Google Play Services (mã 8). Vui lòng thử lại."
+            null -> exception.localizedMessage?.takeIf { it.isNotBlank() }
+                ?: "Đăng nhập Google thất bại. Vui lòng thử lại."
+            else -> "Lỗi xác thực Google (mã $statusCode). Vui lòng thử lại."
         }
     }
 

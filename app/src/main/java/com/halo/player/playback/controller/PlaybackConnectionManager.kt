@@ -337,6 +337,39 @@ class PlaybackConnectionManager @Inject constructor(
         }
     }
 
+    override fun movePlaylistTrackInQueue(
+        movedTrackId: String,
+        orderedPlaylistTrackIds: List<String>
+    ) {
+        val controller = mediaController
+        if (controller != null && controller.isConnected) {
+            val args = Bundle().apply {
+                putString(HaloPlaybackService.EXTRA_MOVED_TRACK_ID, movedTrackId)
+                putStringArrayList(
+                    HaloPlaybackService.EXTRA_ORDERED_TRACK_IDS,
+                    ArrayList(orderedPlaylistTrackIds)
+                )
+            }
+            controller.sendCustomCommand(
+                SessionCommand(HaloPlaybackService.CMD_MOVE_QUEUE_ITEM, Bundle.EMPTY),
+                args
+            )
+        }
+    }
+
+    override fun removeTrackFromQueue(trackId: String) {
+        val controller = mediaController
+        if (controller != null && controller.isConnected) {
+            val args = Bundle().apply {
+                putString(HaloPlaybackService.EXTRA_REMOVE_TRACK_ID, trackId)
+            }
+            controller.sendCustomCommand(
+                SessionCommand(HaloPlaybackService.CMD_REMOVE_QUEUE_ITEM, Bundle.EMPTY),
+                args
+            )
+        }
+    }
+
     override fun playQueue(tracks: List<Track>, startIndex: Int) {
         if (tracks.isEmpty()) return
         val safeIndex = startIndex.coerceIn(0, tracks.lastIndex)
@@ -368,6 +401,8 @@ class PlaybackConnectionManager @Inject constructor(
         withController(startServiceIfNeeded = true) { controller ->
             if (controller.isPlaying) {
                 controller.pause()
+            } else if (_playbackState.value.errorMessage != null && _playbackState.value.currentTrack != null) {
+                retryCurrentTrack()
             } else if (controller.mediaItemCount == 0 && _playbackState.value.currentTrack != null) {
                 val track = _playbackState.value.currentTrack!!
                 val resumePos = _playbackState.value.currentPositionMs.coerceAtLeast(0L)
@@ -476,6 +511,27 @@ class PlaybackConnectionManager @Inject constructor(
                 else -> Player.REPEAT_MODE_OFF
             }
             controller.repeatMode = nextMode
+        }
+    }
+
+    override fun retryCurrentTrack() {
+        val track = _playbackState.value.currentTrack ?: return
+        val resumePos = _playbackState.value.currentPositionMs.coerceAtLeast(0L)
+        _playbackState.update { current ->
+            current.copy(
+                isBuffering = track.sourceType == AudioSourceType.YOUTUBE &&
+                    !TrackMediaMapper.hasValidOfflineFile(track),
+                errorMessage = null
+            )
+        }
+        withController(startServiceIfNeeded = true) { controller ->
+            val args = TrackMediaMapper.toBundle(track).apply {
+                putLong(HaloPlaybackService.EXTRA_START_POS_MS, resumePos)
+            }
+            controller.sendCustomCommand(
+                SessionCommand(HaloPlaybackService.CMD_PLAY_TRACK, Bundle.EMPTY),
+                args
+            )
         }
     }
 

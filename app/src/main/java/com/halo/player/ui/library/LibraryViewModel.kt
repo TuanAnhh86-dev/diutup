@@ -11,6 +11,7 @@ import com.halo.player.domain.usecase.PlaylistUseCases
 import com.halo.player.domain.usecase.ScanLocalMediaUseCase
 import com.halo.player.download.OfflineDownloadManager
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -51,11 +52,29 @@ class LibraryViewModel @Inject constructor(
     private val _isScanning = MutableStateFlow(false)
     val isScanning: StateFlow<Boolean> = _isScanning.asStateFlow()
 
+    private val _isRefreshing = MutableStateFlow(false)
+    val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
+
     fun scanLocalMusic() {
         viewModelScope.launch {
             _isScanning.value = true
             scanLocalMediaUseCase()
             _isScanning.value = false
+        }
+    }
+
+    fun refreshLibrary(scanLocal: Boolean) {
+        if (_isRefreshing.value) return
+        viewModelScope.launch {
+            _isRefreshing.value = true
+            try {
+                if (scanLocal) {
+                    scanLocalMediaUseCase()
+                }
+                delay(550L)
+            } finally {
+                _isRefreshing.value = false
+            }
         }
     }
 

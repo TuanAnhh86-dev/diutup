@@ -8,6 +8,9 @@ import coil.ImageLoaderFactory
 import com.halo.player.integration.youtube.OkHttpDownloader
 import dagger.hilt.android.HiltAndroidApp
 import org.schabi.newpipe.extractor.NewPipe
+import org.schabi.newpipe.extractor.localization.ContentCountry
+import org.schabi.newpipe.extractor.localization.Localization
+import org.schabi.newpipe.extractor.services.youtube.YoutubeParsingHelper
 import javax.inject.Inject
 
 @HiltAndroidApp
@@ -30,7 +33,8 @@ class HaloApplication : Application(), ImageLoaderFactory, Configuration.Provide
     override fun onCreate() {
         super.onCreate()
         try {
-            NewPipe.init(okHttpDownloader)
+            NewPipe.init(okHttpDownloader, Localization("vi", "VN"), ContentCountry("VN"))
+            YoutubeParsingHelper.setConsentAccepted(true)
         } catch (e: Exception) {
             e.printStackTrace()
         }

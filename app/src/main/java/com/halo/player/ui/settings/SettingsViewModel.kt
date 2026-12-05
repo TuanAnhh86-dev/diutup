@@ -1,10 +1,8 @@
 package com.halo.player.ui.settings
 
 import android.app.PendingIntent
-import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.halo.player.core.backup.BackupManager
@@ -19,7 +17,6 @@ import com.halo.player.domain.model.AudioQuality
 import com.halo.player.domain.repository.AudioRepository
 import com.halo.player.download.OfflineDownloadManager
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -28,8 +25,6 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.io.IOException
 import javax.inject.Inject
 
 private enum class PendingCloudAction {
@@ -85,9 +80,6 @@ class SettingsViewModel @Inject constructor(
 
     private val _offlineStorageBytes = MutableStateFlow(0L)
     val offlineStorageBytes: StateFlow<Long> = _offlineStorageBytes.asStateFlow()
-
-    private val _isLocalBackupBusy = MutableStateFlow(false)
-    val isLocalBackupBusy: StateFlow<Boolean> = _isLocalBackupBusy.asStateFlow()
 
     private val _isCloudSyncBusy = MutableStateFlow(false)
     val isCloudSyncBusy: StateFlow<Boolean> = _isCloudSyncBusy.asStateFlow()
@@ -173,55 +165,13 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun exportBackupToUri(contentResolver: ContentResolver, uri: Uri) {
-        viewModelScope.launch {
-            _isLocalBackupBusy.value = true
-            try {
-                val jsonContent = backupManager.createBackupJson()
-                withContext(Dispatchers.IO) {
-                    val out = contentResolver.openOutputStream(uri)
-                        ?: throw IOException("Không thể mở tệp đích để ghi dữ liệu.")
-                    out.use { stream ->
-                        stream.write(jsonContent.toByteArray(Charsets.UTF_8))
-                        stream.flush()
-                    }
-                }
-                _backupMessage.value = "Đã xuất file sao lưu (.json) thành công"
-            } catch (e: Exception) {
-                _backupMessage.value = "Xuất file sao lưu thất bại: ${e.localizedMessage ?: "Lỗi không xác định"}"
-            } finally {
-                _isLocalBackupBusy.value = false
-            }
-        }
-    }
-
-    fun importBackupFromUri(contentResolver: ContentResolver, uri: Uri) {
-        viewModelScope.launch {
-            _isLocalBackupBusy.value = true
-            try {
-                val jsonString = withContext(Dispatchers.IO) {
-                    val input = contentResolver.openInputStream(uri)
-                        ?: throw IOException("Không thể đọc tệp sao lưu đã chọn.")
-                    input.bufferedReader(Charsets.UTF_8).use { it.readText() }
-                }
-                val result = backupManager.restoreFromJson(jsonString)
-                _restoreResult.value = result
-                _offlineStorageBytes.value = offlineDownloadManager.getOfflineStorageBytes()
-            } catch (e: Exception) {
-                _backupMessage.value = "File sao lưu không hợp lệ hoặc bị hỏng: ${e.localizedMessage ?: "Lỗi cú pháp JSON"}"
-            } finally {
-                _isLocalBackupBusy.value = false
-            }
-        }
-    }
-
     fun redownloadRestoredTracks(trackIds: List<String>) {
         if (trackIds.isEmpty()) {
             _restoreResult.value = null
             return
         }
         viewModelScope.launch {
-            _isLocalBackupBusy.value = true
+            _isCloudSyncBusy.value = true
             try {
                 val tracksToDownload = trackIds.mapNotNull { id -> audioRepository.getTrackById(id) }
                 if (tracksToDownload.isNotEmpty()) {
@@ -234,7 +184,7 @@ class SettingsViewModel @Inject constructor(
                 _backupMessage.value = "Không thể xếp hàng tải lại: ${e.localizedMessage ?: "Lỗi"}"
             } finally {
                 _restoreResult.value = null
-                _isLocalBackupBusy.value = false
+                _isCloudSyncBusy.value = false
             }
         }
     }
@@ -345,7 +295,17 @@ class SettingsViewModel @Inject constructor(
     ) {
         val action = pendingCloudAction
         try {
-            val resolvedProfile = accountFromToken ?: googleDriveSyncManager.fetchUserInfo(accessToken)
+            val driveProfile = if (
+                accountFromToken == null ||
+                accountFromToken.email.isBlank() ||
+                accountFromToken.displayName.isNullOrBlank() ||
+                accountFromToken.photoUrl.isNullOrBlank()
+            ) {
+                googleDriveSyncManager.fetchUserInfo(accessToken)
+            } else {
+                null
+            }
+            val resolvedProfile = mergeAccountProfiles(accountFromToken, driveProfile)
             googleAuthManager.ensureStoredAccountProfile(resolvedProfile)
 
             when (action) {
@@ -401,5 +361,19 @@ class SettingsViewModel @Inject constructor(
             _isCloudSyncBusy.value = false
             _backupMessage.value = "Đồng bộ Google Drive thất bại: ${e.localizedMessage ?: "Lỗi mạng"}"
         }
+    }
+
+    private fun mergeAccountProfiles(
+        primary: GoogleAccountInfo?,
+        secondary: GoogleAccountInfo?
+    ): GoogleAccountInfo? {
+        if (primary == null) return secondary
+        if (secondary == null) return primary
+        val email = primary.email.ifBlank { secondary.email }
+        return GoogleAccountInfo(
+            email = email,
+            displayName = primary.displayName?.takeIf { it.isNotBlank() } ?: secondary.displayName,
+            photoUrl = primary.photoUrl?.takeIf { it.isNotBlank() } ?: secondary.photoUrl
+        )
     }
 }

@@ -23,5 +23,8 @@ interface PlaybackRepository {
     fun setVolume(volume: Float) {}
     fun toggleShuffle()
     fun toggleRepeatMode()
+    fun movePlaylistTrackInQueue(movedTrackId: String, orderedPlaylistTrackIds: List<String>) {}
+    fun removeTrackFromQueue(trackId: String) {}
+    fun retryCurrentTrack() {}
     fun stop()
 }

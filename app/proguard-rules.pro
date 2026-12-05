@@ -22,12 +22,21 @@
 -keep class androidx.palette.** { *; }
 -dontwarn androidx.palette.**
 
-# NewPipeExtractor & Mozilla Rhino JS Engine
+# NewPipeExtractor, NanoJson, Jsoup, Protobuf & Mozilla Rhino JS Engine
 -keep class org.schabi.newpipe.** { *; }
 -dontwarn org.schabi.newpipe.**
--keep class org.mozilla.javascript.** { *; }
--keep class org.mozilla.classfile.ClassFileWriter
--dontwarn org.mozilla.javascript.**
+-keep class org.mozilla.** { *; }
+-dontwarn org.mozilla.**
+-dontwarn javax.script.**
+-keep class com.grack.nanojson.** { *; }
+-dontwarn com.grack.nanojson.**
+-keep class org.jsoup.** { *; }
+-dontwarn org.jsoup.**
+-keep class * extends com.google.protobuf.GeneratedMessageLite { *; }
+
+# Google Play Services Auth
+-keep class com.google.android.gms.auth.** { *; }
+-dontwarn com.google.android.gms.**
 
 # OkHttp & Okio
 -dontwarn okhttp3.**
@@ -38,17 +47,19 @@
 
 # Room Database
 -keep class * extends androidx.room.RoomDatabase
+-keep class com.halo.player.core.database.** { *; }
 -dontwarn androidx.room.paging.**
 
 # Kotlin Coroutines
 -keepnames class kotlinx.coroutines.internal.MainDispatcherFactory {}
 -keepnames class kotlinx.coroutines.CoroutineExceptionHandler {}
 
-# Preserve Domain Models, Offline Download Workers, Overlay Bubble, YouTube Extractor & Playback Services
+# Preserve Domain Models, Mappers, Offline Download Workers, Playback Services/Managers & YouTube Extractor
+-keepattributes *Annotation*, Signature, InnerClasses, EnclosingMethod
 -keep class com.halo.player.domain.model.** { *; }
--keep class com.halo.player.playback.service.** { *; }
+-keep class com.halo.player.data.mapper.** { *; }
+-keep class com.halo.player.playback.** { *; }
 -keep class com.halo.player.download.** { *; }
--keep class com.halo.player.overlay.** { *; }
 -keep class com.halo.player.integration.youtube.** { *; }
 
 # Coil Image Loader

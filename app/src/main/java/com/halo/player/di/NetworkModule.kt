@@ -10,8 +10,12 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import okhttp3.Cookie
+import okhttp3.CookieJar
+import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
 import org.schabi.newpipe.extractor.downloader.Downloader
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import javax.inject.Singleton
 
@@ -23,13 +27,40 @@ object NetworkModule {
     @Singleton
     fun provideOkHttpClient(): OkHttpClient {
         return OkHttpClient.Builder()
-            .connectTimeout(15, TimeUnit.SECONDS)
-            .readTimeout(30, TimeUnit.SECONDS)
-            .writeTimeout(15, TimeUnit.SECONDS)
+            .cookieJar(InMemoryCookieJar())
+            .connectTimeout(20, TimeUnit.SECONDS)
+            .readTimeout(60, TimeUnit.SECONDS)
+            .writeTimeout(30, TimeUnit.SECONDS)
             .followRedirects(true)
             .followSslRedirects(true)
             .retryOnConnectionFailure(true)
             .build()
+    }
+
+    private class InMemoryCookieJar : CookieJar {
+        private val cookieStore = ConcurrentHashMap<String, List<Cookie>>()
+
+        override fun saveFromResponse(url: HttpUrl, cookies: List<Cookie>) {
+            val host = url.host
+            val existing = cookieStore[host].orEmpty().associateBy { it.name }.toMutableMap()
+            val now = System.currentTimeMillis()
+            for (cookie in cookies) {
+                if (cookie.expiresAt < now) {
+                    existing.remove(cookie.name)
+                } else {
+                    existing[cookie.name] = cookie
+                }
+            }
+            cookieStore[host] = existing.values.toList()
+        }
+
+        override fun loadForRequest(url: HttpUrl): List<Cookie> {
+            val host = url.host
+            val now = System.currentTimeMillis()
+            val current = cookieStore[host].orEmpty().filter { it.expiresAt >= now }
+            cookieStore[host] = current
+            return current
+        }
     }
 
     @Provides

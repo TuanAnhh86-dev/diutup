@@ -44,6 +44,7 @@ object PlaybackModule {
         youTubeStreamExtractor: YouTubeStreamExtractor
     ): DataSource.Factory {
         val okHttpFactory = OkHttpDataSource.Factory(okHttpClient)
+            .setUserAgent(PLAYBACK_USER_AGENT)
         val defaultFactory = DefaultDataSource.Factory(context, okHttpFactory)
 
         return ResolvingDataSource.Factory(defaultFactory) { dataSpec ->
@@ -62,4 +63,7 @@ object PlaybackModule {
             }
         }
     }
+
+    private const val PLAYBACK_USER_AGENT =
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 }

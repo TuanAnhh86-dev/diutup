@@ -33,27 +33,32 @@ public final class OfflineDownloadManager_Factory implements Factory<OfflineDown
 
   private final Provider<HaloPreferences> preferencesProvider;
 
+  private final Provider<DownloadEventBus> downloadEventBusProvider;
+
   public OfflineDownloadManager_Factory(Provider<Context> contextProvider,
       Provider<AudioRepository> audioRepositoryProvider,
-      Provider<HaloPreferences> preferencesProvider) {
+      Provider<HaloPreferences> preferencesProvider,
+      Provider<DownloadEventBus> downloadEventBusProvider) {
     this.contextProvider = contextProvider;
     this.audioRepositoryProvider = audioRepositoryProvider;
     this.preferencesProvider = preferencesProvider;
+    this.downloadEventBusProvider = downloadEventBusProvider;
   }
 
   @Override
   public OfflineDownloadManager get() {
-    return newInstance(contextProvider.get(), audioRepositoryProvider.get(), preferencesProvider.get());
+    return newInstance(contextProvider.get(), audioRepositoryProvider.get(), preferencesProvider.get(), downloadEventBusProvider.get());
   }
 
   public static OfflineDownloadManager_Factory create(Provider<Context> contextProvider,
       Provider<AudioRepository> audioRepositoryProvider,
-      Provider<HaloPreferences> preferencesProvider) {
-    return new OfflineDownloadManager_Factory(contextProvider, audioRepositoryProvider, preferencesProvider);
+      Provider<HaloPreferences> preferencesProvider,
+      Provider<DownloadEventBus> downloadEventBusProvider) {
+    return new OfflineDownloadManager_Factory(contextProvider, audioRepositoryProvider, preferencesProvider, downloadEventBusProvider);
   }
 
   public static OfflineDownloadManager newInstance(Context context, AudioRepository audioRepository,
-      HaloPreferences preferences) {
-    return new OfflineDownloadManager(context, audioRepository, preferences);
+      HaloPreferences preferences, DownloadEventBus downloadEventBus) {
+    return new OfflineDownloadManager(context, audioRepository, preferences, downloadEventBus);
   }
 }

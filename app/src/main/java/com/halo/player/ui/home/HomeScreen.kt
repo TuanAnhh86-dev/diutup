@@ -1,5 +1,7 @@
 package com.halo.player.ui.home
 
+import com.halo.player.ui.components.PlayItPullToRefreshContainer
+
 import android.Manifest
 import android.content.ClipDescription
 import android.content.ClipboardManager
@@ -88,6 +90,7 @@ import kotlinx.coroutines.delay
 import coil.compose.AsyncImage
 import com.halo.player.domain.model.DownloadStatus
 import com.halo.player.domain.model.Track
+import com.halo.player.integration.local.LocalMediaStoreScanner
 import com.halo.player.integration.youtube.YouTubeUrlParser
 import com.halo.player.ui.components.DownloadActionIcon
 import com.halo.player.ui.components.TrackItem
@@ -123,6 +126,7 @@ fun HomeScreen(
     val recentHistory by homeViewModel.recentHistory.collectAsState()
     val trackStatesById by homeViewModel.trackStatesById.collectAsState()
     val isScanning by homeViewModel.isScanning.collectAsState()
+    val isRefreshing by homeViewModel.isRefreshing.collectAsState()
     val youtubeResults by homeViewModel.youtubeSearchResults.collectAsState()
     val isSearchingYouTube by homeViewModel.isSearchingYouTube.collectAsState()
     val statusMessage by homeViewModel.statusMessage.collectAsState()
@@ -191,6 +195,25 @@ fun HomeScreen(
         refreshNotificationPermission()
     }
 
+    val requestAudioPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            homeViewModel.scanLocalMusic()
+        } else {
+            Toast.makeText(context, "Cần quyền truy cập tệp âm thanh để quét nhạc trên máy", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    fun scanLocalMusicWithPermission() {
+        val permission = LocalMediaStoreScanner.requiredAudioReadPermission()
+        if (ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED) {
+            homeViewModel.scanLocalMusic()
+        } else {
+            requestAudioPermissionLauncher.launch(permission)
+        }
+    }
+
     fun submitYouTubeQuery(rawInput: String = youtubeInput) {
         if (rawInput.isBlank()) return
         homeViewModel.searchOrResolveYouTube(
@@ -208,14 +231,32 @@ fun HomeScreen(
         )
     }
 
-    Column(
+    PlayItPullToRefreshContainer(
+        isRefreshing = isRefreshing,
+        onRefresh = {
+            val snapshot = readClipboardSnapshot(context)
+            val hasAudioPerm = ContextCompat.checkSelfPermission(
+                context,
+                LocalMediaStoreScanner.requiredAudioReadPermission()
+            ) == PackageManager.PERMISSION_GRANTED
+            homeViewModel.refreshHome(
+                clipboardText = snapshot.text,
+                clipboardTimestampMs = snapshot.timestampMs,
+                activeQuery = youtubeInput,
+                hasAudioPermission = hasAudioPerm
+            )
+        },
         modifier = Modifier
             .fillMaxSize()
             .background(DarkBackground)
-            .verticalScroll(scrollState)
-            .padding(top = 18.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(scrollState)
+                .padding(top = 18.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp)
+        ) {
         // --- 1. HEADER ---
         Row(
             modifier = Modifier
@@ -769,7 +810,7 @@ fun HomeScreen(
                     )
                 }
                 OutlinedButton(
-                    onClick = { homeViewModel.scanLocalMusic() },
+                    onClick = { scanLocalMusicWithPermission() },
                     enabled = !isScanning,
                     shape = RoundedCornerShape(10.dp)
                 ) {
@@ -783,6 +824,7 @@ fun HomeScreen(
                 }
             }
         }
+    }
     }
 }
 

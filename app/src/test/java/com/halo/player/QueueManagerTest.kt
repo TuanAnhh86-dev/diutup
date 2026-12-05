@@ -81,4 +81,51 @@ class QueueManagerTest {
         assertTrue(isShuffle)
         assertTrue(queueManager.isShuffle)
     }
+
+    @Test
+    fun moveTrackRelativeToOrder_updatesQueueWithoutInterruptingCurrentTrack() {
+        val fourTracks = sampleTracks + Track(
+            id = "4",
+            title = "Track 4",
+            artist = "Artist 4",
+            mediaUri = "content://media/4"
+        )
+        // Currently playing Track 2 at index 1
+        queueManager.setQueue(fourTracks, 1)
+
+        // Move Track 4 right after Track 2: [1, 2, 4, 3]
+        val move = queueManager.moveTrackRelativeToOrder("4", listOf("1", "2", "4", "3"))
+        assertEquals(3 to 2, move)
+        assertEquals(listOf("1", "2", "4", "3"), queueManager.getQueue().map { it.id })
+        assertEquals(1, queueManager.getCurrentIndex())
+        assertEquals("2", queueManager.getCurrentTrack()?.id)
+
+        // Move Track 3 before playing Track 2: [1, 3, 2, 4] -> currentIndex shifts from 1 -> 2
+        val moveBefore = queueManager.moveTrackRelativeToOrder("3", listOf("1", "3", "2", "4"))
+        assertEquals(3 to 1, moveBefore)
+        assertEquals(listOf("1", "3", "2", "4"), queueManager.getQueue().map { it.id })
+        assertEquals(2, queueManager.getCurrentIndex())
+        assertEquals("2", queueManager.getCurrentTrack()?.id)
+    }
+
+    @Test
+    fun moveTrackRelativeToOrder_movesPlayingTrackItselfAndTracksCurrentIndex() {
+        queueManager.setQueue(sampleTracks, 0) // Playing "1"
+        val move = queueManager.moveTrackRelativeToOrder("1", listOf("2", "3", "1"))
+        assertEquals(0 to 2, move)
+        assertEquals(listOf("2", "3", "1"), queueManager.getQueue().map { it.id })
+        assertEquals(2, queueManager.getCurrentIndex())
+        assertEquals("1", queueManager.getCurrentTrack()?.id)
+    }
+
+    @Test
+    fun removeTrackById_shiftsCurrentIndexSafely() {
+        queueManager.setQueue(sampleTracks, 2) // Playing "3"
+
+        val removed = queueManager.removeTrackById("1")
+        assertEquals(0, removed)
+        assertEquals(listOf("2", "3"), queueManager.getQueue().map { it.id })
+        assertEquals(1, queueManager.getCurrentIndex())
+        assertEquals("3", queueManager.getCurrentTrack()?.id)
+    }
 }

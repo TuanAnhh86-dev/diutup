@@ -22,6 +22,7 @@ import com.halo.player.domain.model.PlaybackState
 import com.halo.player.domain.model.RepeatMode
 import com.halo.player.domain.model.Track
 import com.halo.player.domain.repository.AudioRepository
+import com.halo.player.integration.youtube.ResolvedYouTubeStream
 import com.halo.player.integration.youtube.YouTubeStreamExtractor
 import com.halo.player.integration.youtube.YouTubeUrlParser
 import com.halo.player.playback.queue.QueueManager
@@ -62,6 +63,7 @@ class PlayerManager @Inject constructor(
 
     private val coroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var resolveJob: Job? = null
+    private var restoreJob: Job? = null
     private var progressTrackingJob: Job? = null
     private var hasRetriedHttp403 = false
     private var lastPersistedAtMs = 0L
@@ -80,7 +82,7 @@ class PlayerManager @Inject constructor(
             }
         }
 
-        coroutineScope.launch {
+        restoreJob = coroutineScope.launch {
             val defaultSpeed = preferences.defaultPlaybackSpeedFlow.first().coerceIn(0.25f, 2.0f)
             if (defaultSpeed != 1.0f) {
                 exoPlayer.playbackParameters = PlaybackParameters(defaultSpeed)
@@ -173,7 +175,7 @@ class PlayerManager @Inject constructor(
 
             override fun onPlayerError(error: PlaybackException) {
                 val activeTrack = _playbackState.value.currentTrack
-                if (activeTrack != null && isYouTubeTrack(activeTrack) && isHttp403Error(error) && !hasRetriedHttp403) {
+                if (activeTrack != null && isYouTubeTrack(activeTrack) && isRecoverableStreamError(error) && !hasRetriedHttp403) {
                     hasRetriedHttp403 = true
                     refreshExpiredYouTubeStream(activeTrack)
                     return
@@ -183,7 +185,7 @@ class PlayerManager @Inject constructor(
                     current.copy(
                         isPlaying = false,
                         isBuffering = false,
-                        errorMessage = error.localizedMessage ?: "Lỗi phát nhạc"
+                        errorMessage = formatPlaybackError(error)
                     )
                 }
                 stopProgressTracking()
@@ -192,7 +194,10 @@ class PlayerManager @Inject constructor(
     }
 
     fun playTrack(track: Track, startPositionMs: Long = 0L) {
+        restoreJob?.cancel()
         resolveJob?.cancel()
+        val shouldForceRefresh = _playbackState.value.errorMessage != null &&
+            _playbackState.value.currentTrack?.id == track.id
         queueManager.setQueue(listOf(track), 0)
 
         if (TrackMediaMapper.hasValidOfflineFile(track)) {
@@ -232,7 +237,10 @@ class PlayerManager @Inject constructor(
                         return@launch
                     }
 
-                    val resolved = youTubeStreamExtractor.resolveStream(track.mediaUri)
+                    if (shouldForceRefresh) {
+                        youTubeStreamExtractor.invalidateCache(track.mediaUri)
+                    }
+                    val resolved = youTubeStreamExtractor.resolveStream(track.mediaUri, forceRefresh = shouldForceRefresh)
                     val enrichedTrack = resolved.track.copy(
                         isFavorite = saved?.isFavorite ?: track.isFavorite,
                         localFilePath = saved?.localFilePath ?: track.localFilePath,
@@ -243,7 +251,12 @@ class PlayerManager @Inject constructor(
                     val fullQueue = listOf(enrichedTrack) + resolved.relatedTracks
                     queueManager.setQueue(fullQueue, 0)
 
-                    loadQueueIntoExoPlayer(fullQueue, startIndex = 0, startPositionMs = startPositionMs)
+                    loadQueueIntoExoPlayer(
+                        tracks = fullQueue,
+                        startIndex = 0,
+                        startPositionMs = startPositionMs,
+                        activeResolvedStream = resolved
+                    )
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -263,6 +276,7 @@ class PlayerManager @Inject constructor(
 
     fun playQueue(tracks: List<Track>, startIndex: Int = 0) {
         if (tracks.isEmpty()) return
+        restoreJob?.cancel()
         resolveJob?.cancel()
         val safeIndex = startIndex.coerceIn(0, tracks.lastIndex)
         queueManager.setQueue(tracks, safeIndex)
@@ -321,7 +335,12 @@ class PlayerManager @Inject constructor(
                         fileSizeBytes = targetAfterDb.fileSizeBytes
                     )
                     queueManager.setQueue(updatedList, safeIndex)
-                    loadQueueIntoExoPlayer(updatedList, startIndex = safeIndex, startPositionMs = 0L)
+                    loadQueueIntoExoPlayer(
+                        tracks = updatedList,
+                        startIndex = safeIndex,
+                        startPositionMs = 0L,
+                        activeResolvedStream = resolved
+                    )
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -346,8 +365,23 @@ class PlayerManager @Inject constructor(
         playQueue(queue, index)
     }
 
-    private fun loadQueueIntoExoPlayer(tracks: List<Track>, startIndex: Int, startPositionMs: Long) {
-        val mediaItems = tracks.map { TrackMediaMapper.toMediaItem(it) }
+    private fun loadQueueIntoExoPlayer(
+        tracks: List<Track>,
+        startIndex: Int,
+        startPositionMs: Long,
+        activeResolvedStream: ResolvedYouTubeStream? = null
+    ) {
+        val mediaItems = tracks.mapIndexed { index, track ->
+            if (index == startIndex && activeResolvedStream != null && !TrackMediaMapper.hasValidOfflineFile(track)) {
+                TrackMediaMapper.toMediaItem(
+                    track = track,
+                    overrideStreamUri = activeResolvedStream.streamUrl,
+                    overrideMimeType = activeResolvedStream.mimeType
+                )
+            } else {
+                TrackMediaMapper.toMediaItem(track)
+            }
+        }
         val activeTrack = tracks[startIndex]
 
         exoPlayer.setMediaItems(mediaItems, startIndex, startPositionMs.coerceAtLeast(0L))
@@ -387,8 +421,18 @@ class PlayerManager @Inject constructor(
         resolveJob = coroutineScope.launch {
             try {
                 youTubeStreamExtractor.invalidateCache(track.mediaUri)
-                youTubeStreamExtractor.resolveStream(track.mediaUri, forceRefresh = true)
-                exoPlayer.seekTo(currentIdx, resumePos)
+                val refreshed = youTubeStreamExtractor.resolveStream(track.mediaUri, forceRefresh = true)
+                val updatedItem = TrackMediaMapper.toMediaItem(
+                    track = track,
+                    overrideStreamUri = refreshed.streamUrl,
+                    overrideMimeType = refreshed.mimeType
+                )
+                if (currentIdx in 0 until exoPlayer.mediaItemCount) {
+                    exoPlayer.replaceMediaItem(currentIdx, updatedItem)
+                    exoPlayer.seekTo(currentIdx, resumePos)
+                } else {
+                    exoPlayer.setMediaItem(updatedItem, resumePos)
+                }
                 exoPlayer.prepare()
                 exoPlayer.play()
             } catch (e: CancellationException) {
@@ -617,7 +661,48 @@ class PlayerManager @Inject constructor(
         }
     }
 
+    fun moveTrackInQueue(movedTrackId: String, orderedPlaylistTrackIds: List<String>) {
+        val move = queueManager.moveTrackRelativeToOrder(movedTrackId, orderedPlaylistTrackIds) ?: return
+        val (fromIdx, toIdx) = move
+        if (fromIdx in 0 until exoPlayer.mediaItemCount && toIdx in 0 until exoPlayer.mediaItemCount) {
+            exoPlayer.moveMediaItem(fromIdx, toIdx)
+        }
+        val currentIdx = exoPlayer.currentMediaItemIndex.coerceAtLeast(0)
+        queueManager.setCurrentIndex(currentIdx)
+        _playbackState.update { state ->
+            state.copy(
+                queue = queueManager.getQueue(),
+                queueIndex = currentIdx
+            )
+        }
+        persistCurrentPlaybackState(force = true)
+    }
+
+    fun removeTrackFromQueue(trackId: String) {
+        val currentQueue = queueManager.getQueue()
+        if (currentQueue.none { it.id == trackId }) return
+        if (currentQueue.size <= 1 && currentQueue.firstOrNull()?.id == trackId) {
+            stop()
+            return
+        }
+        val removedIdx = queueManager.removeTrackById(trackId) ?: return
+        if (removedIdx in 0 until exoPlayer.mediaItemCount) {
+            exoPlayer.removeMediaItem(removedIdx)
+        }
+        val nextIdx = exoPlayer.currentMediaItemIndex.coerceAtLeast(0)
+        queueManager.setCurrentIndex(nextIdx)
+        _playbackState.update { state ->
+            state.copy(
+                currentTrack = queueManager.getCurrentTrack(),
+                queue = queueManager.getQueue(),
+                queueIndex = nextIdx
+            )
+        }
+        persistCurrentPlaybackState(force = true)
+    }
+
     fun stop() {
+        restoreJob?.cancel()
         resolveJob?.cancel()
         stopProgressTracking()
         exoPlayer.stop()
@@ -681,7 +766,7 @@ class PlayerManager @Inject constructor(
     }
 
     private suspend fun restoreLastSavedPlayback() {
-        if (_playbackState.value.currentTrack != null || exoPlayer.mediaItemCount > 0) return
+        if (_playbackState.value.currentTrack != null || exoPlayer.mediaItemCount > 0 || queueManager.getQueue().isNotEmpty()) return
         try {
             val saved = kotlinx.coroutines.withContext(Dispatchers.IO) {
                 playbackStateDao.getSavedState()
@@ -691,7 +776,7 @@ class PlayerManager @Inject constructor(
                 audioRepository.getTrackById(trackId)
             } ?: return
 
-            if (_playbackState.value.currentTrack != null || exoPlayer.mediaItemCount > 0) return
+            if (_playbackState.value.currentTrack != null || exoPlayer.mediaItemCount > 0 || queueManager.getQueue().isNotEmpty()) return
 
             val mappedRepeat = runCatching { RepeatMode.valueOf(saved.repeatMode) }
                 .getOrDefault(RepeatMode.OFF)
@@ -776,14 +861,35 @@ class PlayerManager @Inject constructor(
         return track.sourceType == AudioSourceType.YOUTUBE || YouTubeUrlParser.isYouTubeUrl(track.mediaUri)
     }
 
-    private fun isHttp403Error(error: PlaybackException): Boolean {
+    private fun isRecoverableStreamError(error: PlaybackException): Boolean {
+        if (error.errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS) {
+            return true
+        }
         var cause: Throwable? = error.cause
         while (cause != null) {
-            if (cause is HttpDataSource.InvalidResponseCodeException && cause.responseCode == 403) {
+            if (cause is HttpDataSource.InvalidResponseCodeException &&
+                (cause.responseCode == 403 || cause.responseCode == 410)
+            ) {
                 return true
             }
             cause = cause.cause
         }
         return false
+    }
+
+    private fun formatPlaybackError(error: PlaybackException): String {
+        return when (error.errorCode) {
+            PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
+            PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT ->
+                "Không có kết nối mạng hoặc kết nối không ổn định"
+            PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS ->
+                "Luồng phát bị từ chối hoặc đã hết hạn, vui lòng thử phát lại"
+            PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND ->
+                "Không tìm thấy tệp âm thanh trên thiết bị"
+            PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED,
+            PlaybackException.ERROR_CODE_DECODER_INIT_FAILED ->
+                "Định dạng âm thanh không được hỗ trợ trên thiết bị"
+            else -> error.localizedMessage ?: "Không thể phát bài hát này"
+        }
     }
 }

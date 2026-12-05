@@ -124,6 +124,19 @@ fun MainAppNavHost(
         }
     }
 
+    LaunchedEffect(playbackState.errorMessage) {
+        val errMsg = playbackState.errorMessage
+        if (!errMsg.isNullOrBlank()) {
+            Toast.makeText(context, errMsg, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    LaunchedEffect(playbackViewModel) {
+        playbackViewModel.downloadErrors.collect { errMsg ->
+            Toast.makeText(context, errMsg, Toast.LENGTH_LONG).show()
+        }
+    }
+
     val isFullScreen = currentRoute == Screen.NowPlaying.route ||
             currentRoute == Screen.About.route
     val showBottomNavBar = !isFullScreen && currentRoute != Screen.PlaylistDetail.route

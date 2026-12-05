@@ -30,15 +30,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.BubbleChart
-import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.FastForward
-import androidx.compose.material.icons.rounded.FileUpload
-import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.Info
@@ -128,29 +125,12 @@ fun SettingsScreen(
     val offlineStorageBytes by settingsViewModel.offlineStorageBytes.collectAsState()
     val googleAccount by settingsViewModel.googleAccount.collectAsState()
     val lastCloudSyncAt by settingsViewModel.lastCloudSyncAt.collectAsState()
-    val isLocalBackupBusy by settingsViewModel.isLocalBackupBusy.collectAsState()
     val isCloudSyncBusy by settingsViewModel.isCloudSyncBusy.collectAsState()
     val backupMessage by settingsViewModel.backupMessage.collectAsState()
     val restoreResult by settingsViewModel.restoreResult.collectAsState()
     val pendingResolutionIntent by settingsViewModel.pendingResolutionIntent.collectAsState()
 
     val snackbarHostState = remember { SnackbarHostState() }
-
-    val exportBackupLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("application/json")
-    ) { uri ->
-        if (uri != null) {
-            settingsViewModel.exportBackupToUri(context.contentResolver, uri)
-        }
-    }
-
-    val importBackupLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument()
-    ) { uri ->
-        if (uri != null) {
-            settingsViewModel.importBackupFromUri(context.contentResolver, uri)
-        }
-    }
 
     val driveResolutionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartIntentSenderForResult()
@@ -324,25 +304,17 @@ fun SettingsScreen(
             Spacer(modifier = Modifier.height(20.dp))
         }
 
-        // Section: Sao lưu & Đồng bộ dữ liệu (Cloud + Local JSON)
+        // Section: Sao lưu & Đồng bộ dữ liệu (Google Drive Cloud)
         item {
             SettingsSectionTitle("Sao lưu & Đồng bộ dữ liệu")
             BackupAndSyncCard(
                 googleAccount = googleAccount,
                 lastCloudSyncAt = lastCloudSyncAt,
                 isCloudSyncBusy = isCloudSyncBusy,
-                isLocalBackupBusy = isLocalBackupBusy,
                 onSignInGoogle = { settingsViewModel.signInWithGoogle(context) },
                 onBackupToDrive = { settingsViewModel.backupToGoogleDrive(context) },
                 onRestoreFromDrive = { settingsViewModel.restoreFromGoogleDrive(context) },
-                onSignOutGoogle = { settingsViewModel.signOutGoogle() },
-                onExportJson = {
-                    val dateStamp = SimpleDateFormat("yyyyMMdd", Locale.US).format(Date())
-                    exportBackupLauncher.launch("playit_backup_$dateStamp.json")
-                },
-                onImportJson = {
-                    importBackupLauncher.launch(arrayOf("application/json", "text/plain"))
-                }
+                onSignOutGoogle = { settingsViewModel.signOutGoogle() }
             )
             Spacer(modifier = Modifier.height(20.dp))
         }
@@ -637,15 +609,12 @@ private fun BackupAndSyncCard(
     googleAccount: GoogleAccountInfo?,
     lastCloudSyncAt: Long,
     isCloudSyncBusy: Boolean,
-    isLocalBackupBusy: Boolean,
     onSignInGoogle: () -> Unit,
     onBackupToDrive: () -> Unit,
     onRestoreFromDrive: () -> Unit,
-    onSignOutGoogle: () -> Unit,
-    onExportJson: () -> Unit,
-    onImportJson: () -> Unit
+    onSignOutGoogle: () -> Unit
 ) {
-    val actionsEnabled = !isCloudSyncBusy && !isLocalBackupBusy
+    val actionsEnabled = !isCloudSyncBusy
 
     Card(
         colors = CardDefaults.cardColors(containerColor = DarkSurface),
@@ -853,95 +822,6 @@ private fun BackupAndSyncCard(
                             overflow = TextOverflow.Ellipsis
                         )
                     }
-                }
-            }
-        }
-
-        HorizontalDivider(color = DividerColor)
-
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.CloudDone,
-                    contentDescription = null,
-                    tint = OfflineGreen,
-                    modifier = Modifier.size(20.dp)
-                )
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Sao lưu tệp cục bộ (.json)",
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                        color = TextPrimary
-                    )
-                    Text(
-                        text = "Chỉ sao lưu Playlist, Yêu thích & Cài đặt (không gồm file âm thanh)",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = TextSecondary
-                    )
-                }
-                if (isLocalBackupBusy) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(18.dp),
-                        strokeWidth = 2.dp,
-                        color = OfflineGreen
-                    )
-                }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                OutlinedButton(
-                    onClick = onExportJson,
-                    enabled = actionsEnabled,
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.FileUpload,
-                        contentDescription = null,
-                        tint = OfflineGreen,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = "Xuất file Backup (.json)",
-                        color = TextPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.labelLarge
-                    )
-                }
-
-                OutlinedButton(
-                    onClick = onImportJson,
-                    enabled = actionsEnabled,
-                    shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.FolderOpen,
-                        contentDescription = null,
-                        tint = OfflineGreen,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = "Nhập từ file (.json)",
-                        color = TextPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.labelLarge
-                    )
                 }
             }
         }

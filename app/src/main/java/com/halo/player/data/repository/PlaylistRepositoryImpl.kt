@@ -55,20 +55,26 @@ class PlaylistRepositoryImpl @Inject constructor(
     }
 
     override suspend fun addTrackToPlaylist(playlistId: Long, trackId: String) {
+        val nextOrder = playlistDao.getMaxOrderIndexSync(playlistId) + 1
         playlistDao.addTrackToPlaylist(
-            PlaylistTrackCrossRef(playlistId = playlistId, trackId = trackId)
+            PlaylistTrackCrossRef(playlistId = playlistId, trackId = trackId, orderIndex = nextOrder)
         )
     }
 
     override suspend fun addTrackToPlaylist(playlistId: Long, track: Track) {
         trackDao.upsertTrackPreservingUserState(track.toEntity())
+        val nextOrder = playlistDao.getMaxOrderIndexSync(playlistId) + 1
         playlistDao.addTrackToPlaylist(
-            PlaylistTrackCrossRef(playlistId = playlistId, trackId = track.id)
+            PlaylistTrackCrossRef(playlistId = playlistId, trackId = track.id, orderIndex = nextOrder)
         )
     }
 
     override suspend fun removeTrackFromPlaylist(playlistId: Long, trackId: String) {
         playlistDao.removeTrackFromPlaylist(playlistId, trackId)
+    }
+
+    override suspend fun reorderPlaylistTracks(playlistId: Long, orderedTrackIds: List<String>) {
+        playlistDao.reorderPlaylistTracks(playlistId, orderedTrackIds)
     }
 
     override fun getTracksForPlaylist(playlistId: Long): Flow<List<Track>> {

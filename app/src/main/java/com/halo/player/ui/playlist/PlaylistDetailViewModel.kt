@@ -10,8 +10,11 @@ import com.halo.player.domain.repository.AudioRepository
 import com.halo.player.domain.usecase.PlaylistUseCases
 import com.halo.player.download.OfflineDownloadManager
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -31,6 +34,30 @@ class PlaylistDetailViewModel @Inject constructor(
 
     val tracks: StateFlow<List<Track>> = playlistUseCases.getTracksForPlaylist(playlistId)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    private val _isRefreshing = MutableStateFlow(false)
+    val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
+
+    fun refreshPlaylist() {
+        if (_isRefreshing.value) return
+        viewModelScope.launch {
+            _isRefreshing.value = true
+            try {
+                val failedOrBroken = tracks.value.filter { track ->
+                    track.downloadStatus == DownloadStatus.FAILED ||
+                        (!track.localFilePath.isNullOrBlank() && !track.hasOfflineCopy)
+                }
+                for (track in failedOrBroken) {
+                    if (!track.localFilePath.isNullOrBlank() && !java.io.File(track.localFilePath).exists()) {
+                        audioRepository.clearDownload(track.id)
+                    }
+                }
+                delay(550L)
+            } finally {
+                _isRefreshing.value = false
+            }
+        }
+    }
 
     fun toggleFavorite(track: Track) {
         viewModelScope.launch {
@@ -90,6 +117,13 @@ class PlaylistDetailViewModel @Inject constructor(
     fun removeTrackFromPlaylist(trackId: String) {
         viewModelScope.launch {
             playlistUseCases.removeTrackFromPlaylist(playlistId, trackId)
+        }
+    }
+
+    fun reorderTracks(orderedTrackIds: List<String>) {
+        if (orderedTrackIds.isEmpty()) return
+        viewModelScope.launch {
+            playlistUseCases.reorderPlaylistTracks(playlistId, orderedTrackIds)
         }
     }
 }

@@ -1,6 +1,9 @@
 package com.halo.player.ui.library
 
+import android.content.pm.PackageManager
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -58,9 +61,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import com.halo.player.domain.model.DownloadStatus
 import com.halo.player.domain.model.Playlist
 import com.halo.player.domain.model.Track
+import com.halo.player.integration.local.LocalMediaStoreScanner
+import com.halo.player.ui.components.PlayItPullToRefreshContainer
 import com.halo.player.ui.components.TrackItem
 import com.halo.player.ui.player.PlaybackViewModel
 import com.halo.player.ui.theme.AccentPrimary
@@ -87,12 +93,32 @@ fun LibraryScreen(
     val playlists by libraryViewModel.playlists.collectAsState()
     val history by libraryViewModel.history.collectAsState()
     val isScanning by libraryViewModel.isScanning.collectAsState()
+    val isRefreshing by libraryViewModel.isRefreshing.collectAsState()
     val playbackState by playbackViewModel.playbackState.collectAsState()
 
     var selectedTabIndex by remember { mutableIntStateOf(0) }
     val tabTitles = listOf("Playlists", "Đã tải", "Yêu thích", "Nhạc trên máy", "Lịch sử")
 
     var showCreatePlaylistDialog by remember { mutableStateOf(false) }
+
+    val requestAudioPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            libraryViewModel.scanLocalMusic()
+        } else {
+            Toast.makeText(context, "Cần quyền truy cập tệp âm thanh để quét nhạc trên máy", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    fun scanLocalMusicWithPermission() {
+        val permission = LocalMediaStoreScanner.requiredAudioReadPermission()
+        if (ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED) {
+            libraryViewModel.scanLocalMusic()
+        } else {
+            requestAudioPermissionLauncher.launch(permission)
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -143,7 +169,15 @@ fun LibraryScreen(
             }
         }
 
-        Box(
+        PlayItPullToRefreshContainer(
+            isRefreshing = isRefreshing,
+            onRefresh = {
+                val hasAudioPerm = ContextCompat.checkSelfPermission(
+                    context,
+                    LocalMediaStoreScanner.requiredAudioReadPermission()
+                ) == PackageManager.PERMISSION_GRANTED
+                libraryViewModel.refreshLibrary(scanLocal = hasAudioPerm)
+            },
             modifier = Modifier
                 .fillMaxSize()
                 .weight(1f)
@@ -319,7 +353,7 @@ fun LibraryScreen(
                                     color = TextSecondary
                                 )
                                 OutlinedButton(
-                                    onClick = { libraryViewModel.scanLocalMusic() },
+                                    onClick = { scanLocalMusicWithPermission() },
                                     enabled = !isScanning,
                                     shape = RoundedCornerShape(10.dp)
                                 ) {

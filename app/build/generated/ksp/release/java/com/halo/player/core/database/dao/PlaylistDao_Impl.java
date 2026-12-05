@@ -7,6 +7,7 @@ import androidx.annotation.Nullable;
 import androidx.room.CoroutinesRoom;
 import androidx.room.EntityInsertionAdapter;
 import androidx.room.RoomDatabase;
+import androidx.room.RoomDatabaseKt;
 import androidx.room.RoomSQLiteQuery;
 import androidx.room.SharedSQLiteStatement;
 import androidx.room.util.CursorUtil;
@@ -44,6 +45,8 @@ public final class PlaylistDao_Impl implements PlaylistDao {
   private final SharedSQLiteStatement __preparedStmtOfDeletePlaylist;
 
   private final SharedSQLiteStatement __preparedStmtOfRemoveTrackFromPlaylist;
+
+  private final SharedSQLiteStatement __preparedStmtOfUpdateTrackOrder;
 
   public PlaylistDao_Impl(@NonNull final RoomDatabase __db) {
     this.__db = __db;
@@ -93,6 +96,14 @@ public final class PlaylistDao_Impl implements PlaylistDao {
         return _query;
       }
     };
+    this.__preparedStmtOfUpdateTrackOrder = new SharedSQLiteStatement(__db) {
+      @Override
+      @NonNull
+      public String createQuery() {
+        final String _query = "UPDATE playlist_tracks SET orderIndex = ? WHERE playlistId = ? AND trackId = ?";
+        return _query;
+      }
+    };
   }
 
   @Override
@@ -131,6 +142,12 @@ public final class PlaylistDao_Impl implements PlaylistDao {
         }
       }
     }, $completion);
+  }
+
+  @Override
+  public Object reorderPlaylistTracks(final long playlistId, final List<String> orderedTrackIds,
+      final Continuation<? super Unit> $completion) {
+    return RoomDatabaseKt.withTransaction(__db, (__cont) -> PlaylistDao.DefaultImpls.reorderPlaylistTracks(PlaylistDao_Impl.this, playlistId, orderedTrackIds, __cont), $completion);
   }
 
   @Override
@@ -182,6 +199,36 @@ public final class PlaylistDao_Impl implements PlaylistDao {
           }
         } finally {
           __preparedStmtOfRemoveTrackFromPlaylist.release(_stmt);
+        }
+      }
+    }, $completion);
+  }
+
+  @Override
+  public Object updateTrackOrder(final long playlistId, final String trackId, final int orderIndex,
+      final Continuation<? super Unit> $completion) {
+    return CoroutinesRoom.execute(__db, true, new Callable<Unit>() {
+      @Override
+      @NonNull
+      public Unit call() throws Exception {
+        final SupportSQLiteStatement _stmt = __preparedStmtOfUpdateTrackOrder.acquire();
+        int _argIndex = 1;
+        _stmt.bindLong(_argIndex, orderIndex);
+        _argIndex = 2;
+        _stmt.bindLong(_argIndex, playlistId);
+        _argIndex = 3;
+        _stmt.bindString(_argIndex, trackId);
+        try {
+          __db.beginTransaction();
+          try {
+            _stmt.executeUpdateDelete();
+            __db.setTransactionSuccessful();
+            return Unit.INSTANCE;
+          } finally {
+            __db.endTransaction();
+          }
+        } finally {
+          __preparedStmtOfUpdateTrackOrder.release(_stmt);
         }
       }
     }, $completion);

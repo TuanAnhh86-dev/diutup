@@ -163,10 +163,13 @@ class GoogleDriveSyncManager private constructor(
                 val user = jsonCodec.decodeFromString<DriveAboutResponse>(bodyStr).user
                     ?: return@use null
                 val email = user.emailAddress?.takeIf { it.isNotBlank() } ?: return@use null
+                val normalizedPhoto = user.photoLink?.takeIf { it.isNotBlank() }?.let { link ->
+                    if (link.startsWith("//")) "https:$link" else link
+                }
                 GoogleAccountInfo(
                     email = email,
                     displayName = user.displayName,
-                    photoUrl = user.photoLink
+                    photoUrl = normalizedPhoto
                 )
             }
         }.getOrNull()

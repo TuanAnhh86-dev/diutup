@@ -92,9 +92,18 @@ internal object TrackMediaMapper {
         )
     }
 
-    fun toMediaItem(track: Track): MediaItem {
+    fun toMediaItem(
+        track: Track,
+        overrideStreamUri: String? = null,
+        overrideMimeType: String? = null
+    ): MediaItem {
         val extras = toBundle(track)
-        val playableUri = resolvePlayableUri(track)
+        val hasOffline = hasValidOfflineFile(track)
+        val playableUri = if (!hasOffline && !overrideStreamUri.isNullOrBlank()) {
+            overrideStreamUri
+        } else {
+            resolvePlayableUri(track)
+        }
         val metadata = MediaMetadata.Builder()
             .setTitle(track.title)
             .setArtist(track.artist)
@@ -106,6 +115,11 @@ internal object TrackMediaMapper {
         return MediaItem.Builder()
             .setMediaId(track.id)
             .setUri(playableUri)
+            .apply {
+                if (!overrideMimeType.isNullOrBlank() && !hasOffline) {
+                    setMimeType(overrideMimeType)
+                }
+            }
             .setMediaMetadata(metadata)
             .build()
     }
