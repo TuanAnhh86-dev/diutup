@@ -275,62 +275,29 @@ class YouTubeStreamExtractor @Inject constructor(
         )
     }
 
-    private data class SelectedStream(
-        val url: String,
-        val extension: String,
-        val mimeType: String?
-    )
-
     private fun selectBestAudioStream(
         streamInfo: StreamInfo,
         audioQuality: AudioQuality
-    ): SelectedStream? {
-        val audioStreams = streamInfo.audioStreams
+    ): AudioStreamCandidate? {
+        val candidates = streamInfo.audioStreams
             .orEmpty()
             .filter { stream ->
                 val url = stream.content
                 !url.isNullOrBlank() && (url.startsWith("https://") || url.startsWith("http://"))
             }
-
-        val chosen = when (audioQuality) {
-            AudioQuality.LOW_64K -> {
-                audioStreams.sortedWith(
-                    compareBy<AudioStream> { estimateKbps(it) }
-                        .thenByDescending { formatPriority(it.format) }
-                ).firstOrNull()
+            .map { stream ->
+                val format = stream.format
+                AudioStreamCandidate(
+                    url = stream.content,
+                    isOpus = format == MediaFormat.WEBMA_OPUS || format == MediaFormat.OPUS,
+                    isM4a = format == MediaFormat.M4A,
+                    kbps = estimateKbps(stream),
+                    extension = formatExtension(format),
+                    mimeType = format?.mimeType
+                )
             }
-            AudioQuality.MEDIUM_128K -> {
-                audioStreams.sortedWith(
-                    compareBy<AudioStream> { abs(estimateKbps(it) - 128) }
-                        .thenByDescending { formatPriority(it.format) }
-                ).firstOrNull()
-            }
-            AudioQuality.HIGH_BEST -> {
-                audioStreams.sortedWith(
-                    compareByDescending<AudioStream> { formatPriority(it.format) }
-                        .thenByDescending { estimateKbps(it) }
-                ).firstOrNull()
-            }
-        }
 
-        if (chosen != null) {
-            return SelectedStream(
-                url = chosen.content,
-                extension = formatExtension(chosen.format),
-                mimeType = chosen.format?.mimeType
-            )
-        }
-
-        val fallbackVideo = streamInfo.videoStreams
-            .orEmpty()
-            .firstOrNull { !it.content.isNullOrBlank() }
-        return fallbackVideo?.let {
-            SelectedStream(
-                url = it.content,
-                extension = "mp4",
-                mimeType = it.format?.mimeType
-            )
-        }
+        return pickBestAudioCandidate(candidates, audioQuality)
     }
 
     private fun estimateKbps(stream: AudioStream): Int {
@@ -348,13 +315,6 @@ class YouTubeStreamExtractor @Inject constructor(
         MediaFormat.WEBMA_OPUS, MediaFormat.WEBMA -> "webm"
         MediaFormat.MP3 -> "mp3"
         else -> "m4a"
-    }
-
-    private fun formatPriority(format: MediaFormat?): Int = when (format) {
-        MediaFormat.M4A -> 3
-        MediaFormat.WEBMA_OPUS, MediaFormat.OPUS -> 2
-        MediaFormat.MP3, MediaFormat.WEBMA -> 1
-        else -> 0
     }
 
     private fun cacheKeyFor(videoId: String, audioQuality: AudioQuality): String {
@@ -378,5 +338,49 @@ class YouTubeStreamExtractor @Inject constructor(
         private const val MAX_RELATED_TRACKS = 15
         private const val MAX_SEARCH_RESULTS = 20
         private const val MAX_PLAYLIST_TRACKS = 100
+        private const val ULTRA_LIGHT_MIN_KBPS = 48
+
+        internal data class AudioStreamCandidate(
+            val url: String,
+            val isOpus: Boolean,
+            val isM4a: Boolean,
+            val kbps: Int,
+            val extension: String,
+            val mimeType: String? = null
+        )
+
+        /**
+         * Selects the optimal audio-only stream without ever picking video streams.
+         * For ULTRA_LIGHT: prefers Opus >= 48kbps with the lowest bitrate (~1.2-1.8 MB/song).
+         */
+        internal fun pickBestAudioCandidate(
+            audioCandidates: List<AudioStreamCandidate>,
+            audioQuality: AudioQuality
+        ): AudioStreamCandidate? {
+            if (audioCandidates.isEmpty()) return null
+            return when (audioQuality) {
+                AudioQuality.ULTRA_LIGHT -> {
+                    val eligible = audioCandidates.filter { it.kbps >= ULTRA_LIGHT_MIN_KBPS }
+                        .ifEmpty { audioCandidates }
+                    eligible.sortedWith(
+                        compareByDescending<AudioStreamCandidate> { it.isOpus }
+                            .thenBy { it.kbps }
+                            .thenByDescending { it.isM4a }
+                    ).firstOrNull()
+                }
+                AudioQuality.MEDIUM_128K -> {
+                    audioCandidates.sortedWith(
+                        compareBy<AudioStreamCandidate> { abs(it.kbps - 128) }
+                            .thenByDescending { it.isM4a || it.isOpus }
+                    ).firstOrNull()
+                }
+                AudioQuality.HIGH_BEST -> {
+                    audioCandidates.sortedWith(
+                        compareByDescending<AudioStreamCandidate> { it.isM4a || it.isOpus }
+                            .thenByDescending { it.kbps }
+                    ).firstOrNull()
+                }
+            }
+        }
     }
 }

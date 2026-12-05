@@ -54,7 +54,7 @@ class SearchViewModel @Inject constructor(
         .map { list -> list.associateBy { it.id } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
 
-    private val _youtubeItems = MutableStateFlow(YouTubeHandoffHelper.getSampleCuratedContent())
+    private val _youtubeItems = MutableStateFlow<List<YouTubeItem>>(emptyList())
     val youtubeItems: StateFlow<List<YouTubeItem>> = _youtubeItems.asStateFlow()
 
     private val _isSearchingYouTube = MutableStateFlow(false)
@@ -73,7 +73,7 @@ class SearchViewModel @Inject constructor(
                     if (trimmed.length >= 2 && !YouTubeUrlParser.isYouTubeUrl(trimmed)) {
                         searchYouTube(trimmed)
                     } else if (trimmed.isBlank()) {
-                        _youtubeItems.value = YouTubeHandoffHelper.getSampleCuratedContent()
+                        _youtubeItems.value = emptyList()
                     }
                 }
         }

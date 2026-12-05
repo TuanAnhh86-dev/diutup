@@ -36,6 +36,9 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -394,15 +397,56 @@ private fun AudioQualitySelectionDialog(
             Column {
                 AudioQuality.entries.forEach { quality ->
                     val selected = quality == currentQuality
-                    TextButton(
-                        onClick = { onSelect(quality) },
-                        modifier = Modifier.fillMaxWidth()
+                    val description = when (quality) {
+                        AudioQuality.ULTRA_LIGHT -> "~1.2–1.8 MB/bài • Khuyên dùng cho tải siêu nhanh & tiết kiệm bộ nhớ"
+                        AudioQuality.MEDIUM_128K -> "Cân bằng dung lượng & độ chi tiết âm thanh"
+                        AudioQuality.HIGH_BEST -> "Chất lượng tối đa từ YouTube Audio"
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onSelect(quality) }
+                            .padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = quality.label,
-                            color = if (selected) OfflineGreen else TextPrimary,
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
+                        RadioButton(
+                            selected = selected,
+                            onClick = { onSelect(quality) },
+                            colors = RadioButtonDefaults.colors(
+                                selectedColor = OfflineGreen,
+                                unselectedColor = TextSecondary
+                            )
                         )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = quality.label,
+                                    color = if (selected) OfflineGreen else TextPrimary,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                                if (quality == AudioQuality.ULTRA_LIGHT) {
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Surface(
+                                        shape = RoundedCornerShape(6.dp),
+                                        color = OfflineGreen.copy(alpha = 0.20f)
+                                    ) {
+                                        Text(
+                                            text = "NHANH NHẤT",
+                                            color = OfflineGreen,
+                                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                        )
+                                    }
+                                }
+                            }
+                            Text(
+                                text = description,
+                                color = TextSecondary,
+                                style = MaterialTheme.typography.labelSmall
+                            )
+                        }
                     }
                 }
             }

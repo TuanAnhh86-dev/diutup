@@ -288,8 +288,10 @@ drawable ic_call_answer_video_low
 drawable ic_call_decline
 drawable ic_call_decline_low
 drawable ic_close
+drawable ic_collapse
 drawable ic_favorite
 drawable ic_favorite_border
+drawable ic_music_note
 drawable ic_pause
 drawable ic_play
 drawable ic_skip_next

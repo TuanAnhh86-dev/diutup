@@ -10,6 +10,7 @@ import com.halo.player.domain.repository.HistoryRepository
 import com.halo.player.domain.usecase.ImportYouTubePlaylistUseCase
 import com.halo.player.domain.usecase.ScanLocalMediaUseCase
 import com.halo.player.download.OfflineDownloadManager
+import com.halo.player.integration.youtube.ClipboardLinkState
 import com.halo.player.integration.youtube.YouTubeStreamExtractor
 import com.halo.player.integration.youtube.YouTubeUrlParser
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -31,8 +32,11 @@ class HomeViewModel @Inject constructor(
     private val youTubeStreamExtractor: YouTubeStreamExtractor,
     private val offlineDownloadManager: OfflineDownloadManager,
     private val importYouTubePlaylistUseCase: ImportYouTubePlaylistUseCase,
-    private val preferences: HaloPreferences
+    private val preferences: HaloPreferences,
+    private val clipboardLinkState: ClipboardLinkState
 ) : ViewModel() {
+
+    val detectedClipboardUrl: StateFlow<String?> = clipboardLinkState.detectedClipboardUrl
 
     val tracks: StateFlow<List<Track>> = audioRepository.getAllTracks()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -198,6 +202,14 @@ class HomeViewModel @Inject constructor(
                 _statusMessage.value = "Không thể phát bài hát: ${item.title}"
             }
         }
+    }
+
+    fun evaluateClipboard(rawText: String?) {
+        clipboardLinkState.evaluateClipboard(rawText)
+    }
+
+    fun dismissClipboardBanner() {
+        clipboardLinkState.dismissCurrent()
     }
 
     fun clearStatusMessage() {

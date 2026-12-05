@@ -6,6 +6,7 @@ import com.halo.player.domain.repository.HistoryRepository;
 import com.halo.player.domain.usecase.ImportYouTubePlaylistUseCase;
 import com.halo.player.domain.usecase.ScanLocalMediaUseCase;
 import com.halo.player.download.OfflineDownloadManager;
+import com.halo.player.integration.youtube.ClipboardLinkState;
 import com.halo.player.integration.youtube.YouTubeStreamExtractor;
 import dagger.internal.DaggerGenerated;
 import dagger.internal.Factory;
@@ -45,13 +46,16 @@ public final class HomeViewModel_Factory implements Factory<HomeViewModel> {
 
   private final Provider<HaloPreferences> preferencesProvider;
 
+  private final Provider<ClipboardLinkState> clipboardLinkStateProvider;
+
   public HomeViewModel_Factory(Provider<AudioRepository> audioRepositoryProvider,
       Provider<HistoryRepository> historyRepositoryProvider,
       Provider<ScanLocalMediaUseCase> scanLocalMediaUseCaseProvider,
       Provider<YouTubeStreamExtractor> youTubeStreamExtractorProvider,
       Provider<OfflineDownloadManager> offlineDownloadManagerProvider,
       Provider<ImportYouTubePlaylistUseCase> importYouTubePlaylistUseCaseProvider,
-      Provider<HaloPreferences> preferencesProvider) {
+      Provider<HaloPreferences> preferencesProvider,
+      Provider<ClipboardLinkState> clipboardLinkStateProvider) {
     this.audioRepositoryProvider = audioRepositoryProvider;
     this.historyRepositoryProvider = historyRepositoryProvider;
     this.scanLocalMediaUseCaseProvider = scanLocalMediaUseCaseProvider;
@@ -59,11 +63,12 @@ public final class HomeViewModel_Factory implements Factory<HomeViewModel> {
     this.offlineDownloadManagerProvider = offlineDownloadManagerProvider;
     this.importYouTubePlaylistUseCaseProvider = importYouTubePlaylistUseCaseProvider;
     this.preferencesProvider = preferencesProvider;
+    this.clipboardLinkStateProvider = clipboardLinkStateProvider;
   }
 
   @Override
   public HomeViewModel get() {
-    return newInstance(audioRepositoryProvider.get(), historyRepositoryProvider.get(), scanLocalMediaUseCaseProvider.get(), youTubeStreamExtractorProvider.get(), offlineDownloadManagerProvider.get(), importYouTubePlaylistUseCaseProvider.get(), preferencesProvider.get());
+    return newInstance(audioRepositoryProvider.get(), historyRepositoryProvider.get(), scanLocalMediaUseCaseProvider.get(), youTubeStreamExtractorProvider.get(), offlineDownloadManagerProvider.get(), importYouTubePlaylistUseCaseProvider.get(), preferencesProvider.get(), clipboardLinkStateProvider.get());
   }
 
   public static HomeViewModel_Factory create(Provider<AudioRepository> audioRepositoryProvider,
@@ -72,14 +77,16 @@ public final class HomeViewModel_Factory implements Factory<HomeViewModel> {
       Provider<YouTubeStreamExtractor> youTubeStreamExtractorProvider,
       Provider<OfflineDownloadManager> offlineDownloadManagerProvider,
       Provider<ImportYouTubePlaylistUseCase> importYouTubePlaylistUseCaseProvider,
-      Provider<HaloPreferences> preferencesProvider) {
-    return new HomeViewModel_Factory(audioRepositoryProvider, historyRepositoryProvider, scanLocalMediaUseCaseProvider, youTubeStreamExtractorProvider, offlineDownloadManagerProvider, importYouTubePlaylistUseCaseProvider, preferencesProvider);
+      Provider<HaloPreferences> preferencesProvider,
+      Provider<ClipboardLinkState> clipboardLinkStateProvider) {
+    return new HomeViewModel_Factory(audioRepositoryProvider, historyRepositoryProvider, scanLocalMediaUseCaseProvider, youTubeStreamExtractorProvider, offlineDownloadManagerProvider, importYouTubePlaylistUseCaseProvider, preferencesProvider, clipboardLinkStateProvider);
   }
 
   public static HomeViewModel newInstance(AudioRepository audioRepository,
       HistoryRepository historyRepository, ScanLocalMediaUseCase scanLocalMediaUseCase,
       YouTubeStreamExtractor youTubeStreamExtractor, OfflineDownloadManager offlineDownloadManager,
-      ImportYouTubePlaylistUseCase importYouTubePlaylistUseCase, HaloPreferences preferences) {
-    return new HomeViewModel(audioRepository, historyRepository, scanLocalMediaUseCase, youTubeStreamExtractor, offlineDownloadManager, importYouTubePlaylistUseCase, preferences);
+      ImportYouTubePlaylistUseCase importYouTubePlaylistUseCase, HaloPreferences preferences,
+      ClipboardLinkState clipboardLinkState) {
+    return new HomeViewModel(audioRepository, historyRepository, scanLocalMediaUseCase, youTubeStreamExtractor, offlineDownloadManager, importYouTubePlaylistUseCase, preferences, clipboardLinkState);
   }
 }

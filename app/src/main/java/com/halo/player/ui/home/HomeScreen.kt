@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -124,12 +125,10 @@ fun HomeScreen(
     val statusMessage by homeViewModel.statusMessage.collectAsState()
 
     var youtubeInput by remember { mutableStateOf("") }
-    var detectedClipboardUrl by remember { mutableStateOf<String?>(null) }
-    var dismissedClipboardUrl by remember { mutableStateOf<String?>(null) }
+    val detectedClipboardUrl by homeViewModel.detectedClipboardUrl.collectAsState()
 
     fun scanClipboardForYouTube() {
-        val clip = readClipboardYouTubeUrl(context)
-        detectedClipboardUrl = if (clip != null && clip != dismissedClipboardUrl) clip else null
+        homeViewModel.evaluateClipboard(readClipboardRawText(context))
     }
 
     DisposableEffect(lifecycleOwner) {
@@ -271,8 +270,7 @@ fun HomeScreen(
                         )
                         IconButton(
                             onClick = {
-                                dismissedClipboardUrl = clipboardUrl
-                                detectedClipboardUrl = null
+                                homeViewModel.dismissClipboardBanner()
                             },
                             modifier = Modifier.size(26.dp)
                         ) {
@@ -299,8 +297,7 @@ fun HomeScreen(
                     ) {
                         Button(
                             onClick = {
-                                dismissedClipboardUrl = clipboardUrl
-                                detectedClipboardUrl = null
+                                homeViewModel.dismissClipboardBanner()
                                 submitYouTubeQuery(clipboardUrl)
                             },
                             enabled = !isSearchingYouTube,
@@ -315,8 +312,7 @@ fun HomeScreen(
 
                         OutlinedButton(
                             onClick = {
-                                dismissedClipboardUrl = clipboardUrl
-                                detectedClipboardUrl = null
+                                homeViewModel.dismissClipboardBanner()
                                 homeViewModel.downloadYouTubeUrl(clipboardUrl) { playlistId ->
                                     onOpenPlaylist(playlistId)
                                 }
@@ -363,9 +359,21 @@ fun HomeScreen(
                 OutlinedTextField(
                     value = youtubeInput,
                     onValueChange = { youtubeInput = it },
-                    placeholder = { Text("Tên bài hát hoặc dán link YouTube...", color = TextSecondary) },
+                    placeholder = {
+                        Text(
+                            text = "Tên bài hát hoặc dán link YouTube...",
+                            color = TextSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+                    },
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = TextPrimary),
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
+                    maxLines = 1,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 52.dp),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = { submitYouTubeQuery() }),
                     trailingIcon = {
@@ -752,16 +760,13 @@ fun HomeScreen(
     }
 }
 
-private fun readClipboardYouTubeUrl(context: Context): String? {
+private fun readClipboardRawText(context: Context): String? {
     return try {
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return null
         if (!clipboard.hasPrimaryClip()) return null
-        val clip = clipboard.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString()?.trim()
-        if (!clip.isNullOrBlank() && YouTubeUrlParser.isYouTubeUrl(clip)) {
-            clip
-        } else {
-            null
-        }
+        val clip = clipboard.primaryClip ?: return null
+        if (clip.itemCount == 0) return null
+        clip.getItemAt(0).coerceToText(context)?.toString()?.trim()
     } catch (_: Exception) {
         null
     }

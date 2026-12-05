@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -116,10 +117,28 @@ fun SearchScreen(
                 OutlinedTextField(
                     value = searchQuery,
                     onValueChange = { searchViewModel.updateQuery(it) },
-                    modifier = Modifier.fillMaxWidth(),
-                    placeholder = { Text("Tìm bài hát YouTube hoặc nhạc trên máy...", color = TextSecondary) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 52.dp),
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = TextPrimary),
+                    placeholder = {
+                        Text(
+                            text = "Tìm bài hát YouTube hoặc trên máy...",
+                            color = TextSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+                    },
                     leadingIcon = {
-                        Icon(Icons.Rounded.Search, contentDescription = null, tint = TextSecondary)
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Rounded.Search,
+                                contentDescription = null,
+                                tint = TextSecondary,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
                     },
                     trailingIcon = {
                         if (searchQuery.isNotEmpty()) {
@@ -133,6 +152,7 @@ fun SearchScreen(
                         searchViewModel.searchYouTube(searchQuery)
                     }),
                     singleLine = true,
+                    maxLines = 1,
                     shape = RoundedCornerShape(12.dp),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = OfflineGreen,
@@ -178,9 +198,21 @@ fun SearchScreen(
                     OutlinedTextField(
                         value = directUrlInput,
                         onValueChange = { directUrlInput = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        placeholder = { Text("https://youtu.be/... hoặc link .mp3/.m4a", color = TextSecondary) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 52.dp),
+                        textStyle = MaterialTheme.typography.bodyLarge.copy(color = TextPrimary),
+                        placeholder = {
+                            Text(
+                                text = "https://youtu.be/... hoặc link playlist/mp3",
+                                color = TextSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                style = MaterialTheme.typography.bodyLarge
+                            )
+                        },
                         singleLine = true,
+                        maxLines = 1,
                         shape = RoundedCornerShape(10.dp),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = OfflineGreen,
@@ -282,25 +314,26 @@ fun SearchScreen(
             }
         }
 
-        // YouTube Results Section (with Play, Download Audio-Only, Add to Playlist)
-        item {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(Icons.Rounded.Headphones, contentDescription = null, tint = OfflineGreen)
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = if (searchQuery.isBlank()) "Đề xuất YouTube Music" else "Kết quả YouTube (${youtubeItems.size})",
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                    color = TextPrimary
-                )
+        // YouTube Search Results (chỉ hiển thị khi người dùng thực sự tìm kiếm, bỏ đề xuất mẫu)
+        if (searchQuery.isNotBlank() && youtubeItems.isNotEmpty()) {
+            item {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Rounded.Headphones, contentDescription = null, tint = OfflineGreen)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "Kết quả YouTube (${youtubeItems.size})",
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                        color = TextPrimary
+                    )
+                }
             }
-        }
 
-        items(youtubeItems, key = { "yt_${it.videoId}" }) { ytItem ->
+            items(youtubeItems, key = { "yt_${it.videoId}" }) { ytItem ->
             val savedState = trackStatesById[ytItem.videoId]
             val trackForAction = savedState ?: ytItem.toTrack()
 
@@ -372,17 +405,18 @@ fun SearchScreen(
                     )
                 }
 
-                IconButton(
-                    onClick = {
-                        playbackViewModel.playTrack(trackForAction)
-                        onNavigateToPlayer()
+                    IconButton(
+                        onClick = {
+                            playbackViewModel.playTrack(trackForAction)
+                            onNavigateToPlayer()
+                        }
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.PlayArrow,
+                            contentDescription = "Phát",
+                            tint = OfflineGreen
+                        )
                     }
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.PlayArrow,
-                        contentDescription = "Phát",
-                        tint = OfflineGreen
-                    )
                 }
             }
         }

@@ -60,10 +60,10 @@ class HaloPreferences @Inject constructor(
 
     val audioDownloadQualityFlow: Flow<AudioQuality> = context.dataStore.data.map { preferences ->
         val raw = preferences[KEY_AUDIO_DOWNLOAD_QUALITY]
-        if (raw.isNullOrBlank()) {
-            AudioQuality.MEDIUM_128K
-        } else {
-            runCatching { AudioQuality.valueOf(raw) }.getOrDefault(AudioQuality.MEDIUM_128K)
+        when {
+            raw.isNullOrBlank() -> AudioQuality.MEDIUM_128K
+            raw == "LOW_64K" -> AudioQuality.ULTRA_LIGHT
+            else -> runCatching { AudioQuality.valueOf(raw) }.getOrDefault(AudioQuality.MEDIUM_128K)
         }
     }
 

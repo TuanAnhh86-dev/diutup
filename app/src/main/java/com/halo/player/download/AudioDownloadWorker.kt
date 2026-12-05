@@ -20,6 +20,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Semaphore
@@ -308,7 +309,7 @@ class AudioDownloadWorker @AssistedInject constructor(
         var lastError: Exception? = null
         repeat(2) { attempt ->
             try {
-                coroutineContext.ensureActive()
+                currentCoroutineContext().ensureActive()
                 if (isStopped) throw CancellationException("Work stopped")
 
                 val request = Request.Builder()
@@ -330,7 +331,7 @@ class AudioDownloadWorker @AssistedInject constructor(
                         body.byteStream().use { input ->
                             val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
                             while (true) {
-                                coroutineContext.ensureActive()
+                                currentCoroutineContext().ensureActive()
                                 if (isStopped) throw CancellationException("Work stopped")
                                 val read = input.read(buffer)
                                 if (read == -1) break
@@ -426,7 +427,7 @@ class AudioDownloadWorker @AssistedInject constructor(
                 FileOutputStream(destFile).use { output ->
                     val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
                     while (true) {
-                        coroutineContext.ensureActive()
+                        currentCoroutineContext().ensureActive()
                         if (isStopped) throw CancellationException("Work stopped")
                         val read = input.read(buffer)
                         if (read == -1) break
