@@ -54,7 +54,7 @@ interface PlaylistDao {
     suspend fun removeTrackFromPlaylist(playlistId: Long, trackId: String)
 
     @Query("""
-        SELECT t.* FROM tracks t
+        SELECT DISTINCT t.* FROM tracks t
         INNER JOIN playlist_tracks pt ON t.id = pt.trackId
         WHERE pt.playlistId = :playlistId
         ORDER BY pt.orderIndex ASC

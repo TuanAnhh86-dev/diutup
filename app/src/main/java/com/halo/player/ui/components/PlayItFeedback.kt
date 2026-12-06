@@ -120,7 +120,6 @@ object PlayItSoundFeedback {
             val t = i.toDouble() / sampleCount.toDouble()
             val freq = startHz + (endHz - startHz) * t
             phase += (2.0 * PI * freq) / SAMPLE_RATE
-            // Smooth Hann-like envelope eliminates click artifacts
             val envelope = sin(PI * t)
             val value = sin(phase) * envelope * amplitude * Short.MAX_VALUE
             out[i] = value.toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()

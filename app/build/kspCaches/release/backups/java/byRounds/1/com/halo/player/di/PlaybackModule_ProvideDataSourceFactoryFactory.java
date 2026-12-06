@@ -2,6 +2,7 @@ package com.halo.player.di;
 
 import android.content.Context;
 import androidx.media3.datasource.DataSource;
+import com.halo.player.core.datastore.HaloPreferences;
 import com.halo.player.integration.youtube.YouTubeStreamExtractor;
 import dagger.internal.DaggerGenerated;
 import dagger.internal.Factory;
@@ -35,27 +36,33 @@ public final class PlaybackModule_ProvideDataSourceFactoryFactory implements Fac
 
   private final Provider<YouTubeStreamExtractor> youTubeStreamExtractorProvider;
 
+  private final Provider<HaloPreferences> preferencesProvider;
+
   public PlaybackModule_ProvideDataSourceFactoryFactory(Provider<Context> contextProvider,
       Provider<OkHttpClient> okHttpClientProvider,
-      Provider<YouTubeStreamExtractor> youTubeStreamExtractorProvider) {
+      Provider<YouTubeStreamExtractor> youTubeStreamExtractorProvider,
+      Provider<HaloPreferences> preferencesProvider) {
     this.contextProvider = contextProvider;
     this.okHttpClientProvider = okHttpClientProvider;
     this.youTubeStreamExtractorProvider = youTubeStreamExtractorProvider;
+    this.preferencesProvider = preferencesProvider;
   }
 
   @Override
   public DataSource.Factory get() {
-    return provideDataSourceFactory(contextProvider.get(), okHttpClientProvider.get(), youTubeStreamExtractorProvider.get());
+    return provideDataSourceFactory(contextProvider.get(), okHttpClientProvider.get(), youTubeStreamExtractorProvider.get(), preferencesProvider.get());
   }
 
   public static PlaybackModule_ProvideDataSourceFactoryFactory create(
       Provider<Context> contextProvider, Provider<OkHttpClient> okHttpClientProvider,
-      Provider<YouTubeStreamExtractor> youTubeStreamExtractorProvider) {
-    return new PlaybackModule_ProvideDataSourceFactoryFactory(contextProvider, okHttpClientProvider, youTubeStreamExtractorProvider);
+      Provider<YouTubeStreamExtractor> youTubeStreamExtractorProvider,
+      Provider<HaloPreferences> preferencesProvider) {
+    return new PlaybackModule_ProvideDataSourceFactoryFactory(contextProvider, okHttpClientProvider, youTubeStreamExtractorProvider, preferencesProvider);
   }
 
   public static DataSource.Factory provideDataSourceFactory(Context context,
-      OkHttpClient okHttpClient, YouTubeStreamExtractor youTubeStreamExtractor) {
-    return Preconditions.checkNotNullFromProvides(PlaybackModule.INSTANCE.provideDataSourceFactory(context, okHttpClient, youTubeStreamExtractor));
+      OkHttpClient okHttpClient, YouTubeStreamExtractor youTubeStreamExtractor,
+      HaloPreferences preferences) {
+    return Preconditions.checkNotNullFromProvides(PlaybackModule.INSTANCE.provideDataSourceFactory(context, okHttpClient, youTubeStreamExtractor, preferences));
   }
 }

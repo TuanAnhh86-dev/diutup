@@ -19,6 +19,8 @@ sealed class Screen(val route: String, val title: String, val icon: ImageVector?
     }
 
     companion object {
-        val bottomNavItems = listOf(Home, Search, Library, Settings)
+        val bottomNavItems: List<Screen> by lazy {
+            listOf(Home, Search, Library, Settings)
+        }
     }
 }

@@ -14,8 +14,14 @@ import com.halo.player.core.backup.cloud.GoogleAuthManager
 import com.halo.player.core.backup.cloud.GoogleDriveSyncManager
 import com.halo.player.core.datastore.HaloPreferences
 import com.halo.player.domain.model.AudioQuality
+import com.halo.player.domain.model.AudioSourceType
+import com.halo.player.domain.model.DownloadStatus
 import com.halo.player.domain.repository.AudioRepository
+import com.halo.player.domain.repository.PlaybackRepository
+import com.halo.player.download.JunkCleanupSummary
 import com.halo.player.download.OfflineDownloadManager
+import com.halo.player.integration.youtube.YouTubeAuthHeaderProvider
+import com.halo.player.integration.youtube.YouTubeStreamExtractor
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -39,13 +45,13 @@ class SettingsViewModel @Inject constructor(
     private val preferences: HaloPreferences,
     private val offlineDownloadManager: OfflineDownloadManager,
     private val audioRepository: AudioRepository,
+    private val playbackRepository: PlaybackRepository,
     private val backupManager: BackupManager,
     private val googleAuthManager: GoogleAuthManager,
-    private val googleDriveSyncManager: GoogleDriveSyncManager
+    private val googleDriveSyncManager: GoogleDriveSyncManager,
+    private val youTubeAuthHeaderProvider: YouTubeAuthHeaderProvider,
+    private val youTubeStreamExtractor: YouTubeStreamExtractor
 ) : ViewModel() {
-
-    val isDarkMode: StateFlow<Boolean> = preferences.isDarkModeFlow
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
 
     val seekInterval: StateFlow<Int> = preferences.seekIntervalFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 10)
@@ -78,14 +84,20 @@ class SettingsViewModel @Inject constructor(
     val lastCloudSyncAt: StateFlow<Long> = googleAuthManager.lastCloudSyncAtFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0L)
 
+    val isYouTubeLoggedIn: StateFlow<Boolean> = preferences.isYouTubeLoggedInFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
     private val _offlineStorageBytes = MutableStateFlow(0L)
     val offlineStorageBytes: StateFlow<Long> = _offlineStorageBytes.asStateFlow()
 
+    private val _junkSummary = MutableStateFlow(JunkCleanupSummary())
+    val junkSummary: StateFlow<JunkCleanupSummary> = _junkSummary.asStateFlow()
+
+    private val _isCleaningJunk = MutableStateFlow(false)
+    val isCleaningJunk: StateFlow<Boolean> = _isCleaningJunk.asStateFlow()
+
     private val _isCloudSyncBusy = MutableStateFlow(false)
     val isCloudSyncBusy: StateFlow<Boolean> = _isCloudSyncBusy.asStateFlow()
-
-    private val _backupMessage = MutableStateFlow<String?>(null)
-    val backupMessage: StateFlow<String?> = _backupMessage.asStateFlow()
 
     private val _restoreResult = MutableStateFlow<RestoreResult?>(null)
     val restoreResult: StateFlow<RestoreResult?> = _restoreResult.asStateFlow()
@@ -98,14 +110,35 @@ class SettingsViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             audioRepository.getDownloadedTracks().collectLatest {
-                _offlineStorageBytes.value = offlineDownloadManager.getOfflineStorageBytes()
+                refreshStorageAndJunkInternal()
             }
         }
     }
 
     fun refreshOfflineStorage() {
         viewModelScope.launch {
-            _offlineStorageBytes.value = offlineDownloadManager.getOfflineStorageBytes()
+            offlineDownloadManager.reconcileDownloadedFilesOnDisk()
+            refreshStorageAndJunkInternal()
+        }
+    }
+
+    private suspend fun refreshStorageAndJunkInternal() {
+        val playingId = playbackRepository.playbackState.value.currentTrack?.id.orEmpty()
+        _offlineStorageBytes.value = offlineDownloadManager.getOfflineStorageBytes()
+        _junkSummary.value = offlineDownloadManager.inspectJunkData(excludeTrackId = playingId)
+    }
+
+    fun cleanupJunkFiles() {
+        if (_isCleaningJunk.value) return
+        viewModelScope.launch {
+            _isCleaningJunk.value = true
+            try {
+                val playingId = playbackRepository.playbackState.value.currentTrack?.id.orEmpty()
+                offlineDownloadManager.cleanupJunkData(excludeTrackId = playingId)
+                refreshStorageAndJunkInternal()
+            } finally {
+                _isCleaningJunk.value = false
+            }
         }
     }
 
@@ -130,14 +163,8 @@ class SettingsViewModel @Inject constructor(
     fun clearAllOfflineDownloads(onDone: () -> Unit = {}) {
         viewModelScope.launch {
             offlineDownloadManager.clearAllDownloads()
-            _offlineStorageBytes.value = offlineDownloadManager.getOfflineStorageBytes()
+            refreshStorageAndJunkInternal()
             onDone()
-        }
-    }
-
-    fun setDarkMode(enabled: Boolean) {
-        viewModelScope.launch {
-            preferences.setDarkMode(enabled)
         }
     }
 
@@ -166,26 +193,41 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun redownloadRestoredTracks(trackIds: List<String>) {
-        if (trackIds.isEmpty()) {
-            _restoreResult.value = null
-            return
-        }
+        _restoreResult.value = null
+        val distinctIds = trackIds.distinct()
+        if (distinctIds.isEmpty()) return
         viewModelScope.launch {
             _isCloudSyncBusy.value = true
             try {
-                val tracksToDownload = trackIds.mapNotNull { id -> audioRepository.getTrackById(id) }
+                val tracksToDownload = distinctIds
+                    .mapNotNull { id -> audioRepository.getTrackById(id) }
+                    .filter { track ->
+                        track.sourceType != AudioSourceType.LOCAL &&
+                            !track.hasOfflineCopy &&
+                            track.downloadStatus != DownloadStatus.DOWNLOADED
+                    }
                 if (tracksToDownload.isNotEmpty()) {
                     offlineDownloadManager.downloadTracks(tracksToDownload)
-                    _backupMessage.value = "Đã đưa ${tracksToDownload.size} bài hát vào hàng đợi tải ngoại tuyến"
-                } else {
-                    _backupMessage.value = "Không có bài hát mới cần tải lại"
                 }
-            } catch (e: Exception) {
-                _backupMessage.value = "Không thể xếp hàng tải lại: ${e.localizedMessage ?: "Lỗi"}"
+            } catch (_: Exception) {
             } finally {
-                _restoreResult.value = null
                 _isCloudSyncBusy.value = false
             }
+        }
+    }
+
+    fun onYouTubeLoginSuccess(cookie: String) {
+        if (cookie.isBlank()) return
+        youTubeStreamExtractor.invalidateAllCache()
+        viewModelScope.launch {
+            youTubeAuthHeaderProvider.persistSession(cookie)
+        }
+    }
+
+    fun disconnectYouTube() {
+        youTubeStreamExtractor.invalidateAllCache()
+        viewModelScope.launch {
+            youTubeAuthHeaderProvider.clearPersistedSession()
         }
     }
 
@@ -207,7 +249,6 @@ class SettingsViewModel @Inject constructor(
                 is DriveAuthOutcome.Error -> {
                     pendingCloudAction = PendingCloudAction.NONE
                     _isCloudSyncBusy.value = false
-                    _backupMessage.value = outcome.message
                 }
             }
         }
@@ -233,31 +274,26 @@ class SettingsViewModel @Inject constructor(
                 DriveAuthOutcome.Cancelled -> {
                     pendingCloudAction = PendingCloudAction.NONE
                     _isCloudSyncBusy.value = false
-                    _backupMessage.value = "Đã hủy cấp quyền Google Drive"
                 }
                 is DriveAuthOutcome.Error -> {
                     pendingCloudAction = PendingCloudAction.NONE
                     _isCloudSyncBusy.value = false
-                    _backupMessage.value = outcome.message
                 }
             }
         }
     }
 
     fun signOutGoogle() {
+        youTubeStreamExtractor.invalidateAllCache()
         viewModelScope.launch {
             googleAuthManager.signOut()
+            youTubeAuthHeaderProvider.clearPersistedSession()
             pendingCloudAction = PendingCloudAction.NONE
-            _backupMessage.value = "Đã đăng xuất tài khoản Google"
         }
     }
 
     fun consumeResolutionIntent() {
         _pendingResolutionIntent.value = null
-    }
-
-    fun clearBackupMessage() {
-        _backupMessage.value = null
     }
 
     fun dismissRestoreResult() {
@@ -282,7 +318,6 @@ class SettingsViewModel @Inject constructor(
                 is DriveAuthOutcome.Error -> {
                     pendingCloudAction = PendingCloudAction.NONE
                     _isCloudSyncBusy.value = false
-                    _backupMessage.value = outcome.message
                 }
             }
         }
@@ -309,28 +344,23 @@ class SettingsViewModel @Inject constructor(
             googleAuthManager.ensureStoredAccountProfile(resolvedProfile)
 
             when (action) {
-                PendingCloudAction.SIGN_IN_ONLY, PendingCloudAction.NONE -> {
-                    _backupMessage.value = "Đã kết nối tài khoản Google Drive"
-                }
+                PendingCloudAction.SIGN_IN_ONLY, PendingCloudAction.NONE -> Unit
                 PendingCloudAction.UPLOAD_TO_DRIVE -> {
                     val jsonContent = backupManager.createBackupJson()
                     googleDriveSyncManager.uploadBackup(accessToken, jsonContent)
-                    _backupMessage.value = "Đã sao lưu dữ liệu lên Google Drive thành công"
                 }
                 PendingCloudAction.RESTORE_FROM_DRIVE -> {
                     val jsonContent = googleDriveSyncManager.downloadBackup(accessToken)
-                    if (jsonContent.isNullOrBlank()) {
-                        _backupMessage.value = "Chưa tìm thấy bản sao lưu nào trên Google Drive của bạn"
-                    } else {
+                    if (!jsonContent.isNullOrBlank()) {
                         val result = backupManager.restoreFromJson(jsonContent)
                         _restoreResult.value = result
-                        _offlineStorageBytes.value = offlineDownloadManager.getOfflineStorageBytes()
+                        refreshStorageAndJunkInternal()
                     }
                 }
             }
             pendingCloudAction = PendingCloudAction.NONE
             _isCloudSyncBusy.value = false
-        } catch (unauthorized: DriveUnauthorizedException) {
+        } catch (_: DriveUnauthorizedException) {
             if (allowRetryOn401) {
                 when (val refreshOutcome = googleAuthManager.authorizeDriveAppData()) {
                     is DriveAuthOutcome.Authorized -> {
@@ -348,18 +378,15 @@ class SettingsViewModel @Inject constructor(
                     else -> {
                         pendingCloudAction = PendingCloudAction.NONE
                         _isCloudSyncBusy.value = false
-                        _backupMessage.value = unauthorized.message
                     }
                 }
             } else {
                 pendingCloudAction = PendingCloudAction.NONE
                 _isCloudSyncBusy.value = false
-                _backupMessage.value = unauthorized.message
             }
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             pendingCloudAction = PendingCloudAction.NONE
             _isCloudSyncBusy.value = false
-            _backupMessage.value = "Đồng bộ Google Drive thất bại: ${e.localizedMessage ?: "Lỗi mạng"}"
         }
     }
 

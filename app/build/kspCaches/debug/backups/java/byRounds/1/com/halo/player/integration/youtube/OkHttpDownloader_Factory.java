@@ -27,20 +27,26 @@ import okhttp3.OkHttpClient;
 public final class OkHttpDownloader_Factory implements Factory<OkHttpDownloader> {
   private final Provider<OkHttpClient> clientProvider;
 
-  public OkHttpDownloader_Factory(Provider<OkHttpClient> clientProvider) {
+  private final Provider<YouTubeAuthHeaderProvider> youTubeAuthHeaderProvider;
+
+  public OkHttpDownloader_Factory(Provider<OkHttpClient> clientProvider,
+      Provider<YouTubeAuthHeaderProvider> youTubeAuthHeaderProvider) {
     this.clientProvider = clientProvider;
+    this.youTubeAuthHeaderProvider = youTubeAuthHeaderProvider;
   }
 
   @Override
   public OkHttpDownloader get() {
-    return newInstance(clientProvider.get());
+    return newInstance(clientProvider.get(), youTubeAuthHeaderProvider.get());
   }
 
-  public static OkHttpDownloader_Factory create(Provider<OkHttpClient> clientProvider) {
-    return new OkHttpDownloader_Factory(clientProvider);
+  public static OkHttpDownloader_Factory create(Provider<OkHttpClient> clientProvider,
+      Provider<YouTubeAuthHeaderProvider> youTubeAuthHeaderProvider) {
+    return new OkHttpDownloader_Factory(clientProvider, youTubeAuthHeaderProvider);
   }
 
-  public static OkHttpDownloader newInstance(OkHttpClient client) {
-    return new OkHttpDownloader(client);
+  public static OkHttpDownloader newInstance(OkHttpClient client,
+      YouTubeAuthHeaderProvider youTubeAuthHeaderProvider) {
+    return new OkHttpDownloader(client, youTubeAuthHeaderProvider);
   }
 }

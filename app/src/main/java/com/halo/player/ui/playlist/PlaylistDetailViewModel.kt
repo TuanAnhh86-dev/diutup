@@ -3,6 +3,7 @@ package com.halo.player.ui.playlist
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.halo.player.domain.model.AudioSourceType
 import com.halo.player.domain.model.DownloadStatus
 import com.halo.player.domain.model.Playlist
 import com.halo.player.domain.model.Track
@@ -15,6 +16,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -43,16 +45,8 @@ class PlaylistDetailViewModel @Inject constructor(
         viewModelScope.launch {
             _isRefreshing.value = true
             try {
-                val failedOrBroken = tracks.value.filter { track ->
-                    track.downloadStatus == DownloadStatus.FAILED ||
-                        (!track.localFilePath.isNullOrBlank() && !track.hasOfflineCopy)
-                }
-                for (track in failedOrBroken) {
-                    if (!track.localFilePath.isNullOrBlank() && !java.io.File(track.localFilePath).exists()) {
-                        audioRepository.clearDownload(track.id)
-                    }
-                }
-                delay(550L)
+                offlineDownloadManager.reconcileDownloadedFilesOnDisk()
+                delay(400L)
             } finally {
                 _isRefreshing.value = false
             }
@@ -61,16 +55,29 @@ class PlaylistDetailViewModel @Inject constructor(
 
     fun toggleFavorite(track: Track) {
         viewModelScope.launch {
-            audioRepository.upsertTrackPreservingUserState(track)
+            audioRepository.upsertTrack(track)
             audioRepository.toggleFavorite(track.id, !track.isFavorite)
         }
     }
 
-    fun downloadAll() {
-        val currentTracks = tracks.value
-        if (currentTracks.isEmpty()) return
+    fun downloadAll(visibleTrackIds: Set<String>) {
+        val targetPlaylistId = playlistId
+        if (targetPlaylistId <= 0L || visibleTrackIds.isEmpty()) return
         viewModelScope.launch {
-            offlineDownloadManager.downloadTracks(currentTracks)
+            val playlistTracks = playlistUseCases.getTracksForPlaylist(targetPlaylistId)
+                .first()
+                .distinctBy { it.id }
+                .filter { track ->
+                    track.id in visibleTrackIds &&
+                        track.sourceType != AudioSourceType.LOCAL &&
+                        !track.hasOfflineCopy &&
+                        track.downloadStatus != DownloadStatus.DOWNLOADED &&
+                        track.downloadStatus != DownloadStatus.QUEUED &&
+                        track.downloadStatus != DownloadStatus.DOWNLOADING
+                }
+            if (playlistTracks.isNotEmpty()) {
+                offlineDownloadManager.downloadPlaylistTracks(targetPlaylistId, playlistTracks)
+            }
         }
     }
 
@@ -93,9 +100,11 @@ class PlaylistDetailViewModel @Inject constructor(
     }
 
     fun cancelAllDownloads() {
-        val currentTracks = tracks.value
         viewModelScope.launch {
-            currentTracks.forEach { track ->
+            val playlistTracks = playlistUseCases.getTracksForPlaylist(playlistId)
+                .first()
+                .ifEmpty { tracks.value }
+            playlistTracks.forEach { track ->
                 if (track.downloadStatus == DownloadStatus.QUEUED || track.downloadStatus == DownloadStatus.DOWNLOADING) {
                     offlineDownloadManager.cancelDownload(track.id)
                 }
@@ -117,6 +126,10 @@ class PlaylistDetailViewModel @Inject constructor(
     fun removeTrackFromPlaylist(trackId: String) {
         viewModelScope.launch {
             playlistUseCases.removeTrackFromPlaylist(playlistId, trackId)
+            val track = tracks.value.firstOrNull { it.id == trackId }
+            if (track?.downloadStatus == DownloadStatus.QUEUED || track?.downloadStatus == DownloadStatus.DOWNLOADING) {
+                offlineDownloadManager.cancelDownload(trackId)
+            }
         }
     }
 

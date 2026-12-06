@@ -31,34 +31,51 @@ public final class OfflineDownloadManager_Factory implements Factory<OfflineDown
 
   private final Provider<AudioRepository> audioRepositoryProvider;
 
-  private final Provider<HaloPreferences> preferencesProvider;
+  private final Provider<DownloadSessionTracker> sessionTrackerProvider;
 
-  private final Provider<DownloadEventBus> downloadEventBusProvider;
+  private final Provider<DownloadNotificationHelper> downloadNotificationHelperProvider;
+
+  private final Provider<AudioDownloadExecutor> audioDownloadExecutorProvider;
+
+  private final Provider<DownloadNetworkMonitor> networkMonitorProvider;
+
+  private final Provider<HaloPreferences> preferencesProvider;
 
   public OfflineDownloadManager_Factory(Provider<Context> contextProvider,
       Provider<AudioRepository> audioRepositoryProvider,
-      Provider<HaloPreferences> preferencesProvider,
-      Provider<DownloadEventBus> downloadEventBusProvider) {
+      Provider<DownloadSessionTracker> sessionTrackerProvider,
+      Provider<DownloadNotificationHelper> downloadNotificationHelperProvider,
+      Provider<AudioDownloadExecutor> audioDownloadExecutorProvider,
+      Provider<DownloadNetworkMonitor> networkMonitorProvider,
+      Provider<HaloPreferences> preferencesProvider) {
     this.contextProvider = contextProvider;
     this.audioRepositoryProvider = audioRepositoryProvider;
+    this.sessionTrackerProvider = sessionTrackerProvider;
+    this.downloadNotificationHelperProvider = downloadNotificationHelperProvider;
+    this.audioDownloadExecutorProvider = audioDownloadExecutorProvider;
+    this.networkMonitorProvider = networkMonitorProvider;
     this.preferencesProvider = preferencesProvider;
-    this.downloadEventBusProvider = downloadEventBusProvider;
   }
 
   @Override
   public OfflineDownloadManager get() {
-    return newInstance(contextProvider.get(), audioRepositoryProvider.get(), preferencesProvider.get(), downloadEventBusProvider.get());
+    return newInstance(contextProvider.get(), audioRepositoryProvider.get(), sessionTrackerProvider.get(), downloadNotificationHelperProvider.get(), audioDownloadExecutorProvider.get(), networkMonitorProvider.get(), preferencesProvider.get());
   }
 
   public static OfflineDownloadManager_Factory create(Provider<Context> contextProvider,
       Provider<AudioRepository> audioRepositoryProvider,
-      Provider<HaloPreferences> preferencesProvider,
-      Provider<DownloadEventBus> downloadEventBusProvider) {
-    return new OfflineDownloadManager_Factory(contextProvider, audioRepositoryProvider, preferencesProvider, downloadEventBusProvider);
+      Provider<DownloadSessionTracker> sessionTrackerProvider,
+      Provider<DownloadNotificationHelper> downloadNotificationHelperProvider,
+      Provider<AudioDownloadExecutor> audioDownloadExecutorProvider,
+      Provider<DownloadNetworkMonitor> networkMonitorProvider,
+      Provider<HaloPreferences> preferencesProvider) {
+    return new OfflineDownloadManager_Factory(contextProvider, audioRepositoryProvider, sessionTrackerProvider, downloadNotificationHelperProvider, audioDownloadExecutorProvider, networkMonitorProvider, preferencesProvider);
   }
 
   public static OfflineDownloadManager newInstance(Context context, AudioRepository audioRepository,
-      HaloPreferences preferences, DownloadEventBus downloadEventBus) {
-    return new OfflineDownloadManager(context, audioRepository, preferences, downloadEventBus);
+      DownloadSessionTracker sessionTracker, DownloadNotificationHelper downloadNotificationHelper,
+      AudioDownloadExecutor audioDownloadExecutor, DownloadNetworkMonitor networkMonitor,
+      HaloPreferences preferences) {
+    return new OfflineDownloadManager(context, audioRepository, sessionTracker, downloadNotificationHelper, audioDownloadExecutor, networkMonitor, preferences);
   }
 }

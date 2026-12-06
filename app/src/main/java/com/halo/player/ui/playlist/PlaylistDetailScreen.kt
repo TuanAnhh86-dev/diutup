@@ -3,7 +3,6 @@ package com.halo.player.ui.playlist
 import com.halo.player.ui.components.PlayItPullToRefreshContainer
 import com.halo.player.ui.components.PlayItSoundFeedback
 
-import android.widget.Toast
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -80,19 +79,22 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.halo.player.domain.model.AudioSourceType
 import com.halo.player.domain.model.DownloadStatus
 import com.halo.player.domain.model.Track
+import com.halo.player.ui.components.SleepTimerBottomSheet
 import com.halo.player.ui.components.TrackItem
 import com.halo.player.ui.player.PlaybackViewModel
-import com.halo.player.ui.player.SleepTimerDialog
 import com.halo.player.ui.theme.AccentPrimary
 import com.halo.player.ui.theme.DarkBackground
 import com.halo.player.ui.theme.DarkSurface
 import com.halo.player.ui.theme.DarkSurfaceVariant
+import com.halo.player.ui.theme.ErrorColor
 import com.halo.player.ui.theme.OfflineGreen
 import com.halo.player.ui.theme.TextPrimary
 import com.halo.player.ui.theme.TextSecondary
+import com.halo.player.ui.theme.TrimLetterboxTransformation
 import com.halo.player.ui.theme.formatDurationReadable
 import com.halo.player.ui.theme.rememberArtworkPaletteColor
 import kotlinx.coroutines.delay
@@ -110,7 +112,7 @@ fun PlaylistDetailScreen(
     val playlist by viewModel.playlist.collectAsState()
     val tracks by viewModel.tracks.collectAsState()
     val isRefreshing by viewModel.isRefreshing.collectAsState()
-    val playbackState by playbackViewModel.playbackState.collectAsState()
+    val playbackState by playbackViewModel.playbackUiState.collectAsState()
     val sleepTimerState by playbackViewModel.sleepTimerState.collectAsState()
 
     val displayTracks = remember { mutableStateListOf<Track>() }
@@ -240,6 +242,15 @@ fun PlaylistDetailScreen(
     val heroPalette = rememberArtworkPaletteColor(heroArtwork, AccentPrimary)
 
     val downloadableTracks = displayTracks.filter { it.sourceType != AudioSourceType.LOCAL }
+    val pendingDownloadIds = downloadableTracks
+        .filter {
+            !it.hasOfflineCopy &&
+                it.downloadStatus != DownloadStatus.DOWNLOADED &&
+                it.downloadStatus != DownloadStatus.QUEUED &&
+                it.downloadStatus != DownloadStatus.DOWNLOADING
+        }
+        .map { it.id }
+        .toSet()
     val allDownloaded = downloadableTracks.isNotEmpty() && downloadableTracks.all { it.hasOfflineCopy }
     val anyDownloading = downloadableTracks.any {
         it.downloadStatus == DownloadStatus.QUEUED || it.downloadStatus == DownloadStatus.DOWNLOADING
@@ -285,37 +296,39 @@ fun PlaylistDetailScreen(
                     )
                 }
 
-                if (sleepTimerState.isActive) {
-                    OutlinedButton(
-                        onClick = { showSleepTimerDialog = true },
-                        shape = RoundedCornerShape(20.dp),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Bedtime,
-                            contentDescription = "Hẹn giờ tắt nhạc",
-                            tint = OfflineGreen,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        val label = if (sleepTimerState.remainingSeconds > 0L) {
-                            sleepTimerState.formattedRemaining
-                        } else {
-                            "Hết bài"
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (sleepTimerState.isActive) {
+                        OutlinedButton(
+                            onClick = { showSleepTimerDialog = true },
+                            shape = RoundedCornerShape(20.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Bedtime,
+                                contentDescription = "Hẹn giờ tắt nhạc",
+                                tint = OfflineGreen,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            val label = if (sleepTimerState.remainingSeconds > 0L) {
+                                sleepTimerState.formattedRemaining
+                            } else {
+                                "Hết bài"
+                            }
+                            Text(
+                                text = label,
+                                color = OfflineGreen,
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
+                            )
                         }
-                        Text(
-                            text = label,
-                            color = OfflineGreen,
-                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
-                        )
-                    }
-                } else {
-                    IconButton(onClick = { showSleepTimerDialog = true }) {
-                        Icon(
-                            imageVector = Icons.Rounded.Bedtime,
-                            contentDescription = "Hẹn giờ tắt nhạc",
-                            tint = TextPrimary
-                        )
+                    } else {
+                        IconButton(onClick = { showSleepTimerDialog = true }) {
+                            Icon(
+                                imageVector = Icons.Rounded.Bedtime,
+                                contentDescription = "Hẹn giờ tắt nhạc",
+                                tint = TextPrimary
+                            )
+                        }
                     }
                 }
             }
@@ -369,17 +382,12 @@ fun PlaylistDetailScreen(
                         OutlinedButton(
                             onClick = {
                                 when {
-                                    allDownloaded -> {
-                                        viewModel.deleteAllDownloaded()
-                                        Toast.makeText(context, "Đã xóa các file tải về trong danh sách", Toast.LENGTH_SHORT).show()
-                                    }
+                                    allDownloaded -> Unit
                                     anyDownloading -> {
                                         viewModel.cancelAllDownloads()
-                                        Toast.makeText(context, "Đã hủy tải danh sách", Toast.LENGTH_SHORT).show()
                                     }
                                     else -> {
-                                        viewModel.downloadAll()
-                                        Toast.makeText(context, "Đang tải toàn bộ danh sách để nghe ngoại tuyến", Toast.LENGTH_SHORT).show()
+                                        viewModel.downloadAll(pendingDownloadIds)
                                     }
                                 }
                             },
@@ -512,7 +520,6 @@ fun PlaylistDetailScreen(
                         viewModel.removeTrackFromPlaylist(currentTrackId)
                         playbackViewModel.removeTrackFromActiveQueue(currentTrackId)
                         PlayItSoundFeedback.playSoftTick(context)
-                        Toast.makeText(context, "Đã xóa khỏi playlist", Toast.LENGTH_SHORT).show()
                     }
                 }
 
@@ -576,12 +583,10 @@ fun PlaylistDetailScreen(
                                 },
                                 onDownloadClick = {
                                     when (track.downloadStatus) {
-                                        DownloadStatus.QUEUED, DownloadStatus.DOWNLOADING ->
+                                        DownloadStatus.QUEUED, DownloadStatus.DOWNLOADING -> {
                                             viewModel.cancelDownload(track.id)
-                                        DownloadStatus.DOWNLOADED -> {
-                                            viewModel.deleteDownloadedTrack(track.id)
-                                            Toast.makeText(context, "Đã xóa file tải về", Toast.LENGTH_SHORT).show()
                                         }
+                                        DownloadStatus.DOWNLOADED -> Unit
                                         else -> viewModel.downloadTrack(track)
                                     }
                                 },
@@ -618,7 +623,7 @@ fun PlaylistDetailScreen(
                                                         tint = TextPrimary
                                                     )
                                                 },
-                                                text = { Text("Xóa file đã tải", color = TextPrimary) },
+                                                text = { Text("Xóa tệp đã tải", color = ErrorColor) },
                                                 onClick = {
                                                     menuTrack = null
                                                     viewModel.deleteDownloadedTrack(track.id)
@@ -688,7 +693,7 @@ fun PlaylistDetailScreen(
     }
 
     if (showSleepTimerDialog) {
-        SleepTimerDialog(
+        SleepTimerBottomSheet(
             currentState = sleepTimerState,
             onSetTimer = { minutes, stopAfterTrack ->
                 playbackViewModel.startSleepTimer(minutes, stopAfterTrack)
@@ -705,6 +710,7 @@ fun PlaylistDetailScreen(
 
 @Composable
 private fun PlaylistCoverArtwork(artworkUri: String?) {
+    val context = LocalContext.current
     Box(
         modifier = Modifier
             .size(180.dp)
@@ -721,7 +727,13 @@ private fun PlaylistCoverArtwork(artworkUri: String?) {
             )
         } else {
             AsyncImage(
-                model = artworkUri,
+                model = remember(artworkUri, context) {
+                    ImageRequest.Builder(context)
+                        .data(artworkUri)
+                        .transformations(TrimLetterboxTransformation())
+                        .crossfade(true)
+                        .build()
+                },
                 contentDescription = null,
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop

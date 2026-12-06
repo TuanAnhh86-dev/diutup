@@ -8,13 +8,20 @@ import org.schabi.newpipe.extractor.downloader.Request
 import org.schabi.newpipe.extractor.downloader.Response
 import org.schabi.newpipe.extractor.exceptions.ReCaptchaException
 import java.io.IOException
+import java.nio.charset.StandardCharsets
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
 class OkHttpDownloader @Inject constructor(
-    private val client: OkHttpClient
+    private val client: OkHttpClient,
+    private val youTubeAuthHeaderProvider: YouTubeAuthHeaderProvider
 ) : Downloader() {
+
+    constructor(client: OkHttpClient) : this(
+        client = client,
+        youTubeAuthHeaderProvider = YouTubeAuthHeaderProvider.createForTest()
+    )
 
     @Throws(IOException::class, ReCaptchaException::class)
     override fun execute(request: Request): Response {
@@ -27,14 +34,47 @@ class OkHttpDownloader @Inject constructor(
             .url(url)
 
         var contentType: String? = null
+        var hasUserAgent = false
+        var hasAcceptLanguage = false
+        var clientNameHeader: String? = null
+        var userAgentHeader: String? = null
         for ((headerName, headerValues) in headers) {
             if (headerName.equals("Content-Type", ignoreCase = true)) {
                 contentType = headerValues.firstOrNull()
+            } else if (headerName.equals("User-Agent", ignoreCase = true)) {
+                hasUserAgent = true
+                userAgentHeader = headerValues.firstOrNull()
+            } else if (headerName.equals("Accept-Language", ignoreCase = true)) {
+                hasAcceptLanguage = true
+            } else if (headerName.equals("X-YouTube-Client-Name", ignoreCase = true)) {
+                clientNameHeader = headerValues.firstOrNull()
             }
             for (headerValue in headerValues) {
                 requestBuilder.addHeader(headerName, headerValue)
             }
         }
+        if (!hasUserAgent) {
+            requestBuilder.header("User-Agent", DEFAULT_USER_AGENT)
+            userAgentHeader = DEFAULT_USER_AGENT
+        }
+        if (!hasAcceptLanguage) {
+            requestBuilder.header("Accept-Language", DEFAULT_ACCEPT_LANGUAGE)
+        }
+        val bodyText = if (dataToSend != null &&
+            (contentType == null || contentType.contains("json", ignoreCase = true)) &&
+            dataToSend.size <= 64 * 1024
+        ) {
+            String(dataToSend, StandardCharsets.UTF_8)
+        } else {
+            null
+        }
+        youTubeAuthHeaderProvider.applyAuthHeaders(
+            requestBuilder = requestBuilder,
+            url = url,
+            clientNameHeader = clientNameHeader,
+            userAgent = userAgentHeader,
+            bodyText = bodyText
+        )
 
         val requestBody = when {
             dataToSend != null -> {
@@ -63,5 +103,11 @@ class OkHttpDownloader @Inject constructor(
                 response.request.url.toString()
             )
         }
+    }
+
+    companion object {
+        const val DEFAULT_USER_AGENT =
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+        const val DEFAULT_ACCEPT_LANGUAGE = "vi-VN,vi;q=0.9,en-US;q=0.8,en;q=0.7"
     }
 }

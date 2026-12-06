@@ -5,7 +5,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -46,9 +45,9 @@ class MainActivity : ComponentActivity() {
     private val libraryViewModel: LibraryViewModel by viewModels()
     private val settingsViewModel: SettingsViewModel by viewModels()
 
-    private var sharedYouTubeUrl by mutableStateOf<String?>(null)
     private var navigateToNowPlayingTrigger by mutableIntStateOf(0)
     private var navigateToPlaylistTrigger by mutableStateOf<Pair<Int, Long>?>(null)
+    private var navigateToDownloadedTrigger by mutableIntStateOf(0)
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -69,9 +68,9 @@ class MainActivity : ComponentActivity() {
                     searchViewModel = searchViewModel,
                     libraryViewModel = libraryViewModel,
                     settingsViewModel = settingsViewModel,
-                    initialSharedUrl = sharedYouTubeUrl,
                     navigateToNowPlayingTrigger = navigateToNowPlayingTrigger,
-                    navigateToPlaylistTrigger = navigateToPlaylistTrigger
+                    navigateToPlaylistTrigger = navigateToPlaylistTrigger,
+                    navigateToDownloadedTrigger = navigateToDownloadedTrigger
                 )
             }
         }
@@ -85,6 +84,11 @@ class MainActivity : ComponentActivity() {
 
     private fun handleIncomingIntent(intent: Intent?) {
         if (intent == null) return
+
+        if (intent.getBooleanExtra(EXTRA_OPEN_DOWNLOADED_LIBRARY, false)) {
+            intent.removeExtra(EXTRA_OPEN_DOWNLOADED_LIBRARY)
+            navigateToDownloadedTrigger += 1
+        }
 
         try {
             when (intent.action) {
@@ -102,9 +106,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
-        } catch (e: Exception) {
-            e.printStackTrace()
-            Toast.makeText(this, "Liên kết được chia sẻ không hợp lệ", Toast.LENGTH_SHORT).show()
+        } catch (_: Exception) {
         }
     }
 
@@ -113,42 +115,25 @@ class MainActivity : ComponentActivity() {
         val isPlaylist = YouTubeUrlParser.isPlaylistUrl(text)
 
         if (videoId.isNullOrBlank() && !isPlaylist) {
-            Toast.makeText(this, "Không tìm thấy video YouTube hợp lệ trong liên kết", Toast.LENGTH_SHORT).show()
             return
         }
 
         if (isPlaylist && videoId.isNullOrBlank()) {
-            sharedYouTubeUrl = text
-            Toast.makeText(this, "Play It: Đang nhập Playlist YouTube...", Toast.LENGTH_SHORT).show()
             lifecycleScope.launch {
                 try {
-                    val imported = importYouTubePlaylistUseCase(text, autoDownload = false)
+                    val imported = importYouTubePlaylistUseCase(text)
                     if (imported != null) {
                         val nextSeq = (navigateToPlaylistTrigger?.first ?: 0) + 1
                         navigateToPlaylistTrigger = nextSeq to imported.playlistId
                         playbackViewModel.playQueue(imported.tracks, 0)
-                    } else {
-                        Toast.makeText(
-                            this@MainActivity,
-                            "Không tìm thấy bài hát trong Playlist YouTube",
-                            Toast.LENGTH_SHORT
-                        ).show()
                     }
-                } catch (e: Exception) {
-                    e.printStackTrace()
-                    Toast.makeText(
-                        this@MainActivity,
-                        "Lỗi nhập Playlist: ${e.localizedMessage ?: "Kiểm tra kết nối mạng"}",
-                        Toast.LENGTH_SHORT
-                    ).show()
+                } catch (_: Exception) {
                 }
             }
             return
         }
 
         val fullUrl = "https://www.youtube.com/watch?v=$videoId"
-        sharedYouTubeUrl = fullUrl
-        Toast.makeText(this, "Play It: Đang trích xuất âm thanh YouTube...", Toast.LENGTH_SHORT).show()
 
         lifecycleScope.launch {
             try {
@@ -156,20 +141,8 @@ class MainActivity : ComponentActivity() {
                 if (track != null) {
                     playbackViewModel.playTrack(track)
                     navigateToNowPlayingTrigger += 1
-                } else {
-                    Toast.makeText(
-                        this@MainActivity,
-                        "Không thể trích xuất luồng âm thanh YouTube",
-                        Toast.LENGTH_SHORT
-                    ).show()
                 }
-            } catch (e: Exception) {
-                e.printStackTrace()
-                Toast.makeText(
-                    this@MainActivity,
-                    "Lỗi xử lý liên kết YouTube: ${e.localizedMessage ?: "Không xác định"}",
-                    Toast.LENGTH_SHORT
-                ).show()
+            } catch (_: Exception) {
             }
         }
     }
@@ -185,5 +158,9 @@ class MainActivity : ComponentActivity() {
                 notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
         }
+    }
+
+    companion object {
+        const val EXTRA_OPEN_DOWNLOADED_LIBRARY = "extra_open_downloaded_library"
     }
 }

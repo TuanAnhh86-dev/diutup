@@ -3,7 +3,6 @@ package com.halo.player.ui.settings
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -28,12 +27,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.BubbleChart
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.CleaningServices
 import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.material.icons.rounded.CloudUpload
-import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.FastForward
 import androidx.compose.material.icons.rounded.GraphicEq
@@ -55,9 +56,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
-import androidx.compose.material3.Snackbar
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -89,6 +87,8 @@ import coil.compose.AsyncImage
 import com.halo.player.core.backup.cloud.GoogleAccountInfo
 import com.halo.player.domain.model.AudioQuality
 import com.halo.player.overlay.PlayItFloatingBubbleService
+import com.halo.player.ui.components.YouTubeLoginDialog
+import com.halo.player.ui.components.clearYouTubeWebViewCookies
 import com.halo.player.ui.player.SpeedSelectionDialog
 import com.halo.player.ui.theme.AccentPrimary
 import com.halo.player.ui.theme.DarkBackground
@@ -111,7 +111,6 @@ fun SettingsScreen(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
 
-    val isDarkMode by settingsViewModel.isDarkMode.collectAsState()
     val seekInterval by settingsViewModel.seekInterval.collectAsState()
     val defaultPlaybackSpeed by settingsViewModel.defaultPlaybackSpeed.collectAsState()
     val pauseOnHeadphoneDisconnect by settingsViewModel.pauseOnHeadphoneDisconnect.collectAsState()
@@ -123,14 +122,15 @@ fun SettingsScreen(
     val wifiOnlyDownload by settingsViewModel.wifiOnlyDownload.collectAsState()
     val downloadedCount by settingsViewModel.downloadedCount.collectAsState()
     val offlineStorageBytes by settingsViewModel.offlineStorageBytes.collectAsState()
+    val junkSummary by settingsViewModel.junkSummary.collectAsState()
+    val isCleaningJunk by settingsViewModel.isCleaningJunk.collectAsState()
     val googleAccount by settingsViewModel.googleAccount.collectAsState()
     val lastCloudSyncAt by settingsViewModel.lastCloudSyncAt.collectAsState()
     val isCloudSyncBusy by settingsViewModel.isCloudSyncBusy.collectAsState()
-    val backupMessage by settingsViewModel.backupMessage.collectAsState()
     val restoreResult by settingsViewModel.restoreResult.collectAsState()
     val pendingResolutionIntent by settingsViewModel.pendingResolutionIntent.collectAsState()
-
-    val snackbarHostState = remember { SnackbarHostState() }
+    val isYouTubeLoggedIn by settingsViewModel.isYouTubeLoggedIn.collectAsState()
+    var showYouTubeLoginDialog by remember { mutableStateOf(false) }
 
     val driveResolutionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartIntentSenderForResult()
@@ -146,17 +146,11 @@ fun SettingsScreen(
         }
     }
 
-    LaunchedEffect(backupMessage) {
-        backupMessage?.let { message ->
-            settingsViewModel.clearBackupMessage()
-            snackbarHostState.showSnackbar(message)
-        }
-    }
-
     var pendingOverlayEnable by remember { mutableStateOf(false) }
     var showSpeedDialog by remember { mutableStateOf(false) }
     var showQualityDialog by remember { mutableStateOf(false) }
     var showClearDownloadsDialog by remember { mutableStateOf(false) }
+    var showCleanupJunkDialog by remember { mutableStateOf(false) }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -167,7 +161,6 @@ fun SettingsScreen(
                     if (Settings.canDrawOverlays(context)) {
                         settingsViewModel.setFloatingBubbleEnabled(true)
                         PlayItFloatingBubbleService.start(context)
-                        Toast.makeText(context, "Đã bật cửa sổ điều khiển nổi", Toast.LENGTH_SHORT).show()
                     }
                 }
             }
@@ -206,7 +199,7 @@ fun SettingsScreen(
             ) {
                 SettingsSwitchRow(
                     icon = Icons.Rounded.BubbleChart,
-                    title = "Cửa sổ điều khiển nổi (Floating Bubble)",
+                    title = "Cửa sổ điều khiển nổi",
                     subtitle = "Hiển thị nút nổi điều khiển phát nhạc nhanh trên mọi ứng dụng",
                     checked = floatingBubbleEnabled || isBubbleActuallyRunning,
                     onCheckedChange = { enabled ->
@@ -216,11 +209,6 @@ fun SettingsScreen(
                                 PlayItFloatingBubbleService.start(context)
                             } else {
                                 pendingOverlayEnable = true
-                                Toast.makeText(
-                                    context,
-                                    "Vui lòng cấp quyền hiển thị trên ứng dụng khác",
-                                    Toast.LENGTH_LONG
-                                ).show()
                                 val intent = Intent(
                                     Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                                     Uri.parse("package:${context.packageName}")
@@ -300,41 +288,88 @@ fun SettingsScreen(
                         }
                     }
                 }
+                HorizontalDivider(color = DividerColor)
+                val junkDetailText = if (junkSummary.hasAnyJunk) {
+                    buildList {
+                        if (junkSummary.hiddenTrackCount > 0) add("${junkSummary.hiddenTrackCount} bài ẩn")
+                        if (junkSummary.ghostDownloadCount > 0) add("${junkSummary.ghostDownloadCount} bản ghi mất file")
+                        if (junkSummary.strayFileCount > 0) {
+                            val strayMb = String.format(Locale.US, "%.2f MB", junkSummary.strayBytes / (1024.0 * 1024.0))
+                            add("${junkSummary.strayFileCount} tệp rác ($strayMb)")
+                        }
+                    }.joinToString(" • ")
+                } else {
+                    "Bộ nhớ sạch • Không có bài ẩn hay tệp rác"
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.CleaningServices,
+                        contentDescription = null,
+                        tint = OfflineGreen,
+                        modifier = Modifier.size(24.dp)
+                    )
+                    Spacer(modifier = Modifier.width(14.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Dọn dẹp bài ẩn & tệp tạm",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = TextPrimary
+                        )
+                        Text(
+                            text = junkDetailText,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = TextSecondary
+                        )
+                    }
+                    TextButton(
+                        enabled = !isCleaningJunk,
+                        onClick = { showCleanupJunkDialog = true }
+                    ) {
+                        if (isCleaningJunk) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(16.dp),
+                                strokeWidth = 2.dp,
+                                color = OfflineGreen
+                            )
+                        } else {
+                            Text(
+                                text = "Xóa file rác",
+                                color = if (junkSummary.hasAnyJunk) OfflineGreen else TextSecondary,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+                }
             }
             Spacer(modifier = Modifier.height(20.dp))
         }
 
-        // Section: Sao lưu & Đồng bộ dữ liệu (Google Drive Cloud)
+        // Section: Tài khoản Google (Drive Sync + YouTube)
         item {
-            SettingsSectionTitle("Sao lưu & Đồng bộ dữ liệu")
-            BackupAndSyncCard(
+            SettingsSectionTitle("Tài khoản Google")
+            GoogleAccountUnifiedCard(
                 googleAccount = googleAccount,
                 lastCloudSyncAt = lastCloudSyncAt,
                 isCloudSyncBusy = isCloudSyncBusy,
+                isYouTubeLoggedIn = isYouTubeLoggedIn,
                 onSignInGoogle = { settingsViewModel.signInWithGoogle(context) },
                 onBackupToDrive = { settingsViewModel.backupToGoogleDrive(context) },
                 onRestoreFromDrive = { settingsViewModel.restoreFromGoogleDrive(context) },
-                onSignOutGoogle = { settingsViewModel.signOutGoogle() }
+                onConnectYouTube = { showYouTubeLoginDialog = true },
+                onDisconnectYouTube = {
+                    clearYouTubeWebViewCookies()
+                    settingsViewModel.disconnectYouTube()
+                },
+                onSignOutAll = {
+                    clearYouTubeWebViewCookies()
+                    settingsViewModel.signOutGoogle()
+                }
             )
-            Spacer(modifier = Modifier.height(20.dp))
-        }
-
-        // Section: Giao diện
-        item {
-            SettingsSectionTitle("Giao diện")
-            Card(
-                colors = CardDefaults.cardColors(containerColor = DarkSurface),
-                shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                SettingsSwitchRow(
-                    icon = Icons.Rounded.DarkMode,
-                    title = "Chế độ nền tối (Dark mode)",
-                    subtitle = "Tối ưu hiển thị, tiết kiệm pin tối đa",
-                    checked = isDarkMode,
-                    onCheckedChange = { settingsViewModel.setDarkMode(it) }
-                )
-            }
             Spacer(modifier = Modifier.height(20.dp))
         }
 
@@ -404,21 +439,6 @@ fun SettingsScreen(
             }
         }
     }
-
-        SnackbarHost(
-            hostState = snackbarHostState,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(horizontal = 16.dp, vertical = 12.dp)
-        ) { data ->
-            Snackbar(
-                snackbarData = data,
-                containerColor = DarkSurfaceVariant,
-                contentColor = TextPrimary,
-                actionColor = OfflineGreen,
-                shape = RoundedCornerShape(12.dp)
-            )
-        }
     }
 
     restoreResult?.let { result ->
@@ -428,7 +448,7 @@ fun SettingsScreen(
             text = {
                 val baseMsg = "Đã khôi phục ${result.restoredPlaylistsCount} playlist và ${result.restoredTracksCount} bài hát."
                 val offlineMsg = if (result.pendingOfflineTrackIds.isNotEmpty()) {
-                    "\n\nCó ${result.pendingOfflineTrackIds.size} bài hát YouTube chưa có sẵn file trên máy. Bạn có muốn tải lại để nghe ngoại tuyến ngay không?"
+                    "\n\nCó ${result.pendingOfflineTrackIds.size} bài hát từng tải ngoại tuyến trước đây chưa có sẵn file trên máy. Bạn có muốn tải lại để nghe ngoại tuyến ngay không?"
                 } else {
                     "\n\nCài đặt và toàn bộ danh sách của bạn đã được cập nhật."
                 }
@@ -503,9 +523,7 @@ fun SettingsScreen(
                 TextButton(
                     onClick = {
                         showClearDownloadsDialog = false
-                        settingsViewModel.clearAllOfflineDownloads {
-                            Toast.makeText(context, "Đã xóa toàn bộ file ngoại tuyến", Toast.LENGTH_SHORT).show()
-                        }
+                        settingsViewModel.clearAllOfflineDownloads()
                     }
                 ) {
                     Text("Xóa hết", color = ErrorColor, fontWeight = FontWeight.Bold)
@@ -513,6 +531,51 @@ fun SettingsScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showClearDownloadsDialog = false }) {
+                    Text("Hủy", color = TextSecondary)
+                }
+            },
+            containerColor = DarkSurfaceVariant
+        )
+    }
+
+    if (showYouTubeLoginDialog) {
+        YouTubeLoginDialog(
+            prefillEmail = googleAccount?.email,
+            onLoginSuccess = { cookie ->
+                showYouTubeLoginDialog = false
+                settingsViewModel.onYouTubeLoginSuccess(cookie)
+            },
+            onDismiss = { showYouTubeLoginDialog = false }
+        )
+    }
+
+    if (showCleanupJunkDialog) {
+        AlertDialog(
+            onDismissRequest = { showCleanupJunkDialog = false },
+            title = { Text("Xóa file rác & bài hát ẩn?", color = TextPrimary) },
+            text = {
+                val summaryLine = if (junkSummary.hasAnyJunk) {
+                    "Phát hiện ${junkSummary.hiddenTrackCount} bài ẩn (không thuộc Playlist, Yêu thích hay Đã tải), ${junkSummary.ghostDownloadCount} bản ghi mất file và ${junkSummary.strayFileCount} tệp tạm/mồ côi."
+                } else {
+                    "Hệ thống sẽ quét và đồng bộ lại toàn bộ bản ghi ngoại tuyến với bộ nhớ máy."
+                }
+                Text(
+                    text = "$summaryLine\n\nToàn bộ Playlist, Yêu thích và nhạc đã tải ngoại tuyến hợp lệ vẫn được giữ nguyên.",
+                    color = TextSecondary
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showCleanupJunkDialog = false
+                        settingsViewModel.cleanupJunkFiles()
+                    }
+                ) {
+                    Text("Xóa file rác", color = OfflineGreen, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showCleanupJunkDialog = false }) {
                     Text("Hủy", color = TextSecondary)
                 }
             },
@@ -605,14 +668,17 @@ private fun AudioQualitySelectionDialog(
 }
 
 @Composable
-private fun BackupAndSyncCard(
+private fun GoogleAccountUnifiedCard(
     googleAccount: GoogleAccountInfo?,
     lastCloudSyncAt: Long,
     isCloudSyncBusy: Boolean,
+    isYouTubeLoggedIn: Boolean,
     onSignInGoogle: () -> Unit,
     onBackupToDrive: () -> Unit,
     onRestoreFromDrive: () -> Unit,
-    onSignOutGoogle: () -> Unit
+    onConnectYouTube: () -> Unit,
+    onDisconnectYouTube: () -> Unit,
+    onSignOutAll: () -> Unit
 ) {
     val actionsEnabled = !isCloudSyncBusy
 
@@ -640,13 +706,13 @@ private fun BackupAndSyncCard(
                     )
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Đồng bộ Google Drive (AppData)",
+                            text = "Đồng bộ Google Drive & YouTube",
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                             color = TextPrimary
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = "Miễn phí, lưu an toàn trên Google Drive riêng của bạn — cài lại app không mất Playlist",
+                            text = "Sao lưu Playlist lên Google Drive riêng và kích hoạt phiên YouTube dùng chung một tài khoản.",
                             style = MaterialTheme.typography.bodySmall,
                             color = TextSecondary,
                             lineHeight = 16.sp
@@ -679,7 +745,48 @@ private fun BackupAndSyncCard(
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Đăng nhập Google để đồng bộ Drive", fontWeight = FontWeight.Bold)
+                        Text("Đăng nhập Google", fontWeight = FontWeight.Bold)
+                    }
+                }
+
+                HorizontalDivider(color = DividerColor)
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(
+                            imageVector = if (isYouTubeLoggedIn) Icons.Rounded.CheckCircle else Icons.Rounded.AccountCircle,
+                            contentDescription = null,
+                            tint = if (isYouTubeLoggedIn) OfflineGreen else TextSecondary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = if (isYouTubeLoggedIn) "YouTube: Đã kích hoạt" else "YouTube: Chưa kích hoạt",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (isYouTubeLoggedIn) OfflineGreen else TextSecondary
+                        )
+                    }
+                    if (!isYouTubeLoggedIn) {
+                        TextButton(
+                            onClick = onConnectYouTube,
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                        ) {
+                            Text("Đăng nhập", color = OfflineGreen, fontWeight = FontWeight.SemiBold)
+                        }
+                    } else {
+                        TextButton(
+                            onClick = onDisconnectYouTube,
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                        ) {
+                            Text("Ngắt kết nối", color = ErrorColor)
+                        }
                     }
                 }
             } else {
@@ -727,22 +834,10 @@ private fun BackupAndSyncCard(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
-                        val syncText = if (lastCloudSyncAt > 0L) {
-                            val formatted = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
-                                .format(Date(lastCloudSyncAt))
-                            "Lần đồng bộ cuối: $formatted"
-                        } else {
-                            "Lần đồng bộ cuối: Chưa đồng bộ"
-                        }
-                        Text(
-                            text = syncText,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = OfflineGreen
-                        )
                     }
 
                     TextButton(
-                        onClick = onSignOutGoogle,
+                        onClick = onSignOutAll,
                         enabled = actionsEnabled
                     ) {
                         Icon(
@@ -753,6 +848,82 @@ private fun BackupAndSyncCard(
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text("Đăng xuất", color = ErrorColor, style = MaterialTheme.typography.labelMedium)
+                    }
+                }
+
+                HorizontalDivider(color = DividerColor)
+
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    val syncSuffix = if (lastCloudSyncAt > 0L) {
+                        val formatted = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
+                            .format(Date(lastCloudSyncAt))
+                        " • Đồng bộ $formatted"
+                    } else {
+                        ""
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.CheckCircle,
+                            contentDescription = null,
+                            tint = OfflineGreen,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = "Google Drive: Đã kết nối$syncSuffix",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = OfflineGreen
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(
+                                imageVector = if (isYouTubeLoggedIn) Icons.Rounded.CheckCircle else Icons.Rounded.AccountCircle,
+                                contentDescription = null,
+                                tint = if (isYouTubeLoggedIn) OfflineGreen else TextSecondary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Text(
+                                text = if (isYouTubeLoggedIn) "YouTube: Đã kích hoạt" else "YouTube: Chưa kích hoạt",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (isYouTubeLoggedIn) OfflineGreen else TextSecondary
+                            )
+                        }
+                        if (!isYouTubeLoggedIn) {
+                            TextButton(
+                                onClick = onConnectYouTube,
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+                            ) {
+                                Text(
+                                    text = "Kích hoạt ngay",
+                                    color = OfflineGreen,
+                                    fontWeight = FontWeight.SemiBold,
+                                    style = MaterialTheme.typography.labelMedium
+                                )
+                            }
+                        } else {
+                            TextButton(
+                                onClick = onDisconnectYouTube,
+                                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+                            ) {
+                                Text(
+                                    text = "Ngắt YouTube",
+                                    color = TextSecondary,
+                                    style = MaterialTheme.typography.labelMedium
+                                )
+                            }
+                        }
                     }
                 }
 

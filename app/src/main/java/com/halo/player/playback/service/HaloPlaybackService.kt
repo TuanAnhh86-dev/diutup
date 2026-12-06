@@ -58,6 +58,7 @@ class HaloPlaybackService : MediaSessionService() {
         const val CMD_PLAY_CURRENT_QUEUE = "com.halo.player.CMD_PLAY_CURRENT_QUEUE"
         const val CMD_SET_VOLUME = "com.halo.player.CMD_SET_VOLUME"
         const val CMD_TOGGLE_FAVORITE = "com.halo.player.CMD_TOGGLE_FAVORITE"
+        const val CMD_TOGGLE_SHUFFLE = "com.halo.player.CMD_TOGGLE_SHUFFLE"
         const val CMD_DISMISS_PLAYER = "com.halo.player.CMD_DISMISS_PLAYER"
         const val CMD_MOVE_QUEUE_ITEM = "com.halo.player.CMD_MOVE_QUEUE_ITEM"
         const val CMD_REMOVE_QUEUE_ITEM = "com.halo.player.CMD_REMOVE_QUEUE_ITEM"
@@ -76,15 +77,15 @@ class HaloPlaybackService : MediaSessionService() {
         super.onCreate()
         createNotificationChannel()
 
-        val notificationProvider = DefaultMediaNotificationProvider.Builder(this)
+        val provider = DefaultMediaNotificationProvider.Builder(this)
             .setNotificationId(NOTIFICATION_ID)
             .setChannelId(CHANNEL_ID)
             .setChannelName(R.string.channel_name)
             .build()
             .apply {
-                setSmallIcon(R.drawable.ic_play)
+                setSmallIcon(R.drawable.ic_music_note)
             }
-        setMediaNotificationProvider(notificationProvider)
+        setMediaNotificationProvider(provider)
 
         val sessionActivityPendingIntent = PendingIntent.getActivity(
             this,
@@ -105,15 +106,17 @@ class HaloPlaybackService : MediaSessionService() {
                     .add(SessionCommand(CMD_PLAY_CURRENT_QUEUE, Bundle.EMPTY))
                     .add(SessionCommand(CMD_SET_VOLUME, Bundle.EMPTY))
                     .add(SessionCommand(CMD_TOGGLE_FAVORITE, Bundle.EMPTY))
+                    .add(SessionCommand(CMD_TOGGLE_SHUFFLE, Bundle.EMPTY))
                     .add(SessionCommand(CMD_DISMISS_PLAYER, Bundle.EMPTY))
                     .add(SessionCommand(CMD_MOVE_QUEUE_ITEM, Bundle.EMPTY))
                     .add(SessionCommand(CMD_REMOVE_QUEUE_ITEM, Bundle.EMPTY))
                     .build()
 
-                val isFav = playerManager.playbackState.value.currentTrack?.isFavorite ?: false
+                val pbState = playerManager.playbackState.value
+                val isFav = pbState.currentTrack?.isFavorite ?: false
                 return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
                     .setAvailableSessionCommands(sessionCommands)
-                    .setCustomLayout(buildCustomLayout(isFav))
+                    .setCustomLayout(buildCustomLayout(isFav, pbState.isShuffle))
                     .build()
             }
 
@@ -143,16 +146,24 @@ class HaloPlaybackService : MediaSessionService() {
                         if (track != null) {
                             val nextFavorite = !track.isFavorite
                             playerManager.updateTrackFavorite(track.id, nextFavorite)
-                            session.setCustomLayout(buildCustomLayout(nextFavorite))
+                            session.setCustomLayout(
+                                buildCustomLayout(nextFavorite, playerManager.playbackState.value.isShuffle)
+                            )
                             serviceScope.launch {
-                                audioRepository.upsertTrackPreservingUserState(track)
+                                audioRepository.upsertTrack(track)
                                 audioRepository.toggleFavorite(track.id, nextFavorite)
                             }
                         }
                     }
+                    CMD_TOGGLE_SHUFFLE -> {
+                        playerManager.toggleShuffle()
+                        val pbState = playerManager.playbackState.value
+                        val isFav = pbState.currentTrack?.isFavorite ?: false
+                        session.setCustomLayout(buildCustomLayout(isFav, pbState.isShuffle))
+                    }
                     CMD_DISMISS_PLAYER -> {
                         playerManager.stop()
-                        session.setCustomLayout(buildCustomLayout(false))
+                        session.setCustomLayout(buildCustomLayout(false, false))
                         runCatching {
                             ServiceCompat.stopForeground(
                                 this@HaloPlaybackService,
@@ -183,7 +194,7 @@ class HaloPlaybackService : MediaSessionService() {
         mediaSession = MediaSession.Builder(this, playerManager.exoPlayer)
             .setSessionActivity(sessionActivityPendingIntent)
             .setBitmapLoader(coilBitmapLoader)
-            .setCustomLayout(buildCustomLayout(false))
+            .setCustomLayout(buildCustomLayout(false, false))
             .setCallback(sessionCallback)
             .build()
 
@@ -201,7 +212,7 @@ class HaloPlaybackService : MediaSessionService() {
         }
     }
 
-    private fun buildCustomLayout(isFavorite: Boolean): List<CommandButton> {
+    private fun buildCustomLayout(isFavorite: Boolean, isShuffle: Boolean): List<CommandButton> {
         val iconConstant = if (isFavorite) {
             CommandButton.ICON_HEART_FILLED
         } else {
@@ -221,7 +232,17 @@ class HaloPlaybackService : MediaSessionService() {
             .setSlots(CommandButton.SLOT_FORWARD_SECONDARY)
             .build()
 
-        return listOf(favoriteButton)
+        val shuffleIconRes = if (isShuffle) R.drawable.ic_shuffle else R.drawable.ic_shuffle_off
+        val shuffleButton = CommandButton.Builder(
+            if (isShuffle) CommandButton.ICON_SHUFFLE_ON else CommandButton.ICON_SHUFFLE_OFF
+        )
+            .setSessionCommand(SessionCommand(CMD_TOGGLE_SHUFFLE, Bundle.EMPTY))
+            .setCustomIconResId(shuffleIconRes)
+            .setDisplayName("Ngẫu nhiên")
+            .setSlots(CommandButton.SLOT_BACK_SECONDARY)
+            .build()
+
+        return listOf(favoriteButton, shuffleButton)
     }
 
     private fun observePlaybackState() {
@@ -249,13 +270,18 @@ class HaloPlaybackService : MediaSessionService() {
                 .map { it.currentTrack?.id }
                 .distinctUntilChanged()
 
-            combine(favoriteIdsFlow, currentTrackIdFlow) { favoriteIds, currentTrackId ->
+            val shuffleFlow = playerManager.playbackState
+                .map { it.isShuffle }
+                .distinctUntilChanged()
+
+            combine(favoriteIdsFlow, currentTrackIdFlow, shuffleFlow) { favoriteIds, currentTrackId, isShuffle ->
                 playerManager.syncFavoriteIds(favoriteIds)
-                currentTrackId != null && currentTrackId in favoriteIds
+                val isFav = currentTrackId != null && currentTrackId in favoriteIds
+                isFav to isShuffle
             }
                 .distinctUntilChanged()
-                .collectLatest { isFavorite ->
-                    mediaSession?.setCustomLayout(buildCustomLayout(isFavorite))
+                .collectLatest { (isFavorite, isShuffle) ->
+                    mediaSession?.setCustomLayout(buildCustomLayout(isFavorite, isShuffle))
                 }
         }
 

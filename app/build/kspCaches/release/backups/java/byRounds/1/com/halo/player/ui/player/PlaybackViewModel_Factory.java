@@ -1,10 +1,13 @@
 package com.halo.player.ui.player;
 
+import com.halo.player.core.datastore.HaloPreferences;
 import com.halo.player.domain.repository.AudioRepository;
 import com.halo.player.domain.repository.PlaybackRepository;
 import com.halo.player.domain.usecase.PlayQueueUseCase;
 import com.halo.player.domain.usecase.PlayTrackUseCase;
 import com.halo.player.download.OfflineDownloadManager;
+import com.halo.player.integration.youtube.YouTubeAuthHeaderProvider;
+import com.halo.player.integration.youtube.YouTubeStreamExtractor;
 import com.halo.player.smart.timer.SleepTimerManager;
 import dagger.internal.DaggerGenerated;
 import dagger.internal.Factory;
@@ -42,23 +45,35 @@ public final class PlaybackViewModel_Factory implements Factory<PlaybackViewMode
 
   private final Provider<OfflineDownloadManager> offlineDownloadManagerProvider;
 
+  private final Provider<HaloPreferences> preferencesProvider;
+
+  private final Provider<YouTubeAuthHeaderProvider> youTubeAuthHeaderProvider;
+
+  private final Provider<YouTubeStreamExtractor> youTubeStreamExtractorProvider;
+
   public PlaybackViewModel_Factory(Provider<PlaybackRepository> playbackRepositoryProvider,
       Provider<SleepTimerManager> sleepTimerManagerProvider,
       Provider<PlayTrackUseCase> playTrackUseCaseProvider,
       Provider<PlayQueueUseCase> playQueueUseCaseProvider,
       Provider<AudioRepository> audioRepositoryProvider,
-      Provider<OfflineDownloadManager> offlineDownloadManagerProvider) {
+      Provider<OfflineDownloadManager> offlineDownloadManagerProvider,
+      Provider<HaloPreferences> preferencesProvider,
+      Provider<YouTubeAuthHeaderProvider> youTubeAuthHeaderProvider,
+      Provider<YouTubeStreamExtractor> youTubeStreamExtractorProvider) {
     this.playbackRepositoryProvider = playbackRepositoryProvider;
     this.sleepTimerManagerProvider = sleepTimerManagerProvider;
     this.playTrackUseCaseProvider = playTrackUseCaseProvider;
     this.playQueueUseCaseProvider = playQueueUseCaseProvider;
     this.audioRepositoryProvider = audioRepositoryProvider;
     this.offlineDownloadManagerProvider = offlineDownloadManagerProvider;
+    this.preferencesProvider = preferencesProvider;
+    this.youTubeAuthHeaderProvider = youTubeAuthHeaderProvider;
+    this.youTubeStreamExtractorProvider = youTubeStreamExtractorProvider;
   }
 
   @Override
   public PlaybackViewModel get() {
-    return newInstance(playbackRepositoryProvider.get(), sleepTimerManagerProvider.get(), playTrackUseCaseProvider.get(), playQueueUseCaseProvider.get(), audioRepositoryProvider.get(), offlineDownloadManagerProvider.get());
+    return newInstance(playbackRepositoryProvider.get(), sleepTimerManagerProvider.get(), playTrackUseCaseProvider.get(), playQueueUseCaseProvider.get(), audioRepositoryProvider.get(), offlineDownloadManagerProvider.get(), preferencesProvider.get(), youTubeAuthHeaderProvider.get(), youTubeStreamExtractorProvider.get());
   }
 
   public static PlaybackViewModel_Factory create(
@@ -67,14 +82,19 @@ public final class PlaybackViewModel_Factory implements Factory<PlaybackViewMode
       Provider<PlayTrackUseCase> playTrackUseCaseProvider,
       Provider<PlayQueueUseCase> playQueueUseCaseProvider,
       Provider<AudioRepository> audioRepositoryProvider,
-      Provider<OfflineDownloadManager> offlineDownloadManagerProvider) {
-    return new PlaybackViewModel_Factory(playbackRepositoryProvider, sleepTimerManagerProvider, playTrackUseCaseProvider, playQueueUseCaseProvider, audioRepositoryProvider, offlineDownloadManagerProvider);
+      Provider<OfflineDownloadManager> offlineDownloadManagerProvider,
+      Provider<HaloPreferences> preferencesProvider,
+      Provider<YouTubeAuthHeaderProvider> youTubeAuthHeaderProvider,
+      Provider<YouTubeStreamExtractor> youTubeStreamExtractorProvider) {
+    return new PlaybackViewModel_Factory(playbackRepositoryProvider, sleepTimerManagerProvider, playTrackUseCaseProvider, playQueueUseCaseProvider, audioRepositoryProvider, offlineDownloadManagerProvider, preferencesProvider, youTubeAuthHeaderProvider, youTubeStreamExtractorProvider);
   }
 
   public static PlaybackViewModel newInstance(PlaybackRepository playbackRepository,
       SleepTimerManager sleepTimerManager, PlayTrackUseCase playTrackUseCase,
       PlayQueueUseCase playQueueUseCase, AudioRepository audioRepository,
-      OfflineDownloadManager offlineDownloadManager) {
-    return new PlaybackViewModel(playbackRepository, sleepTimerManager, playTrackUseCase, playQueueUseCase, audioRepository, offlineDownloadManager);
+      OfflineDownloadManager offlineDownloadManager, HaloPreferences preferences,
+      YouTubeAuthHeaderProvider youTubeAuthHeaderProvider,
+      YouTubeStreamExtractor youTubeStreamExtractor) {
+    return new PlaybackViewModel(playbackRepository, sleepTimerManager, playTrackUseCase, playQueueUseCase, audioRepository, offlineDownloadManager, preferences, youTubeAuthHeaderProvider, youTubeStreamExtractor);
   }
 }

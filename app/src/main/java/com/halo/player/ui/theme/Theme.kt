@@ -1,7 +1,7 @@
 package com.halo.player.ui.theme
 
 import android.app.Activity
-import androidx.compose.foundation.isSystemInDarkTheme
+import android.os.Build
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
@@ -26,7 +26,6 @@ private val DarkColorScheme = darkColorScheme(
 
 @Composable
 fun HaloPlayerTheme(
-    darkTheme: Boolean = true, // Ưu tiên Dark-first theo thiết kế Master Prompt
     content: @Composable () -> Unit
 ) {
     val colorScheme = DarkColorScheme
@@ -34,7 +33,10 @@ fun HaloPlayerTheme(
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as Activity).window
-            window.statusBarColor = colorScheme.background.toArgb()
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+                @Suppress("DEPRECATION")
+                window.statusBarColor = colorScheme.background.toArgb()
+            }
             WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = false
         }
     }

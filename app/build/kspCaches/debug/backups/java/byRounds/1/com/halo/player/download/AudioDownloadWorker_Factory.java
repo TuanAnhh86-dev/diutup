@@ -4,13 +4,11 @@ import android.content.Context;
 import androidx.work.WorkerParameters;
 import com.halo.player.core.database.dao.TrackDao;
 import com.halo.player.core.datastore.HaloPreferences;
-import com.halo.player.integration.youtube.YouTubeStreamExtractor;
 import dagger.internal.DaggerGenerated;
 import dagger.internal.QualifierMetadata;
 import dagger.internal.ScopeMetadata;
 import javax.annotation.processing.Generated;
 import javax.inject.Provider;
-import okhttp3.OkHttpClient;
 
 @ScopeMetadata
 @QualifierMetadata
@@ -29,41 +27,48 @@ import okhttp3.OkHttpClient;
     "nullness:initialization.field.uninitialized"
 })
 public final class AudioDownloadWorker_Factory {
-  private final Provider<OkHttpClient> okHttpClientProvider;
-
-  private final Provider<YouTubeStreamExtractor> youTubeStreamExtractorProvider;
+  private final Provider<AudioDownloadExecutor> audioDownloadExecutorProvider;
 
   private final Provider<TrackDao> trackDaoProvider;
 
   private final Provider<HaloPreferences> preferencesProvider;
 
-  private final Provider<DownloadEventBus> downloadEventBusProvider;
+  private final Provider<DownloadSessionTracker> sessionTrackerProvider;
 
-  public AudioDownloadWorker_Factory(Provider<OkHttpClient> okHttpClientProvider,
-      Provider<YouTubeStreamExtractor> youTubeStreamExtractorProvider,
+  private final Provider<DownloadNotificationHelper> downloadNotificationHelperProvider;
+
+  private final Provider<DownloadNetworkMonitor> networkMonitorProvider;
+
+  public AudioDownloadWorker_Factory(Provider<AudioDownloadExecutor> audioDownloadExecutorProvider,
       Provider<TrackDao> trackDaoProvider, Provider<HaloPreferences> preferencesProvider,
-      Provider<DownloadEventBus> downloadEventBusProvider) {
-    this.okHttpClientProvider = okHttpClientProvider;
-    this.youTubeStreamExtractorProvider = youTubeStreamExtractorProvider;
+      Provider<DownloadSessionTracker> sessionTrackerProvider,
+      Provider<DownloadNotificationHelper> downloadNotificationHelperProvider,
+      Provider<DownloadNetworkMonitor> networkMonitorProvider) {
+    this.audioDownloadExecutorProvider = audioDownloadExecutorProvider;
     this.trackDaoProvider = trackDaoProvider;
     this.preferencesProvider = preferencesProvider;
-    this.downloadEventBusProvider = downloadEventBusProvider;
+    this.sessionTrackerProvider = sessionTrackerProvider;
+    this.downloadNotificationHelperProvider = downloadNotificationHelperProvider;
+    this.networkMonitorProvider = networkMonitorProvider;
   }
 
   public AudioDownloadWorker get(Context appContext, WorkerParameters workerParams) {
-    return newInstance(appContext, workerParams, okHttpClientProvider.get(), youTubeStreamExtractorProvider.get(), trackDaoProvider.get(), preferencesProvider.get(), downloadEventBusProvider.get());
+    return newInstance(appContext, workerParams, audioDownloadExecutorProvider.get(), trackDaoProvider.get(), preferencesProvider.get(), sessionTrackerProvider.get(), downloadNotificationHelperProvider.get(), networkMonitorProvider.get());
   }
 
-  public static AudioDownloadWorker_Factory create(Provider<OkHttpClient> okHttpClientProvider,
-      Provider<YouTubeStreamExtractor> youTubeStreamExtractorProvider,
+  public static AudioDownloadWorker_Factory create(
+      Provider<AudioDownloadExecutor> audioDownloadExecutorProvider,
       Provider<TrackDao> trackDaoProvider, Provider<HaloPreferences> preferencesProvider,
-      Provider<DownloadEventBus> downloadEventBusProvider) {
-    return new AudioDownloadWorker_Factory(okHttpClientProvider, youTubeStreamExtractorProvider, trackDaoProvider, preferencesProvider, downloadEventBusProvider);
+      Provider<DownloadSessionTracker> sessionTrackerProvider,
+      Provider<DownloadNotificationHelper> downloadNotificationHelperProvider,
+      Provider<DownloadNetworkMonitor> networkMonitorProvider) {
+    return new AudioDownloadWorker_Factory(audioDownloadExecutorProvider, trackDaoProvider, preferencesProvider, sessionTrackerProvider, downloadNotificationHelperProvider, networkMonitorProvider);
   }
 
   public static AudioDownloadWorker newInstance(Context appContext, WorkerParameters workerParams,
-      OkHttpClient okHttpClient, YouTubeStreamExtractor youTubeStreamExtractor, TrackDao trackDao,
-      HaloPreferences preferences, DownloadEventBus downloadEventBus) {
-    return new AudioDownloadWorker(appContext, workerParams, okHttpClient, youTubeStreamExtractor, trackDao, preferences, downloadEventBus);
+      AudioDownloadExecutor audioDownloadExecutor, TrackDao trackDao, HaloPreferences preferences,
+      DownloadSessionTracker sessionTracker, DownloadNotificationHelper downloadNotificationHelper,
+      DownloadNetworkMonitor networkMonitor) {
+    return new AudioDownloadWorker(appContext, workerParams, audioDownloadExecutor, trackDao, preferences, sessionTracker, downloadNotificationHelper, networkMonitor);
   }
 }

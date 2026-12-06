@@ -4,11 +4,17 @@ import com.halo.player.domain.model.AudioQuality
 import com.halo.player.domain.model.AudioSourceType
 import com.halo.player.domain.model.Track
 import com.halo.player.domain.model.YouTubeItem
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
 import org.schabi.newpipe.extractor.MediaFormat
 import org.schabi.newpipe.extractor.NewPipe
 import org.schabi.newpipe.extractor.ServiceList
+import org.schabi.newpipe.extractor.exceptions.ContentNotAvailableException
 import org.schabi.newpipe.extractor.exceptions.ReCaptchaException
 import org.schabi.newpipe.extractor.localization.ContentCountry
 import org.schabi.newpipe.extractor.localization.Localization
@@ -47,13 +53,27 @@ class YouTubeBlockedException(
 ) : IOException(message, cause)
 
 @Singleton
-class YouTubeStreamExtractor @Inject constructor(
-    private val downloader: OkHttpDownloader
+class YouTubeStreamExtractor internal constructor(
+    private val downloader: OkHttpDownloader,
+    private val videoFetcher: (suspend (String) -> CachedYouTubeVideo)? = null,
+    private val clockMs: () -> Long = System::currentTimeMillis
 ) {
-    private val streamCache = ConcurrentHashMap<String, ResolvedYouTubeStream>()
+    @Inject
+    constructor(downloader: OkHttpDownloader) : this(
+        downloader = downloader,
+        videoFetcher = null,
+        clockMs = System::currentTimeMillis
+    )
+
+    private val streamCache = ConcurrentHashMap<String, CachedYouTubeVideo>()
+    private val inFlightExtractions = ConcurrentHashMap<String, Deferred<CachedYouTubeVideo>>()
+    private val extractionLock = Any()
+    private val extractionScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     init {
-        ensureNewPipeInitialized()
+        if (videoFetcher == null) {
+            ensureNewPipeInitialized()
+        }
     }
 
     private fun ensureNewPipeInitialized() {
@@ -80,21 +100,47 @@ class YouTubeStreamExtractor @Inject constructor(
         forceRefresh: Boolean = false,
         audioQuality: AudioQuality = AudioQuality.MEDIUM_128K
     ): ResolvedYouTubeStream = withContext(Dispatchers.IO) {
-        ensureNewPipeInitialized()
-
         val videoId = YouTubeUrlParser.extractVideoId(urlOrId)
             ?: throw IllegalArgumentException("URL hoặc ID YouTube không hợp lệ: $urlOrId")
 
-        val cacheKey = cacheKeyFor(videoId, audioQuality)
-        if (!forceRefresh) {
-            val cached = streamCache[cacheKey]
-            if (cached != null && (System.currentTimeMillis() - cached.extractedAtMs) < STREAM_CACHE_TTL_MS) {
-                return@withContext cached
-            }
-        } else {
-            streamCache.remove(cacheKey)
-        }
+        val entry = fetchOrReuseVideoEntry(videoId, forceRefresh)
+        buildResolvedStream(entry, audioQuality)
+    }
 
+    private suspend fun fetchOrReuseVideoEntry(
+        videoId: String,
+        forceRefresh: Boolean
+    ): CachedYouTubeVideo {
+        val deferred = synchronized(extractionLock) {
+            if (forceRefresh) {
+                streamCache.remove(videoId)
+            } else {
+                getValidCachedVideo(videoId)?.let { return it }
+                inFlightExtractions[videoId]?.takeIf { !it.isCompleted }?.let { existing ->
+                    return@synchronized existing
+                }
+            }
+
+            lateinit var newDeferred: Deferred<CachedYouTubeVideo>
+            newDeferred = extractionScope.async(start = CoroutineStart.LAZY) {
+                try {
+                    val extracted = videoFetcher?.invoke(videoId) ?: extractVideoFromYouTube(videoId)
+                    streamCache[videoId] = extracted
+                    extracted
+                } finally {
+                    synchronized(extractionLock) {
+                        inFlightExtractions.remove(videoId, newDeferred)
+                    }
+                }
+            }
+            inFlightExtractions[videoId] = newDeferred
+            newDeferred
+        }
+        return deferred.await()
+    }
+
+    private fun extractVideoFromYouTube(videoId: String): CachedYouTubeVideo {
+        ensureNewPipeInitialized()
         val watchUrl = "https://www.youtube.com/watch?v=$videoId"
         val streamInfo = try {
             StreamInfo.getInfo(ServiceList.YouTube, watchUrl)
@@ -102,8 +148,10 @@ class YouTubeStreamExtractor @Inject constructor(
             throw classifyExtractionError(e)
         }
 
-        val selectedAudio = selectBestAudioStream(streamInfo, audioQuality)
-            ?: throw IOException("Không tìm thấy luồng âm thanh khả dụng cho video: $videoId")
+        val candidates = collectAudioCandidates(streamInfo)
+        if (candidates.isEmpty()) {
+            throw IOException("Không tìm thấy luồng âm thanh khả dụng cho video: $videoId")
+        }
 
         val artworkUrl = streamInfo.thumbnails
             .orEmpty()
@@ -125,7 +173,7 @@ class YouTubeStreamExtractor @Inject constructor(
             mediaUri = watchUrl,
             artworkUri = artworkUrl,
             sourceType = AudioSourceType.YOUTUBE,
-            dateAdded = System.currentTimeMillis()
+            dateAdded = clockMs()
         )
 
         val relatedTracks = streamInfo.relatedItems
@@ -135,17 +183,41 @@ class YouTubeStreamExtractor @Inject constructor(
             .distinctBy { it.id }
             .take(MAX_RELATED_TRACKS)
 
-        val resolved = ResolvedYouTubeStream(
+        return CachedYouTubeVideo(
             videoId = videoId,
+            track = track,
+            relatedTracks = relatedTracks,
+            audioCandidates = candidates,
+            extractedAtMs = clockMs()
+        )
+    }
+
+    private fun buildResolvedStream(
+        entry: CachedYouTubeVideo,
+        audioQuality: AudioQuality
+    ): ResolvedYouTubeStream {
+        val selectedAudio = pickBestAudioCandidate(entry.audioCandidates, audioQuality)
+            ?: throw IOException("Không tìm thấy luồng âm thanh khả dụng cho video: ${entry.videoId}")
+
+        return ResolvedYouTubeStream(
+            videoId = entry.videoId,
             streamUrl = selectedAudio.url,
             audioExtension = selectedAudio.extension,
             mimeType = selectedAudio.mimeType,
-            track = track,
-            relatedTracks = relatedTracks,
-            extractedAtMs = System.currentTimeMillis()
+            track = entry.track,
+            relatedTracks = entry.relatedTracks,
+            extractedAtMs = entry.extractedAtMs
         )
-        streamCache[cacheKey] = resolved
-        resolved
+    }
+
+    private fun getValidCachedVideo(videoId: String): CachedYouTubeVideo? {
+        val cached = streamCache[videoId] ?: return null
+        return if ((clockMs() - cached.extractedAtMs) < STREAM_CACHE_TTL_MS) {
+            cached
+        } else {
+            streamCache.remove(videoId, cached)
+            null
+        }
     }
 
     suspend fun resolveTrack(
@@ -155,8 +227,7 @@ class YouTubeStreamExtractor @Inject constructor(
     ): Track? {
         return try {
             resolveStream(urlOrId, forceRefresh, audioQuality).track
-        } catch (e: Exception) {
-            e.printStackTrace()
+        } catch (_: Exception) {
             null
         }
     }
@@ -217,28 +288,29 @@ class YouTubeStreamExtractor @Inject constructor(
         audioQuality: AudioQuality = AudioQuality.MEDIUM_128K
     ): ResolvedYouTubeStream? {
         val videoId = YouTubeUrlParser.extractVideoId(urlOrId) ?: return null
-        val cacheKey = cacheKeyFor(videoId, audioQuality)
-        val cached = streamCache[cacheKey] ?: return null
-        return if ((System.currentTimeMillis() - cached.extractedAtMs) < STREAM_CACHE_TTL_MS) {
-            cached
-        } else {
-            streamCache.remove(cacheKey)
-            null
-        }
+        val cached = getValidCachedVideo(videoId) ?: return null
+        return runCatching { buildResolvedStream(cached, audioQuality) }.getOrNull()
     }
 
     fun invalidateCache(urlOrId: String) {
         val videoId = YouTubeUrlParser.extractVideoId(urlOrId) ?: return
-        AudioQuality.entries.forEach { quality ->
-            streamCache.remove(cacheKeyFor(videoId, quality))
+        synchronized(extractionLock) {
+            streamCache.remove(videoId)
+            inFlightExtractions.remove(videoId)
+        }
+    }
+
+    fun invalidateAllCache() {
+        synchronized(extractionLock) {
+            streamCache.clear()
+            inFlightExtractions.clear()
         }
     }
 
     suspend fun searchYouTube(query: String): List<YouTubeItem> {
         return try {
             searchYouTubeOrThrow(query)
-        } catch (e: Exception) {
-            e.printStackTrace()
+        } catch (_: Exception) {
             emptyList()
         }
     }
@@ -291,17 +363,36 @@ class YouTubeStreamExtractor @Inject constructor(
             rawMsg.contains("LOGIN_REQUIRED", ignoreCase = true) ||
             rawMsg.contains("Sign in to confirm", ignoreCase = true) ||
             rawMsg.contains("not a bot", ignoreCase = true) ||
-            rawMsg.contains("reCaptcha", ignoreCase = true)
+            rawMsg.contains("reCaptcha", ignoreCase = true) ||
+            rawMsg.contains("HTTP 429", ignoreCase = true) ||
+            rawMsg.contains("Too Many Requests", ignoreCase = true)
 
-        return if (isBotOrLoginBlocked) {
-            YouTubeBlockedException(
-                "YouTube tạm chặn IP mạng hiện tại (yêu cầu xác minh không phải bot). Hãy chuyển sang Wi-Fi hoặc bật/tắt Chế độ máy bay để đổi IP rồi thử lại.",
+        val isHttp403 = rawMsg.contains("HTTP 403", ignoreCase = true) ||
+            rawMsg.contains("response code 403", ignoreCase = true) ||
+            rawMsg.contains("403 Forbidden", ignoreCase = true)
+
+        val isInvalidPlayerResponse = rawMsg.contains("player response is not valid", ignoreCase = true) ||
+            rawMsg.contains("VISIONOS", ignoreCase = true)
+
+        return when {
+            isBotOrLoginBlocked -> YouTubeBlockedException(
+                "YouTube đang yêu cầu xác minh từ mạng hiện tại. Hãy đăng nhập tài khoản YouTube, chuyển sang Wi-Fi hoặc thử lại sau.",
                 error
             )
-        } else if (error is Exception) {
-            error
-        } else {
-            IOException(error.localizedMessage ?: "Không thể trích xuất dữ liệu từ YouTube", error)
+            isInvalidPlayerResponse -> IOException(
+                "Phản hồi luồng phát YouTube không hợp lệ từ mạng hiện tại. Hãy nhấn Thử lại hoặc đổi kết nối mạng.",
+                error
+            )
+            error is ContentNotAvailableException -> IOException(
+                "Video không khả dụng hoặc bị giới hạn truy cập trên YouTube.",
+                error
+            )
+            isHttp403 -> IOException(
+                "Không thể truy cập luồng phát lúc này. Hãy nhấn Thử lại hoặc đổi kết nối mạng.",
+                error
+            )
+            error is Exception -> error
+            else -> IOException(error.localizedMessage ?: "Không thể trích xuất dữ liệu từ YouTube", error)
         }
     }
 
@@ -333,10 +424,7 @@ class YouTubeStreamExtractor @Inject constructor(
         )
     }
 
-    private fun selectBestAudioStream(
-        streamInfo: StreamInfo,
-        audioQuality: AudioQuality
-    ): AudioStreamCandidate? {
+    private fun collectAudioCandidates(streamInfo: StreamInfo): List<AudioStreamCandidate> {
         val validUrlStreams = streamInfo.audioStreams
             .orEmpty()
             .filter { stream ->
@@ -350,20 +438,17 @@ class YouTubeStreamExtractor @Inject constructor(
             it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP
         }.ifEmpty { validUrlStreams }
 
-        val candidates = progressiveStreams
-            .map { stream ->
-                val format = stream.format
-                AudioStreamCandidate(
-                    url = stream.content,
-                    isOpus = format == MediaFormat.WEBMA_OPUS || format == MediaFormat.OPUS,
-                    isM4a = format == MediaFormat.M4A,
-                    kbps = estimateKbps(stream),
-                    extension = formatExtension(format),
-                    mimeType = format?.mimeType
-                )
-            }
-
-        return pickBestAudioCandidate(candidates, audioQuality)
+        return progressiveStreams.map { stream ->
+            val format = stream.format
+            AudioStreamCandidate(
+                url = stream.content,
+                isOpus = format == MediaFormat.WEBMA_OPUS || format == MediaFormat.OPUS,
+                isM4a = format == MediaFormat.M4A,
+                kbps = estimateKbps(stream),
+                extension = formatExtension(format),
+                mimeType = format?.mimeType
+            )
+        }
     }
 
     private fun estimateKbps(stream: AudioStream): Int {
@@ -381,10 +466,6 @@ class YouTubeStreamExtractor @Inject constructor(
         MediaFormat.WEBMA_OPUS, MediaFormat.WEBMA -> "webm"
         MediaFormat.MP3 -> "mp3"
         else -> "m4a"
-    }
-
-    private fun cacheKeyFor(videoId: String, audioQuality: AudioQuality): String {
-        return "$videoId:${audioQuality.name}"
     }
 
     private fun formatSeconds(seconds: Long): String {
@@ -405,6 +486,14 @@ class YouTubeStreamExtractor @Inject constructor(
         private const val MAX_SEARCH_RESULTS = 20
         private const val MAX_PLAYLIST_TRACKS = 100
         private const val ULTRA_LIGHT_MIN_KBPS = 48
+
+        internal data class CachedYouTubeVideo(
+            val videoId: String,
+            val track: Track,
+            val relatedTracks: List<Track>,
+            val audioCandidates: List<AudioStreamCandidate>,
+            val extractedAtMs: Long
+        )
 
         internal data class AudioStreamCandidate(
             val url: String,

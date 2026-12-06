@@ -209,8 +209,7 @@ class PlayItFloatingBubbleService : Service() {
 
         try {
             wm.addView(container, params)
-        } catch (e: Exception) {
-            e.printStackTrace()
+        } catch (_: Exception) {
             stopSelf()
         }
     }

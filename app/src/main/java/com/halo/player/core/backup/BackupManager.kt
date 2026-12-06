@@ -31,7 +31,20 @@ class BackupManager private constructor(
     }
 
     suspend fun createBackupJson(): String {
-        val tracks = backupStore.getAllTracks().map { entity ->
+        val playlists = backupStore.getAllPlaylists().map { playlist ->
+            BackupPlaylist(
+                name = playlist.name,
+                createdAt = playlist.createdAt,
+                trackIds = backupStore.getTrackIdsForPlaylist(playlist.id)
+            )
+        }
+        val playlistTrackIds = playlists.flatMapTo(HashSet()) { it.trackIds }
+
+        val tracks = backupStore.getAllTracks().mapNotNull { entity ->
+            val hasValidOffline = entity.downloadStatus == DownloadStatus.DOWNLOADED.name &&
+                backupStore.hasValidOfflineFile(entity.localFilePath)
+            val shouldInclude = entity.id in playlistTrackIds || entity.isFavorite || hasValidOffline
+            if (!shouldInclude) return@mapNotNull null
             BackupTrack(
                 id = entity.id,
                 title = entity.title,
@@ -42,15 +55,8 @@ class BackupManager private constructor(
                 artworkUri = entity.artworkUri,
                 sourceType = entity.sourceType,
                 dateAdded = entity.dateAdded,
-                isFavorite = entity.isFavorite
-            )
-        }
-
-        val playlists = backupStore.getAllPlaylists().map { playlist ->
-            BackupPlaylist(
-                name = playlist.name,
-                createdAt = playlist.createdAt,
-                trackIds = backupStore.getTrackIdsForPlaylist(playlist.id)
+                isFavorite = entity.isFavorite,
+                isOfflineDownloaded = hasValidOffline
             )
         }
 
@@ -112,8 +118,14 @@ class BackupManager private constructor(
                 }
 
                 val hasLocalOfflineCopy = existing?.downloadStatus == DownloadStatus.DOWNLOADED.name &&
-                    !existing.localFilePath.isNullOrBlank()
-                if (!hasLocalOfflineCopy && safeSourceType == AudioSourceType.YOUTUBE.name) {
+                    backupStore.hasValidOfflineFile(existing.localFilePath)
+                if (existing != null && existing.downloadStatus == DownloadStatus.DOWNLOADED.name && !hasLocalOfflineCopy) {
+                    backupStore.clearDownload(trackId)
+                }
+                if (backupTrack.isOfflineDownloaded &&
+                    !hasLocalOfflineCopy &&
+                    safeSourceType == AudioSourceType.YOUTUBE.name
+                ) {
                     pendingOfflineIds.add(trackId)
                 }
 

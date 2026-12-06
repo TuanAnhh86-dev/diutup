@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<full-backup-content>
-    <include domain="sharedpref" path="." />
-    <include domain="database" path="." />
-    <include domain="file" path="." />
-    <exclude domain="file" path="offline_audio/" />
-    <exclude domain="file" path="coil_image_cache/" />
-    <exclude domain="sharedpref" path="device_specific_prefs.xml" />
-</full-backup-content>

@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.halo.player.BackupManagerTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-05T11:26:41.126Z" hostname="TUANANHHH" time="0.144">
+<testsuite name="com.halo.player.BackupManagerTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-06T13:52:32.692Z" hostname="TUANANHHH" time="0.415">
   <properties/>
-  <testcase name="restoreFromJson_case1_emptyDb_createsAllPlaylistsTracksAndSettings" classname="com.halo.player.BackupManagerTest" time="0.128"/>
-  <testcase name="serializeAndDeserialize_preservesMetadataOrderFavoriteAndExcludesLocalFilePath" classname="com.halo.player.BackupManagerTest" time="0.004"/>
-  <testcase name="restoreFromJson_case2_existingPlaylistAndDownloadedTrack_mergesAndPreservesOfflineCopy" classname="com.halo.player.BackupManagerTest" time="0.003"/>
-  <testcase name="restoreFromJson_case3_invalidJsonOrUnsupportedSchema_throwsCleanlyWithoutCorruptingDb" classname="com.halo.player.BackupManagerTest" time="0.005"/>
+  <testcase name="createBackup_excludesOrphanHistoryTracks_andLegacyBackupDoesNotAutoQueueDownloads" classname="com.halo.player.BackupManagerTest" time="0.362"/>
+  <testcase name="restoreFromJson_case1_emptyDb_createsAllPlaylistsTracksAndSettings" classname="com.halo.player.BackupManagerTest" time="0.009"/>
+  <testcase name="serializeAndDeserialize_preservesMetadataOrderFavoriteAndExcludesLocalFilePath" classname="com.halo.player.BackupManagerTest" time="0.006"/>
+  <testcase name="restoreFromJson_case2_existingPlaylistAndDownloadedTrack_mergesAndPreservesOfflineCopy" classname="com.halo.player.BackupManagerTest" time="0.004"/>
+  <testcase name="restoreFromJson_case3_invalidJsonOrUnsupportedSchema_throwsCleanlyWithoutCorruptingDb" classname="com.halo.player.BackupManagerTest" time="0.011"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

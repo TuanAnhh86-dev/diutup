@@ -10,6 +10,8 @@ import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
+import com.halo.player.core.datastore.HaloPreferences
+import com.halo.player.integration.youtube.OkHttpDownloader
 import com.halo.player.integration.youtube.YouTubeStreamExtractor
 import com.halo.player.integration.youtube.YouTubeUrlParser
 import dagger.Module
@@ -17,6 +19,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import java.io.IOException
@@ -41,10 +44,11 @@ object PlaybackModule {
     fun provideDataSourceFactory(
         @ApplicationContext context: Context,
         okHttpClient: OkHttpClient,
-        youTubeStreamExtractor: YouTubeStreamExtractor
+        youTubeStreamExtractor: YouTubeStreamExtractor,
+        preferences: HaloPreferences
     ): DataSource.Factory {
         val okHttpFactory = OkHttpDataSource.Factory(okHttpClient)
-            .setUserAgent(PLAYBACK_USER_AGENT)
+            .setUserAgent(OkHttpDownloader.DEFAULT_USER_AGENT)
         val defaultFactory = DefaultDataSource.Factory(context, okHttpFactory)
 
         return ResolvingDataSource.Factory(defaultFactory) { dataSpec ->
@@ -52,7 +56,11 @@ object PlaybackModule {
             if (YouTubeUrlParser.isYouTubeUrl(rawUri) && !rawUri.contains("googlevideo.com")) {
                 val streamUrl = try {
                     runBlocking {
-                        youTubeStreamExtractor.getPlayableAudioUrl(rawUri)
+                        val preferredQuality = preferences.audioDownloadQualityFlow.first()
+                        youTubeStreamExtractor.getPlayableAudioUrl(
+                            urlOrId = rawUri,
+                            audioQuality = preferredQuality
+                        )
                     }
                 } catch (e: Exception) {
                     throw IOException("Không thể phân giải luồng YouTube: ${e.message}", e)
@@ -63,7 +71,4 @@ object PlaybackModule {
             }
         }
     }
-
-    private const val PLAYBACK_USER_AGENT =
-        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 }

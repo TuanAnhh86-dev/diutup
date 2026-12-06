@@ -1,6 +1,5 @@
 package com.halo.player.ui.search
 
-import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.halo.player.domain.model.DownloadStatus
@@ -10,7 +9,6 @@ import com.halo.player.domain.repository.AudioRepository
 import com.halo.player.domain.usecase.ImportYouTubePlaylistUseCase
 import com.halo.player.download.OfflineDownloadManager
 import com.halo.player.integration.direct.DirectUrlValidator
-import com.halo.player.integration.youtube.YouTubeHandoffHelper
 import com.halo.player.integration.youtube.YouTubeStreamExtractor
 import com.halo.player.integration.youtube.YouTubeUrlParser
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -48,10 +46,13 @@ class SearchViewModel @Inject constructor(
         } else {
             audioRepository.searchTracks(query)
         }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val trackStatesById: StateFlow<Map<String, Track>> = audioRepository.getAllTracks()
         .map { list -> list.associateBy { it.id } }
+        .distinctUntilChanged()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
 
     private val _youtubeItems = MutableStateFlow<List<YouTubeItem>>(emptyList())
@@ -59,9 +60,6 @@ class SearchViewModel @Inject constructor(
 
     private val _isSearchingYouTube = MutableStateFlow(false)
     val isSearchingYouTube: StateFlow<Boolean> = _isSearchingYouTube.asStateFlow()
-
-    private val _urlAddMessage = MutableStateFlow<String?>(null)
-    val urlAddMessage: StateFlow<String?> = _urlAddMessage.asStateFlow()
 
     init {
         viewModelScope.launch {
@@ -91,14 +89,14 @@ class SearchViewModel @Inject constructor(
         viewModelScope.launch {
             if (YouTubeUrlParser.isPlaylistUrl(urlOrId)) {
                 try {
-                    val imported = importYouTubePlaylistUseCase(urlOrId, autoDownload = false)
+                    val imported = importYouTubePlaylistUseCase(urlOrId)
                     if (imported != null) {
                         onPlaylistImported(imported.playlistId, imported.title, imported.tracks.size)
                         return@launch
                     }
                 } catch (e: Exception) {
                     if (YouTubeUrlParser.extractVideoId(urlOrId) == null) {
-                        _urlAddMessage.value = e.localizedMessage ?: "Không thể nhập playlist YouTube"
+                        _isSearchingYouTube.value = false
                         onTrackResolved(null)
                         return@launch
                     }
@@ -108,21 +106,8 @@ class SearchViewModel @Inject constructor(
             try {
                 val track = youTubeStreamExtractor.resolveStream(urlOrId).track
                 onTrackResolved(track)
-            } catch (e: Exception) {
-                _urlAddMessage.value = e.localizedMessage ?: "Không thể trích xuất luồng YouTube"
+            } catch (_: Exception) {
                 onTrackResolved(null)
-            }
-        }
-    }
-
-    fun resolveYouTubeTrack(urlOrId: String, onResolved: (Track?) -> Unit) {
-        viewModelScope.launch {
-            try {
-                val track = youTubeStreamExtractor.resolveStream(urlOrId).track
-                onResolved(track)
-            } catch (e: Exception) {
-                _urlAddMessage.value = e.localizedMessage ?: "Không thể trích xuất luồng YouTube"
-                onResolved(null)
             }
         }
     }
@@ -137,9 +122,8 @@ class SearchViewModel @Inject constructor(
                 if (items.isNotEmpty()) {
                     _youtubeItems.value = items
                 }
-            } catch (e: Exception) {
+            } catch (_: Exception) {
                 _isSearchingYouTube.value = false
-                _urlAddMessage.value = e.localizedMessage ?: "Không thể tìm kiếm YouTube"
             }
         }
     }
@@ -147,7 +131,6 @@ class SearchViewModel @Inject constructor(
     fun downloadTrack(track: Track) {
         viewModelScope.launch {
             offlineDownloadManager.downloadTrack(track)
-            _urlAddMessage.value = "Đang tải âm thanh: ${track.title}"
         }
     }
 
@@ -155,25 +138,20 @@ class SearchViewModel @Inject constructor(
         downloadTrack(item.toTrack())
     }
 
-    fun cancelOrDeleteDownload(trackId: String) {
+    fun cancelDownload(trackId: String) {
         viewModelScope.launch {
             val track = trackStatesById.value[trackId] ?: audioRepository.getTrackById(trackId)
-            when (track?.downloadStatus) {
-                DownloadStatus.QUEUED, DownloadStatus.DOWNLOADING -> {
-                    offlineDownloadManager.cancelDownload(trackId)
-                    _urlAddMessage.value = "Đã hủy tải xuống"
-                }
-                DownloadStatus.DOWNLOADED -> {
-                    offlineDownloadManager.deleteDownloadedTrack(trackId)
-                    _urlAddMessage.value = "Đã xóa file tải về"
-                }
-                else -> {
-                    if (!track?.localFilePath.isNullOrBlank()) {
-                        offlineDownloadManager.deleteDownloadedTrack(trackId)
-                        _urlAddMessage.value = "Đã xóa file tải về"
-                    }
-                }
+            if (track?.downloadStatus == DownloadStatus.QUEUED ||
+                track?.downloadStatus == DownloadStatus.DOWNLOADING
+            ) {
+                offlineDownloadManager.cancelDownload(trackId)
             }
+        }
+    }
+
+    fun deleteDownloadedTrack(trackId: String) {
+        viewModelScope.launch {
+            offlineDownloadManager.deleteDownloadedTrack(trackId)
         }
     }
 
@@ -186,23 +164,13 @@ class SearchViewModel @Inject constructor(
 
     fun addDirectAudioUrl(url: String, title: String? = null, onAdded: (Track) -> Unit) {
         if (!DirectUrlValidator.isValidAudioUrl(url)) {
-            _urlAddMessage.value = "URL không hợp lệ hoặc định dạng audio không được hỗ trợ"
             return
         }
 
         val track = DirectUrlValidator.createTrackFromUrl(url, title)
         viewModelScope.launch {
-            audioRepository.saveTrack(track)
-            _urlAddMessage.value = "Đã thêm stream: ${track.title}"
+            audioRepository.upsertTrack(track)
             onAdded(track)
         }
-    }
-
-    fun clearUrlMessage() {
-        _urlAddMessage.value = null
-    }
-
-    fun openInYouTube(context: Context, videoId: String) {
-        YouTubeHandoffHelper.openInOfficialYouTube(context, videoId)
     }
 }

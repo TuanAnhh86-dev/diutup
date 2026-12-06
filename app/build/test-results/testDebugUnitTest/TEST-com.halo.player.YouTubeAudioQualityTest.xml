@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.halo.player.YouTubeAudioQualityTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-05T11:26:41.536Z" hostname="TUANANHHH" time="0.005">
+<testsuite name="com.halo.player.YouTubeAudioQualityTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-06T13:52:33.633Z" hostname="TUANANHHH" time="0.009">
   <properties/>
-  <testcase name="ultraLight_selectsLowestBitrateOpusAtLeast48kbps" classname="com.halo.player.YouTubeAudioQualityTest" time="0.002"/>
-  <testcase name="medium128k_selectsStreamClosestTo128kbps" classname="com.halo.player.YouTubeAudioQualityTest" time="0.0"/>
-  <testcase name="ultraLight_returnsNullWhenNoAudioStreamsAvailable_neverSelectsVideo" classname="com.halo.player.YouTubeAudioQualityTest" time="0.0"/>
-  <testcase name="highBest_selectsHighestQualityAudioStream" classname="com.halo.player.YouTubeAudioQualityTest" time="0.002"/>
+  <testcase name="ultraLight_selectsLowestBitrateOpusAtLeast48kbps" classname="com.halo.player.YouTubeAudioQualityTest" time="0.005"/>
+  <testcase name="medium128k_selectsStreamClosestTo128kbps" classname="com.halo.player.YouTubeAudioQualityTest" time="0.002"/>
+  <testcase name="ultraLight_returnsNullWhenNoAudioStreamsAvailable_neverSelectsVideo" classname="com.halo.player.YouTubeAudioQualityTest" time="0.001"/>
+  <testcase name="highBest_selectsHighestQualityAudioStream" classname="com.halo.player.YouTubeAudioQualityTest" time="0.001"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

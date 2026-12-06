@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.halo.player.GoogleDriveSyncManagerTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-05T11:26:41.302Z" hostname="TUANANHHH" time="0.137">
+<testsuite name="com.halo.player.GoogleDriveSyncManagerTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-06T13:52:33.183Z" hostname="TUANANHHH" time="0.314">
   <properties/>
-  <testcase name="uploadBackup_whenFileAlreadyExists_usesMediaPatchToOverwrite" classname="com.halo.player.GoogleDriveSyncManagerTest" time="0.116"/>
-  <testcase name="uploadBackup_whenNoFileExists_usesMultipartRelatedPostWithAppDataParent" classname="com.halo.player.GoogleDriveSyncManagerTest" time="0.008"/>
-  <testcase name="downloadBackup_returnsContentOrNullAndThrowsUnauthorizedOn401" classname="com.halo.player.GoogleDriveSyncManagerTest" time="0.013"/>
+  <testcase name="uploadBackup_whenFileAlreadyExists_usesMediaPatchToOverwrite" classname="com.halo.player.GoogleDriveSyncManagerTest" time="0.271"/>
+  <testcase name="uploadBackup_whenNoFileExists_usesMultipartRelatedPostWithAppDataParent" classname="com.halo.player.GoogleDriveSyncManagerTest" time="0.017"/>
+  <testcase name="downloadBackup_returnsContentOrNullAndThrowsUnauthorizedOn401" classname="com.halo.player.GoogleDriveSyncManagerTest" time="0.025"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

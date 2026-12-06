@@ -2,6 +2,7 @@ package com.halo.player.ui.theme
 
 import android.graphics.Bitmap
 import android.graphics.drawable.BitmapDrawable
+import android.util.LruCache
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
@@ -21,17 +22,26 @@ import coil.request.SuccessResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+private val artworkPaletteCache = LruCache<String, Color>(48)
+
 @Composable
 fun rememberArtworkPaletteColor(
     artworkUri: String?,
     fallbackColor: Color = AccentPrimary
 ): Color {
     val context = LocalContext.current
-    var targetColor by remember(artworkUri, fallbackColor) { mutableStateOf(fallbackColor) }
+    var targetColor by remember(artworkUri, fallbackColor) {
+        mutableStateOf(artworkUri?.let { artworkPaletteCache.get(it) } ?: fallbackColor)
+    }
 
     LaunchedEffect(artworkUri) {
         if (artworkUri.isNullOrBlank()) {
             targetColor = fallbackColor
+            return@LaunchedEffect
+        }
+
+        artworkPaletteCache.get(artworkUri)?.let { cached ->
+            targetColor = cached
             return@LaunchedEffect
         }
 
@@ -60,6 +70,9 @@ fun rememberArtworkPaletteColor(
             } catch (_: Exception) {
                 null
             }
+        }
+        if (extracted != null) {
+            artworkPaletteCache.put(artworkUri, extracted)
         }
         targetColor = extracted ?: fallbackColor
     }

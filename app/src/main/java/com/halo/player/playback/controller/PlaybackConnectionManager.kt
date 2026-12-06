@@ -144,8 +144,7 @@ class PlaybackConnectionManager @Inject constructor(
                         queueIndex = 0
                     )
                 }
-            } catch (e: Exception) {
-                e.printStackTrace()
+            } catch (_: Exception) {
             }
         }
     }
@@ -207,8 +206,7 @@ class PlaybackConnectionManager @Inject constructor(
                     val action = pendingActions.removeFirst()
                     action(controller)
                 }
-            } catch (e: Exception) {
-                e.printStackTrace()
+            } catch (_: Exception) {
                 controllerFuture = null
                 mediaController = null
             }

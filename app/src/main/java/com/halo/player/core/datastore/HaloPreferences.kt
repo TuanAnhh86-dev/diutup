@@ -13,6 +13,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import com.halo.player.core.backup.BackupSettings
 import com.halo.player.core.backup.cloud.GoogleAccountInfo
 import com.halo.player.domain.model.AudioQuality
+import com.halo.player.integration.youtube.YouTubeAuthHeaderProvider
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -30,7 +31,6 @@ class HaloPreferences @Inject constructor(
     companion object {
         val KEY_SEEK_INTERVAL = intPreferencesKey("seek_interval")
         val KEY_PLAYBACK_SPEED = floatPreferencesKey("default_playback_speed")
-        val KEY_DARK_MODE = booleanPreferencesKey("dark_mode")
         val KEY_PAUSE_ON_HEADPHONE_DISCONNECT = booleanPreferencesKey("pause_on_headphone_disconnect")
         val KEY_SLEEP_TIMER_FADING = booleanPreferencesKey("sleep_timer_fading")
         val KEY_FLOATING_BUBBLE_ENABLED = booleanPreferencesKey("floating_bubble_enabled")
@@ -40,6 +40,8 @@ class HaloPreferences @Inject constructor(
         val KEY_GOOGLE_ACCOUNT_NAME = stringPreferencesKey("google_account_name")
         val KEY_GOOGLE_ACCOUNT_PHOTO = stringPreferencesKey("google_account_photo")
         val KEY_LAST_CLOUD_SYNC_AT = longPreferencesKey("last_cloud_sync_at")
+        val KEY_YOUTUBE_COOKIE = stringPreferencesKey("youtube_cookie")
+        val KEY_YOUTUBE_VISITOR_DATA = stringPreferencesKey("youtube_visitor_data")
     }
 
     val seekIntervalFlow: Flow<Int> = context.dataStore.data.map { preferences ->
@@ -48,10 +50,6 @@ class HaloPreferences @Inject constructor(
 
     val defaultPlaybackSpeedFlow: Flow<Float> = context.dataStore.data.map { preferences ->
         preferences[KEY_PLAYBACK_SPEED] ?: 1.0f
-    }
-
-    val isDarkModeFlow: Flow<Boolean> = context.dataStore.data.map { preferences ->
-        preferences[KEY_DARK_MODE] ?: true
     }
 
     val pauseOnHeadphoneDisconnectFlow: Flow<Boolean> = context.dataStore.data.map { preferences ->
@@ -93,6 +91,18 @@ class HaloPreferences @Inject constructor(
         preferences[KEY_LAST_CLOUD_SYNC_AT] ?: 0L
     }
 
+    val youTubeCookieFlow: Flow<String> = context.dataStore.data.map { preferences ->
+        preferences[KEY_YOUTUBE_COOKIE].orEmpty()
+    }
+
+    val youTubeVisitorDataFlow: Flow<String> = context.dataStore.data.map { preferences ->
+        preferences[KEY_YOUTUBE_VISITOR_DATA].orEmpty()
+    }
+
+    val isYouTubeLoggedInFlow: Flow<Boolean> = youTubeCookieFlow.map { cookie ->
+        !YouTubeAuthHeaderProvider.parseSapisid(cookie).isNullOrBlank()
+    }
+
     suspend fun setSeekInterval(seconds: Int) {
         context.dataStore.edit { preferences ->
             preferences[KEY_SEEK_INTERVAL] = seconds
@@ -102,12 +112,6 @@ class HaloPreferences @Inject constructor(
     suspend fun setDefaultPlaybackSpeed(speed: Float) {
         context.dataStore.edit { preferences ->
             preferences[KEY_PLAYBACK_SPEED] = speed
-        }
-    }
-
-    suspend fun setDarkMode(enabled: Boolean) {
-        context.dataStore.edit { preferences ->
-            preferences[KEY_DARK_MODE] = enabled
         }
     }
 
@@ -173,6 +177,40 @@ class HaloPreferences @Inject constructor(
                 preferences[KEY_LAST_CLOUD_SYNC_AT] = timestampMs
             }
         }
+    }
+
+    suspend fun setYouTubeCookie(cookie: String) {
+        context.dataStore.edit { preferences ->
+            val trimmed = cookie.trim()
+            if (trimmed.isEmpty()) {
+                preferences.remove(KEY_YOUTUBE_COOKIE)
+            } else {
+                preferences[KEY_YOUTUBE_COOKIE] = trimmed
+            }
+        }
+    }
+
+    suspend fun setYouTubeVisitorData(visitorData: String) {
+        context.dataStore.edit { preferences ->
+            val trimmed = visitorData.trim()
+            if (trimmed.isEmpty()) {
+                preferences.remove(KEY_YOUTUBE_VISITOR_DATA)
+            } else {
+                preferences[KEY_YOUTUBE_VISITOR_DATA] = trimmed
+            }
+        }
+    }
+
+    suspend fun clearYouTubeSession() {
+        context.dataStore.edit { preferences ->
+            preferences.remove(KEY_YOUTUBE_COOKIE)
+            preferences.remove(KEY_YOUTUBE_VISITOR_DATA)
+        }
+    }
+
+    suspend fun getYouTubeAuthSnapshot(): Pair<String, String> {
+        val prefs = context.dataStore.data.first()
+        return prefs[KEY_YOUTUBE_COOKIE].orEmpty() to prefs[KEY_YOUTUBE_VISITOR_DATA].orEmpty()
     }
 
     suspend fun getBackupSettingsSnapshot(): BackupSettings {

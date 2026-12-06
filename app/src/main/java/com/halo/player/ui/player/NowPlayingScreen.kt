@@ -1,6 +1,5 @@
 package com.halo.player.ui.player
 
-import android.widget.Toast
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -14,6 +13,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -65,6 +65,8 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -77,12 +79,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.halo.player.domain.model.AudioSourceType
 import com.halo.player.domain.model.DownloadStatus
 import com.halo.player.domain.model.RepeatMode
 import com.halo.player.domain.model.SleepTimerState
 import com.halo.player.domain.model.Track
 import com.halo.player.ui.components.DownloadActionIcon
+import com.halo.player.ui.components.SleepTimerBottomSheet
+import com.halo.player.ui.components.TrackOptionsMenuButton
+import com.halo.player.ui.components.YouTubeLoginDialog
 import com.halo.player.ui.theme.AccentPrimary
 import com.halo.player.ui.theme.DarkBackground
 import com.halo.player.ui.theme.DarkSurfaceVariant
@@ -91,6 +97,7 @@ import com.halo.player.ui.theme.ErrorColor
 import com.halo.player.ui.theme.OfflineGreen
 import com.halo.player.ui.theme.TextPrimary
 import com.halo.player.ui.theme.TextSecondary
+import com.halo.player.ui.theme.TrimLetterboxTransformation
 import com.halo.player.ui.theme.rememberArtworkPaletteColor
 
 @Composable
@@ -100,18 +107,18 @@ fun NowPlayingScreen(
     onAddToPlaylist: ((Track) -> Unit)? = null
 ) {
     val context = LocalContext.current
-    val playbackState by playbackViewModel.playbackState.collectAsState()
+    val playbackState by playbackViewModel.playbackUiState.collectAsState()
     val liveTrack by playbackViewModel.currentTrackLive.collectAsState()
     val sleepTimerState by playbackViewModel.sleepTimerState.collectAsState()
+    val isYouTubeLoggedIn by playbackViewModel.isYouTubeLoggedIn.collectAsState()
+    val googleAccountEmail by playbackViewModel.googleAccountEmail.collectAsState()
     val track = liveTrack ?: playbackState.currentTrack
 
     val dynamicColor = rememberArtworkPaletteColor(track?.artworkUri, AccentPrimary)
 
     var showSleepTimerDialog by remember { mutableStateOf(false) }
     var showSpeedDialog by remember { mutableStateOf(false) }
-
-    var isUserDraggingSlider by remember { mutableStateOf(false) }
-    var sliderDragValue by remember { mutableFloatStateOf(0f) }
+    var showYouTubeLoginDialog by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -169,7 +176,7 @@ fun NowPlayingScreen(
                 }
             }
 
-            Row {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { showSpeedDialog = true }) {
                     Icon(
                         imageVector = Icons.Rounded.Speed,
@@ -182,6 +189,26 @@ fun NowPlayingScreen(
                         imageVector = Icons.Rounded.Bedtime,
                         contentDescription = "Hẹn giờ tắt",
                         tint = if (sleepTimerState.isActive) OfflineGreen else TextPrimary
+                    )
+                }
+                if (track != null && (track.hasOfflineCopy || onAddToPlaylist != null)) {
+                    TrackOptionsMenuButton(
+                        track = track,
+                        onAddToPlaylist = onAddToPlaylist?.let { callback -> { callback(track) } },
+                        onDeleteDownload = if (track.hasOfflineCopy) {
+                            {
+                                playbackViewModel.deleteDownloadedTrack(track.id)
+                            }
+                        } else {
+                            null
+                        },
+                        onDownload = if (!track.hasOfflineCopy && track.sourceType != AudioSourceType.LOCAL) {
+                            {
+                                playbackViewModel.downloadTrack(track)
+                            }
+                        } else {
+                            null
+                        }
                     )
                 }
             }
@@ -201,7 +228,13 @@ fun NowPlayingScreen(
         ) {
             if (!track?.artworkUri.isNullOrBlank()) {
                 AsyncImage(
-                    model = track?.artworkUri,
+                    model = remember(track?.artworkUri, context) {
+                        ImageRequest.Builder(context)
+                            .data(track?.artworkUri)
+                            .transformations(TrimLetterboxTransformation())
+                            .crossfade(true)
+                            .build()
+                    },
                     contentDescription = track?.title,
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop
@@ -237,13 +270,13 @@ fun NowPlayingScreen(
                         Text(
                             text = "YOUTUBE • ",
                             style = MaterialTheme.typography.labelSmall,
-                            color = dynamicColor
+                            color = OfflineGreen
                         )
                     } else if (track?.sourceType == AudioSourceType.DIRECT_URL && !track.hasOfflineCopy) {
                         Text(
                             text = "STREAM • ",
                             style = MaterialTheme.typography.labelSmall,
-                            color = dynamicColor
+                            color = TextSecondary
                         )
                     }
                     Text(
@@ -263,16 +296,11 @@ fun NowPlayingScreen(
                     onClick = {
                         when (track.downloadStatus) {
                             DownloadStatus.DOWNLOADING, DownloadStatus.QUEUED -> {
-                                playbackViewModel.cancelOrDeleteDownload(track)
-                                Toast.makeText(context, "Đã hủy tải xuống", Toast.LENGTH_SHORT).show()
+                                playbackViewModel.cancelOrDownload(track)
                             }
-                            DownloadStatus.DOWNLOADED -> {
-                                playbackViewModel.deleteDownloadedTrack(track.id)
-                                Toast.makeText(context, "Đã xóa file ngoại tuyến", Toast.LENGTH_SHORT).show()
-                            }
+                            DownloadStatus.DOWNLOADED -> Unit
                             else -> {
                                 playbackViewModel.downloadTrack(track)
-                                Toast.makeText(context, "Đang tải âm thanh nghe offline...", Toast.LENGTH_SHORT).show()
                             }
                         }
                     }
@@ -316,29 +344,54 @@ fun NowPlayingScreen(
                 color = ErrorColor.copy(alpha = 0.16f),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Row(
+                Column(
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.ErrorOutline,
-                        contentDescription = null,
-                        tint = ErrorColor,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Text(
-                        text = errMsg,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = TextPrimary,
-                        modifier = Modifier.weight(1f)
-                    )
-                    TextButton(onClick = { playbackViewModel.retryCurrentTrack() }) {
-                        Text(
-                            text = "Thử lại",
-                            color = OfflineGreen,
-                            fontWeight = FontWeight.Bold
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.ErrorOutline,
+                            contentDescription = null,
+                            tint = ErrorColor,
+                            modifier = Modifier.size(20.dp)
                         )
+                        Text(
+                            text = errMsg,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextPrimary,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (!isYouTubeLoggedIn) {
+                            TextButton(
+                                onClick = { showYouTubeLoginDialog = true },
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp)
+                            ) {
+                                Text(
+                                    text = "Đăng nhập YouTube",
+                                    color = Color.White,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                        TextButton(
+                            onClick = { playbackViewModel.retryCurrentTrack() },
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp)
+                        ) {
+                            Text(
+                                text = "Thử lại",
+                                color = OfflineGreen,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                     }
                 }
             }
@@ -346,51 +399,7 @@ fun NowPlayingScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Progress Slider
-        val currentPosition = if (isUserDraggingSlider) {
-            (sliderDragValue * playbackState.durationMs).toLong()
-        } else {
-            playbackState.currentPositionMs
-        }
-
-        val sliderValue = if (playbackState.durationMs > 0) {
-            (currentPosition.toFloat() / playbackState.durationMs.toFloat()).coerceIn(0f, 1f)
-        } else 0f
-
-        Slider(
-            value = sliderValue,
-            onValueChange = { value ->
-                isUserDraggingSlider = true
-                sliderDragValue = value
-            },
-            onValueChangeFinished = {
-                val targetMs = (sliderDragValue * playbackState.durationMs).toLong()
-                playbackViewModel.seekTo(targetMs)
-                isUserDraggingSlider = false
-            },
-            modifier = Modifier.fillMaxWidth(),
-            colors = SliderDefaults.colors(
-                thumbColor = Color.White,
-                activeTrackColor = Color.White,
-                inactiveTrackColor = DividerColor
-            )
-        )
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(
-                text = playbackViewModel.formatDuration(currentPosition),
-                style = MaterialTheme.typography.bodyMedium,
-                color = TextSecondary
-            )
-            Text(
-                text = playbackViewModel.formatDuration(playbackState.durationMs),
-                style = MaterialTheme.typography.bodyMedium,
-                color = TextSecondary
-            )
-        }
+        NowPlayingProgressSection(playbackViewModel = playbackViewModel)
 
         Spacer(modifier = Modifier.height(16.dp))
 
@@ -501,7 +510,7 @@ fun NowPlayingScreen(
     }
 
     if (showSleepTimerDialog) {
-        SleepTimerDialog(
+        SleepTimerBottomSheet(
             currentState = sleepTimerState,
             onSetTimer = { minutes, stopAfterTrack ->
                 playbackViewModel.startSleepTimer(minutes, stopAfterTrack)
@@ -525,89 +534,80 @@ fun NowPlayingScreen(
             onDismiss = { showSpeedDialog = false }
         )
     }
+
+    if (showYouTubeLoginDialog) {
+        YouTubeLoginDialog(
+            prefillEmail = googleAccountEmail,
+            onLoginSuccess = { cookie ->
+                showYouTubeLoginDialog = false
+                playbackViewModel.onYouTubeLoginSuccess(cookie)
+            },
+            onDismiss = { showYouTubeLoginDialog = false }
+        )
+    }
 }
 
 @Composable
-fun SleepTimerDialog(
-    currentState: SleepTimerState,
-    onSetTimer: (minutes: Int, stopAfterTrack: Boolean) -> Unit,
-    onCancelTimer: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    val presets = listOf(15, 30, 45, 60)
-    var stopAfterTrack by remember { mutableStateOf(currentState.stopAfterCurrentTrack) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Hẹn giờ tắt nhạc", color = TextPrimary) },
-        text = {
-            Column {
-                if (currentState.isActive) {
-                    val activeText = if (currentState.remainingSeconds > 0L) {
-                        "Đang đếm ngược: ${currentState.formattedRemaining}"
-                    } else {
-                        "Đang chờ hết bài hiện tại..."
-                    }
-                    Text(
-                        text = activeText,
-                        color = AccentPrimary,
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                }
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Checkbox(
-                        checked = stopAfterTrack,
-                        onCheckedChange = { stopAfterTrack = it },
-                        colors = CheckboxDefaults.colors(
-                            checkedColor = AccentPrimary,
-                            uncheckedColor = TextSecondary
-                        )
-                    )
-                    Text(
-                        text = "Chờ hết bài đang phát mới dừng",
-                        color = TextPrimary,
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(6.dp))
-
-                TextButton(
-                    onClick = { onSetTimer(0, true) },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text("Dừng ngay khi hết bài hiện tại", color = AccentPrimary)
-                }
-
-                presets.forEach { minutes ->
-                    TextButton(
-                        onClick = { onSetTimer(minutes, stopAfterTrack) },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text("$minutes phút", color = TextPrimary)
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            if (currentState.isActive) {
-                TextButton(onClick = onCancelTimer) {
-                    Text("Hủy hẹn giờ", color = AccentPrimary)
-                }
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Đóng", color = TextSecondary)
-            }
-        },
-        containerColor = DarkSurfaceVariant
+private fun NowPlayingProgressSection(playbackViewModel: PlaybackViewModel) {
+    val progressPair by remember(playbackViewModel) {
+        playbackViewModel.playbackState
+            .map { it.currentPositionMs to it.durationMs }
+            .distinctUntilChanged()
+    }.collectAsState(
+        initial = playbackViewModel.playbackState.value.let { it.currentPositionMs to it.durationMs }
     )
+
+    val currentPositionMs = progressPair.first
+    val durationMs = progressPair.second
+    var isUserDraggingSlider by remember { mutableStateOf(false) }
+    var sliderDragValue by remember { mutableFloatStateOf(0f) }
+
+    val displayedPosition = if (isUserDraggingSlider) {
+        (sliderDragValue * durationMs).toLong()
+    } else {
+        currentPositionMs
+    }
+
+    val sliderValue = if (durationMs > 0L) {
+        (displayedPosition.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
+    } else {
+        0f
+    }
+
+    Slider(
+        value = sliderValue,
+        onValueChange = { value ->
+            isUserDraggingSlider = true
+            sliderDragValue = value
+        },
+        onValueChangeFinished = {
+            val targetMs = (sliderDragValue * durationMs).toLong()
+            playbackViewModel.seekTo(targetMs)
+            isUserDraggingSlider = false
+        },
+        modifier = Modifier.fillMaxWidth(),
+        colors = SliderDefaults.colors(
+            thumbColor = Color.White,
+            activeTrackColor = Color.White,
+            inactiveTrackColor = DividerColor
+        )
+    )
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(
+            text = playbackViewModel.formatDuration(displayedPosition),
+            style = MaterialTheme.typography.bodyMedium,
+            color = TextSecondary
+        )
+        Text(
+            text = playbackViewModel.formatDuration(durationMs),
+            style = MaterialTheme.typography.bodyMedium,
+            color = TextSecondary
+        )
+    }
 }
 
 @Composable

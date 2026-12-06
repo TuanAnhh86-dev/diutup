@@ -25,6 +25,9 @@ interface TrackDao {
     @Query("SELECT * FROM tracks WHERE id = :id LIMIT 1")
     suspend fun getTrackById(id: String): TrackEntity?
 
+    @Query("SELECT * FROM tracks WHERE id IN (:ids)")
+    suspend fun getTracksByIds(ids: List<String>): List<TrackEntity>
+
     @Query("SELECT * FROM tracks WHERE id = :id LIMIT 1")
     fun observeTrackById(id: String): Flow<TrackEntity?>
 
@@ -77,7 +80,36 @@ interface TrackDao {
 
     @Transaction
     suspend fun upsertTracksPreservingUserState(tracks: List<TrackEntity>) {
-        tracks.forEach { upsertTrackPreservingUserState(it) }
+        if (tracks.isEmpty()) return
+        val existingById = tracks.map { it.id }
+            .distinct()
+            .chunked(500)
+            .flatMap { chunk -> getTracksByIds(chunk) }
+            .associateBy { it.id }
+            .toMutableMap()
+
+        val toInsert = mutableListOf<TrackEntity>()
+        for (track in tracks) {
+            val existing = existingById[track.id]
+            if (existing == null) {
+                toInsert.add(track)
+                existingById[track.id] = track
+            } else {
+                updateTrackMetadata(
+                    id = track.id,
+                    title = track.title,
+                    artist = track.artist,
+                    album = track.album.ifBlank { existing.album },
+                    durationMs = if (track.durationMs > 0L) track.durationMs else existing.durationMs,
+                    mediaUri = track.mediaUri,
+                    artworkUri = track.artworkUri ?: existing.artworkUri,
+                    sourceType = track.sourceType
+                )
+            }
+        }
+        if (toInsert.isNotEmpty()) {
+            insertTracks(toInsert)
+        }
     }
 
     @Query("UPDATE tracks SET isFavorite = :isFavorite WHERE id = :id")
@@ -85,9 +117,6 @@ interface TrackDao {
 
     @Query("UPDATE tracks SET downloadStatus = :status, downloadProgress = :progress WHERE id = :id")
     suspend fun updateDownloadStatus(id: String, status: String, progress: Int)
-
-    @Query("UPDATE tracks SET downloadStatus = :status, downloadProgress = :progress WHERE id = :id")
-    suspend fun updateDownloadProgress(id: String, status: String, progress: Int)
 
     @Query("UPDATE tracks SET downloadStatus = 'DOWNLOADING', downloadProgress = :progress WHERE id = :id")
     suspend fun updateDownloadProgress(id: String, progress: Int)
@@ -100,6 +129,27 @@ interface TrackDao {
 
     @Query("UPDATE tracks SET localFilePath = NULL, downloadStatus = 'NONE', downloadProgress = 0, fileSizeBytes = 0 WHERE downloadStatus != 'NONE' OR localFilePath IS NOT NULL")
     suspend fun clearAllDownloads()
+
+    @Query("SELECT * FROM tracks WHERE downloadStatus != 'NONE' OR localFilePath IS NOT NULL OR fileSizeBytes > 0")
+    suspend fun getTracksWithDownloadArtifacts(): List<TrackEntity>
+
+    @Query("SELECT id FROM tracks WHERE downloadStatus = 'QUEUED'")
+    suspend fun getQueuedTrackIds(): List<String>
+
+    @Query("UPDATE tracks SET downloadStatus = 'NONE', downloadProgress = 0 WHERE downloadStatus = 'QUEUED'")
+    suspend fun resetAllQueuedDownloads()
+
+    @Query("UPDATE tracks SET downloadStatus = 'NONE', downloadProgress = 0 WHERE downloadStatus = 'QUEUED' AND id NOT IN (:allowedIds)")
+    suspend fun resetQueuedOutsideIds(allowedIds: List<String>)
+
+    @Query("SELECT COUNT(*) FROM tracks WHERE id != :excludeTrackId AND isFavorite = 0 AND downloadStatus NOT IN ('DOWNLOADED', 'QUEUED', 'DOWNLOADING') AND id NOT IN (SELECT DISTINCT trackId FROM playlist_tracks)")
+    suspend fun countOrphanedJunkTracks(excludeTrackId: String = ""): Int
+
+    @Query("DELETE FROM tracks WHERE id != :excludeTrackId AND isFavorite = 0 AND downloadStatus NOT IN ('DOWNLOADED', 'QUEUED', 'DOWNLOADING') AND id NOT IN (SELECT DISTINCT trackId FROM playlist_tracks)")
+    suspend fun deleteOrphanedJunkTracks(excludeTrackId: String = ""): Int
+
+    @Query("UPDATE tracks SET downloadStatus = 'NONE', downloadProgress = 0 WHERE downloadStatus IN ('QUEUED', 'DOWNLOADING')")
+    suspend fun resetInterruptedDownloads()
 
     @Query("SELECT * FROM tracks WHERE title LIKE '%' || :query || '%' OR artist LIKE '%' || :query || '%'")
     fun searchTracks(query: String): Flow<List<TrackEntity>>

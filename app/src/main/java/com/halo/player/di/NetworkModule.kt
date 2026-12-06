@@ -5,6 +5,7 @@ import coil.ImageLoader
 import coil.disk.DiskCache
 import coil.memory.MemoryCache
 import com.halo.player.integration.youtube.OkHttpDownloader
+import com.halo.player.integration.youtube.YouTubeAuthHeaderProvider
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -25,9 +26,11 @@ object NetworkModule {
 
     @Provides
     @Singleton
-    fun provideOkHttpClient(): OkHttpClient {
+    fun provideOkHttpClient(
+        youTubeAuthHeaderProvider: YouTubeAuthHeaderProvider
+    ): OkHttpClient {
         return OkHttpClient.Builder()
-            .cookieJar(InMemoryCookieJar())
+            .cookieJar(InMemoryCookieJar(youTubeAuthHeaderProvider))
             .connectTimeout(20, TimeUnit.SECONDS)
             .readTimeout(60, TimeUnit.SECONDS)
             .writeTimeout(30, TimeUnit.SECONDS)
@@ -37,11 +40,18 @@ object NetworkModule {
             .build()
     }
 
-    private class InMemoryCookieJar : CookieJar {
+    private class InMemoryCookieJar(
+        private val authHeaderProvider: YouTubeAuthHeaderProvider
+    ) : CookieJar {
         private val cookieStore = ConcurrentHashMap<String, List<Cookie>>()
 
         override fun saveFromResponse(url: HttpUrl, cookies: List<Cookie>) {
             val host = url.host
+            if (url.encodedPath.startsWith("/youtubei/") ||
+                (authHeaderProvider.shouldHandleHost(host) && authHeaderProvider.hasValidSession())
+            ) {
+                return
+            }
             val existing = cookieStore[host].orEmpty().associateBy { it.name }.toMutableMap()
             val now = System.currentTimeMillis()
             for (cookie in cookies) {
@@ -56,6 +66,11 @@ object NetworkModule {
 
         override fun loadForRequest(url: HttpUrl): List<Cookie> {
             val host = url.host
+            if (url.encodedPath.startsWith("/youtubei/") ||
+                (authHeaderProvider.shouldHandleHost(host) && authHeaderProvider.hasValidSession())
+            ) {
+                return emptyList()
+            }
             val now = System.currentTimeMillis()
             val current = cookieStore[host].orEmpty().filter { it.expiresAt >= now }
             cookieStore[host] = current

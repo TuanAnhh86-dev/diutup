@@ -67,6 +67,8 @@ class PlayerManager @Inject constructor(
     private var progressTrackingJob: Job? = null
     private var hasRetriedHttp403 = false
     private var lastPersistedAtMs = 0L
+    @Volatile
+    private var lastEnsuredTrackId: String? = null
 
     init {
         exoPlayer = ExoPlayer.Builder(context)
@@ -240,7 +242,12 @@ class PlayerManager @Inject constructor(
                     if (shouldForceRefresh) {
                         youTubeStreamExtractor.invalidateCache(track.mediaUri)
                     }
-                    val resolved = youTubeStreamExtractor.resolveStream(track.mediaUri, forceRefresh = shouldForceRefresh)
+                    val preferredQuality = preferences.audioDownloadQualityFlow.first()
+                    val resolved = youTubeStreamExtractor.resolveStream(
+                        urlOrId = track.mediaUri,
+                        forceRefresh = shouldForceRefresh,
+                        audioQuality = preferredQuality
+                    )
                     val enrichedTrack = resolved.track.copy(
                         isFavorite = saved?.isFavorite ?: track.isFavorite,
                         localFilePath = saved?.localFilePath ?: track.localFilePath,
@@ -306,8 +313,10 @@ class PlayerManager @Inject constructor(
             resolveJob = coroutineScope.launch {
                 try {
                     val updatedList = tracks.toMutableList()
+                    val savedById = audioRepository.getTracksByIds(updatedList.map { it.id })
+                        .associateBy { it.id }
                     for (i in updatedList.indices) {
-                        val saved = audioRepository.getTrackById(updatedList[i].id)
+                        val saved = savedById[updatedList[i].id]
                         if (saved != null) {
                             updatedList[i] = updatedList[i].copy(
                                 isFavorite = saved.isFavorite || updatedList[i].isFavorite,
@@ -326,7 +335,11 @@ class PlayerManager @Inject constructor(
                         return@launch
                     }
 
-                    val resolved = youTubeStreamExtractor.resolveStream(targetAfterDb.mediaUri)
+                    val preferredQuality = preferences.audioDownloadQualityFlow.first()
+                    val resolved = youTubeStreamExtractor.resolveStream(
+                        urlOrId = targetAfterDb.mediaUri,
+                        audioQuality = preferredQuality
+                    )
                     updatedList[safeIndex] = resolved.track.copy(
                         isFavorite = targetAfterDb.isFavorite,
                         localFilePath = targetAfterDb.localFilePath,
@@ -421,7 +434,12 @@ class PlayerManager @Inject constructor(
         resolveJob = coroutineScope.launch {
             try {
                 youTubeStreamExtractor.invalidateCache(track.mediaUri)
-                val refreshed = youTubeStreamExtractor.resolveStream(track.mediaUri, forceRefresh = true)
+                val preferredQuality = preferences.audioDownloadQualityFlow.first()
+                val refreshed = youTubeStreamExtractor.resolveStream(
+                    urlOrId = track.mediaUri,
+                    forceRefresh = true,
+                    audioQuality = preferredQuality
+                )
                 val updatedItem = TrackMediaMapper.toMediaItem(
                     track = track,
                     overrideStreamUri = refreshed.streamUrl,
@@ -733,10 +751,6 @@ class PlayerManager @Inject constructor(
         }
     }
 
-    fun dismissPlayer() {
-        stop()
-    }
-
     fun release() {
         resolveJob?.cancel()
         stopProgressTracking()
@@ -748,19 +762,11 @@ class PlayerManager @Inject constructor(
         stopProgressTracking()
         progressTrackingJob = coroutineScope.launch {
             while (isActive) {
+                delay(3000L)
                 if (exoPlayer.isPlaying) {
                     val pos = exoPlayer.currentPosition.coerceAtLeast(0L)
-                    val dur = exoPlayer.duration.takeIf { it > 0L && it != C.TIME_UNSET }
-                        ?: _playbackState.value.currentTrack?.durationMs ?: 0L
-                    _playbackState.update { current ->
-                        current.copy(
-                            currentPositionMs = pos,
-                            durationMs = dur
-                        )
-                    }
                     persistCurrentPlaybackState(force = false, explicitPosMs = pos)
                 }
-                delay(500L)
             }
         }
     }
@@ -817,8 +823,7 @@ class PlayerManager @Inject constructor(
                     queueIndex = 0
                 )
             }
-        } catch (e: Exception) {
-            e.printStackTrace()
+        } catch (_: Exception) {
         }
     }
 
@@ -843,9 +848,13 @@ class PlayerManager @Inject constructor(
             isShuffle = state.isShuffle,
             updatedAt = now
         )
+        val shouldEnsureTrackRow = lastEnsuredTrackId != track.id
         coroutineScope.launch(Dispatchers.IO) {
             runCatching {
-                audioRepository.upsertTrackPreservingUserState(track)
+                if (shouldEnsureTrackRow) {
+                    audioRepository.upsertTrack(track)
+                    lastEnsuredTrackId = track.id
+                }
                 playbackStateDao.saveState(entity)
             }
         }

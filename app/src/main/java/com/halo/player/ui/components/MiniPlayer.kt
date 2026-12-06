@@ -9,6 +9,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,19 +45,24 @@ import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.halo.player.domain.model.PlaybackState
 import com.halo.player.ui.theme.AccentPrimary
 import com.halo.player.ui.theme.DarkSurface
@@ -64,7 +70,9 @@ import com.halo.player.ui.theme.DarkSurfaceVariant
 import com.halo.player.ui.theme.OfflineGreen
 import com.halo.player.ui.theme.TextPrimary
 import com.halo.player.ui.theme.TextSecondary
+import com.halo.player.ui.theme.TrimLetterboxTransformation
 import com.halo.player.ui.theme.rememberArtworkPaletteColor
+import kotlinx.coroutines.flow.StateFlow
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -76,6 +84,7 @@ fun SwipeableMiniPlayer(
     onNext: () -> Unit,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    playbackStateFlow: StateFlow<PlaybackState>? = null,
     isFavoriteOverride: Boolean? = null,
     onToggleFavorite: (() -> Unit)? = null
 ) {
@@ -159,6 +168,7 @@ fun SwipeableMiniPlayer(
                     onPlayPause = onPlayPause,
                     onNext = onNext,
                     onClick = onClick,
+                    playbackStateFlow = playbackStateFlow,
                     isFavoriteOverride = isFavoriteOverride,
                     onToggleFavorite = onToggleFavorite
                 )
@@ -174,22 +184,29 @@ fun MiniPlayer(
     onNext: () -> Unit,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    playbackStateFlow: StateFlow<PlaybackState>? = null,
     isFavoriteOverride: Boolean? = null,
     onToggleFavorite: (() -> Unit)? = null
 ) {
+    val context = LocalContext.current
     val track = playbackState.currentTrack ?: return
     val isFavorite = isFavoriteOverride ?: track.isFavorite
     val paletteColor = rememberArtworkPaletteColor(track.artworkUri, AccentPrimary)
-    val cardColor = lerp(DarkSurface, paletteColor, 0.38f)
+    val gradientStart = lerp(DarkSurface, paletteColor, 0.56f)
+    val gradientEnd = lerp(DarkSurfaceVariant, paletteColor, 0.28f)
+    val borderAccent = lerp(paletteColor, Color.White, 0.25f)
 
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 4.dp),
-        shape = RoundedCornerShape(12.dp),
-        color = cardColor,
-        tonalElevation = 6.dp,
-        shadowElevation = 6.dp
+            .padding(horizontal = 8.dp, vertical = 4.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(Brush.horizontalGradient(listOf(gradientStart, gradientEnd)))
+            .border(1.dp, borderAccent.copy(alpha = 0.45f), RoundedCornerShape(14.dp)),
+        shape = RoundedCornerShape(14.dp),
+        color = Color.Transparent,
+        tonalElevation = 0.dp,
+        shadowElevation = 8.dp
     ) {
         Column(
             modifier = Modifier
@@ -211,7 +228,13 @@ fun MiniPlayer(
                 ) {
                     if (!track.artworkUri.isNullOrBlank()) {
                         AsyncImage(
-                            model = track.artworkUri,
+                            model = remember(track.artworkUri, context) {
+                                ImageRequest.Builder(context)
+                                    .data(track.artworkUri)
+                                    .transformations(TrimLetterboxTransformation())
+                                    .crossfade(true)
+                                    .build()
+                            },
                             contentDescription = track.title,
                             modifier = Modifier.size(44.dp),
                             contentScale = ContentScale.Crop
@@ -311,14 +334,32 @@ fun MiniPlayer(
                 }
             }
 
-            LinearProgressIndicator(
-                progress = { playbackState.progress },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(2.5.dp),
-                color = Color.White,
-                trackColor = Color.White.copy(alpha = 0.18f)
+            MiniPlayerProgressBar(
+                playbackState = playbackState,
+                playbackStateFlow = playbackStateFlow,
+                paletteColor = paletteColor
             )
         }
     }
+}
+
+@Composable
+private fun MiniPlayerProgressBar(
+    playbackState: PlaybackState,
+    playbackStateFlow: StateFlow<PlaybackState>?,
+    paletteColor: Color
+) {
+    val progressState = if (playbackStateFlow != null) {
+        playbackStateFlow.collectAsState().value
+    } else {
+        playbackState
+    }
+    LinearProgressIndicator(
+        progress = { progressState.progress },
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(2.5.dp),
+        color = lerp(paletteColor, Color.White, 0.6f),
+        trackColor = Color.White.copy(alpha = 0.16f)
+    )
 }

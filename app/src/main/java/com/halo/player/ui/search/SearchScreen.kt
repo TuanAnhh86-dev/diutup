@@ -1,6 +1,5 @@
 package com.halo.player.ui.search
 
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -41,6 +40,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,7 +51,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -63,6 +62,8 @@ import com.halo.player.domain.model.YouTubeItem
 import com.halo.player.integration.youtube.YouTubeUrlParser
 import com.halo.player.ui.components.DownloadActionIcon
 import com.halo.player.ui.components.TrackItem
+import com.halo.player.ui.components.TrackOptionsDropdownMenu
+import com.halo.player.ui.components.TrackOptionsMenuButton
 import com.halo.player.ui.player.PlaybackViewModel
 import com.halo.player.ui.theme.AccentPrimary
 import com.halo.player.ui.theme.DarkBackground
@@ -81,22 +82,14 @@ fun SearchScreen(
     onOpenPlaylist: (Long) -> Unit = {},
     onAddToPlaylist: (Track) -> Unit = {}
 ) {
-    val context = LocalContext.current
-
     val searchQuery by searchViewModel.searchQuery.collectAsState()
     val searchResults by searchViewModel.searchResults.collectAsState()
     val youtubeItems by searchViewModel.youtubeItems.collectAsState()
     val isSearchingYouTube by searchViewModel.isSearchingYouTube.collectAsState()
     val trackStatesById by searchViewModel.trackStatesById.collectAsState()
-    val urlMessage by searchViewModel.urlAddMessage.collectAsState()
 
     var directUrlInput by remember { mutableStateOf("") }
     var isResolving by remember { mutableStateOf(false) }
-
-    urlMessage?.let { msg ->
-        Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
-        searchViewModel.clearUrlMessage()
-    }
 
     LazyColumn(
         modifier = Modifier
@@ -239,14 +232,9 @@ fun SearchScreen(
                                                 onNavigateToPlayer()
                                             }
                                         },
-                                        onPlaylistImported = { playlistId, title, count ->
+                                        onPlaylistImported = { playlistId, _, _ ->
                                             isResolving = false
                                             directUrlInput = ""
-                                            Toast.makeText(
-                                                context,
-                                                "Đã nhập Playlist \"$title\" ($count bài)",
-                                                Toast.LENGTH_SHORT
-                                            ).show()
                                             onOpenPlaylist(playlistId)
                                         }
                                     )
@@ -289,6 +277,7 @@ fun SearchScreen(
             }
 
             items(searchResults, key = { "saved_${it.id}" }) { track ->
+                var showSavedMenu by remember(track.id) { mutableStateOf(false) }
                 TrackItem(
                     track = track,
                     isPlaying = false,
@@ -297,17 +286,24 @@ fun SearchScreen(
                         onNavigateToPlayer()
                     },
                     onDownloadClick = {
-                        if (track.downloadStatus == DownloadStatus.DOWNLOADED ||
-                            track.downloadStatus == DownloadStatus.QUEUED ||
-                            track.downloadStatus == DownloadStatus.DOWNLOADING
-                        ) {
-                            searchViewModel.cancelOrDeleteDownload(track.id)
-                        } else {
-                            searchViewModel.downloadTrack(track)
+                        when (track.downloadStatus) {
+                            DownloadStatus.QUEUED, DownloadStatus.DOWNLOADING ->
+                                searchViewModel.cancelDownload(track.id)
+                            DownloadStatus.DOWNLOADED -> Unit
+                            else -> searchViewModel.downloadTrack(track)
                         }
                     },
                     onToggleFavorite = { searchViewModel.toggleFavorite(track) },
-                    onAddToPlaylist = { onAddToPlaylist(track) }
+                    onMoreClick = { showSavedMenu = true },
+                    moreMenuContent = {
+                        TrackOptionsDropdownMenu(
+                            expanded = showSavedMenu,
+                            track = track,
+                            onDismiss = { showSavedMenu = false },
+                            onAddToPlaylist = { onAddToPlaylist(track) },
+                            onDeleteDownload = { searchViewModel.deleteDownloadedTrack(track.id) }
+                        )
+                    }
                 )
             }
         }
@@ -388,20 +384,23 @@ fun SearchScreen(
                     downloadProgress = savedState?.downloadProgress ?: 0,
                     onClick = {
                         when (savedState?.downloadStatus) {
-                            DownloadStatus.DOWNLOADED, DownloadStatus.QUEUED, DownloadStatus.DOWNLOADING ->
-                                searchViewModel.cancelOrDeleteDownload(ytItem.videoId)
+                            DownloadStatus.QUEUED, DownloadStatus.DOWNLOADING ->
+                                searchViewModel.cancelDownload(ytItem.videoId)
+                            DownloadStatus.DOWNLOADED -> Unit
                             else -> searchViewModel.downloadYouTubeItem(ytItem)
                         }
                     }
                 )
 
-                IconButton(onClick = { onAddToPlaylist(trackForAction) }) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.PlaylistAdd,
-                        contentDescription = "Thêm vào playlist",
-                        tint = TextSecondary
-                    )
-                }
+                TrackOptionsMenuButton(
+                    track = trackForAction,
+                    onAddToPlaylist = { onAddToPlaylist(trackForAction) },
+                    onDeleteDownload = if (trackForAction.hasOfflineCopy) {
+                        { searchViewModel.deleteDownloadedTrack(trackForAction.id) }
+                    } else {
+                        null
+                    }
+                )
 
                     IconButton(
                         onClick = {

@@ -23,19 +23,27 @@ import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.halo.player.domain.model.AudioSourceType
 import com.halo.player.domain.model.DownloadStatus
 import com.halo.player.domain.model.Track
@@ -45,6 +53,7 @@ import com.halo.player.ui.theme.ErrorColor
 import com.halo.player.ui.theme.OfflineGreen
 import com.halo.player.ui.theme.TextPrimary
 import com.halo.player.ui.theme.TextSecondary
+import com.halo.player.ui.theme.TrimLetterboxTransformation
 
 @Composable
 fun DownloadActionIcon(
@@ -65,7 +74,7 @@ fun DownloadActionIcon(
             DownloadStatus.QUEUED -> {
                 CircularProgressIndicator(
                     modifier = Modifier.size(20.dp),
-                    color = AccentPrimary,
+                    color = OfflineGreen.copy(alpha = 0.7f),
                     strokeWidth = 2.dp
                 )
             }
@@ -130,8 +139,16 @@ fun TrackItem(
             contentAlignment = Alignment.Center
         ) {
             if (!track.artworkUri.isNullOrBlank()) {
+                val context = LocalContext.current
+                val artworkModel = remember(track.artworkUri, context) {
+                    ImageRequest.Builder(context)
+                        .data(track.artworkUri)
+                        .transformations(TrimLetterboxTransformation())
+                        .crossfade(true)
+                        .build()
+                }
                 AsyncImage(
-                    model = track.artworkUri,
+                    model = artworkModel,
                     contentDescription = track.title,
                     modifier = Modifier.size(48.dp),
                     contentScale = ContentScale.Crop
@@ -246,6 +263,101 @@ fun TrackItem(
                 }
                 moreMenuContent?.invoke()
             }
+        }
+    }
+}
+
+@Composable
+fun TrackOptionsMenuButton(
+    track: Track,
+    onAddToPlaylist: (() -> Unit)? = null,
+    onDeleteDownload: (() -> Unit)? = null,
+    onDownload: (() -> Unit)? = null,
+    modifier: Modifier = Modifier
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Box(modifier = modifier) {
+        IconButton(
+            onClick = { expanded = true },
+            modifier = Modifier.size(40.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.MoreVert,
+                contentDescription = "Tùy chọn",
+                tint = TextSecondary
+            )
+        }
+        TrackOptionsDropdownMenu(
+            expanded = expanded,
+            track = track,
+            onDismiss = { expanded = false },
+            onAddToPlaylist = onAddToPlaylist,
+            onDeleteDownload = onDeleteDownload,
+            onDownload = onDownload
+        )
+    }
+}
+
+@Composable
+fun TrackOptionsDropdownMenu(
+    expanded: Boolean,
+    track: Track,
+    onDismiss: () -> Unit,
+    onAddToPlaylist: (() -> Unit)? = null,
+    onDeleteDownload: (() -> Unit)? = null,
+    onDownload: (() -> Unit)? = null
+) {
+    DropdownMenu(
+        expanded = expanded,
+        onDismissRequest = onDismiss,
+        containerColor = DarkSurfaceVariant
+    ) {
+        if (onAddToPlaylist != null) {
+            DropdownMenuItem(
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.PlaylistAdd,
+                        contentDescription = null,
+                        tint = TextPrimary
+                    )
+                },
+                text = { Text("Thêm vào danh sách phát", color = TextPrimary) },
+                onClick = {
+                    onDismiss()
+                    onAddToPlaylist()
+                }
+            )
+        }
+        if (track.hasOfflineCopy && onDeleteDownload != null) {
+            DropdownMenuItem(
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Rounded.DeleteOutline,
+                        contentDescription = null,
+                        tint = ErrorColor
+                    )
+                },
+                text = { Text("Xóa tệp đã tải", color = ErrorColor) },
+                onClick = {
+                    onDismiss()
+                    onDeleteDownload()
+                }
+            )
+        } else if (!track.hasOfflineCopy && track.sourceType != AudioSourceType.LOCAL && onDownload != null) {
+            DropdownMenuItem(
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Rounded.Download,
+                        contentDescription = null,
+                        tint = OfflineGreen
+                    )
+                },
+                text = { Text("Tải nghe ngoại tuyến", color = TextPrimary) },
+                onClick = {
+                    onDismiss()
+                    onDownload()
+                }
+            )
         }
     }
 }

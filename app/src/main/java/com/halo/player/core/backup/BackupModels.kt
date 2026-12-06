@@ -27,7 +27,8 @@ data class BackupTrack(
     val artworkUri: String? = null,
     val sourceType: String,
     val dateAdded: Long = 0L,
-    val isFavorite: Boolean = false
+    val isFavorite: Boolean = false,
+    val isOfflineDownloaded: Boolean = false
 )
 
 @Serializable

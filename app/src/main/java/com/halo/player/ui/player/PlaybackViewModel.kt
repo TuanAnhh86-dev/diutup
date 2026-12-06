@@ -2,6 +2,7 @@ package com.halo.player.ui.player
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.halo.player.core.datastore.HaloPreferences
 import com.halo.player.domain.model.DownloadStatus
 import com.halo.player.domain.model.PlaybackState
 import com.halo.player.domain.model.SleepTimerState
@@ -11,12 +12,14 @@ import com.halo.player.domain.repository.PlaybackRepository
 import com.halo.player.domain.usecase.PlayQueueUseCase
 import com.halo.player.domain.usecase.PlayTrackUseCase
 import com.halo.player.download.OfflineDownloadManager
+import com.halo.player.integration.youtube.YouTubeAuthHeaderProvider
+import com.halo.player.integration.youtube.YouTubeStreamExtractor
 import com.halo.player.smart.timer.SleepTimerManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -33,14 +36,31 @@ class PlaybackViewModel @Inject constructor(
     private val playTrackUseCase: PlayTrackUseCase,
     private val playQueueUseCase: PlayQueueUseCase,
     private val audioRepository: AudioRepository,
-    private val offlineDownloadManager: OfflineDownloadManager
+    private val offlineDownloadManager: OfflineDownloadManager,
+    private val preferences: HaloPreferences,
+    private val youTubeAuthHeaderProvider: YouTubeAuthHeaderProvider,
+    private val youTubeStreamExtractor: YouTubeStreamExtractor
 ) : ViewModel() {
 
     val playbackState: StateFlow<PlaybackState> = playbackRepository.playbackState
 
+    val playbackUiState: StateFlow<PlaybackState> = playbackRepository.playbackState
+        .map { state -> state.copy(currentPositionMs = 0L) }
+        .distinctUntilChanged()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = playbackRepository.playbackState.value.copy(currentPositionMs = 0L)
+        )
+
     val sleepTimerState: StateFlow<SleepTimerState> = sleepTimerManager.timerState
 
-    val downloadErrors: SharedFlow<String> = offlineDownloadManager.downloadErrors
+    val isYouTubeLoggedIn: StateFlow<Boolean> = preferences.isYouTubeLoggedInFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    val googleAccountEmail: StateFlow<String?> = preferences.googleAccountFlow
+        .map { it?.email }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     val currentTrackLive: StateFlow<Track?> = playbackState
         .map { it.currentTrack }
@@ -118,6 +138,15 @@ class PlaybackViewModel @Inject constructor(
         playbackRepository.retryCurrentTrack()
     }
 
+    fun onYouTubeLoginSuccess(cookie: String) {
+        if (cookie.isBlank()) return
+        youTubeStreamExtractor.invalidateAllCache()
+        viewModelScope.launch {
+            youTubeAuthHeaderProvider.persistSession(cookie)
+            playbackRepository.retryCurrentTrack()
+        }
+    }
+
     fun syncPlaylistTrackMoved(movedTrackId: String, orderedTrackIds: List<String>) {
         playbackRepository.movePlaylistTrackInQueue(movedTrackId, orderedTrackIds)
     }
@@ -130,14 +159,10 @@ class PlaybackViewModel @Inject constructor(
         playbackRepository.stop()
     }
 
-    fun dismissPlayer() {
-        playbackRepository.stop()
-    }
-
     fun toggleFavoriteCurrentTrack() {
         val track = currentTrackLive.value ?: playbackState.value.currentTrack ?: return
         viewModelScope.launch {
-            audioRepository.upsertTrackPreservingUserState(track)
+            audioRepository.upsertTrack(track)
             audioRepository.toggleFavorite(track.id, !track.isFavorite)
         }
     }
@@ -148,13 +173,12 @@ class PlaybackViewModel @Inject constructor(
         }
     }
 
-    fun cancelOrDeleteDownload(track: Track) {
+    fun cancelOrDownload(track: Track) {
         viewModelScope.launch {
             when (track.downloadStatus) {
                 DownloadStatus.QUEUED, DownloadStatus.DOWNLOADING ->
                     offlineDownloadManager.cancelDownload(track.id)
-                DownloadStatus.DOWNLOADED ->
-                    offlineDownloadManager.deleteDownloadedTrack(track.id)
+                DownloadStatus.DOWNLOADED -> Unit
                 else ->
                     offlineDownloadManager.downloadTrack(track)
             }

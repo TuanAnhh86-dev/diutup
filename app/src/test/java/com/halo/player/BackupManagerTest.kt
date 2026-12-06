@@ -24,7 +24,9 @@ class BackupManagerTest {
 
     private val testJsonCodec = Json { ignoreUnknownKeys = true }
 
-    private class InMemoryBackupStore : BackupStore {
+    private class InMemoryBackupStore(
+        private val missingOfflinePaths: MutableSet<String> = hashSetOf()
+    ) : BackupStore {
         val tracks = linkedMapOf<String, TrackEntity>()
         val playlists = linkedMapOf<Long, PlaylistEntity>()
         val crossRefs = mutableListOf<PlaylistTrackCrossRef>()
@@ -54,6 +56,22 @@ class BackupManagerTest {
 
         override suspend fun updateFavorite(trackId: String, isFavorite: Boolean) {
             tracks[trackId]?.let { tracks[trackId] = it.copy(isFavorite = isFavorite) }
+        }
+
+        override suspend fun clearDownload(trackId: String) {
+            tracks[trackId]?.let {
+                tracks[trackId] = it.copy(
+                    localFilePath = null,
+                    downloadStatus = DownloadStatus.NONE.name,
+                    downloadProgress = 0,
+                    fileSizeBytes = 0L
+                )
+            }
+        }
+
+        override suspend fun hasValidOfflineFile(localFilePath: String?): Boolean {
+            val path = localFilePath?.takeIf { it.isNotBlank() } ?: return false
+            return path !in missingOfflinePaths
         }
 
         override suspend fun getAllPlaylists(): List<PlaylistEntity> = playlists.values.toList()
@@ -162,6 +180,8 @@ class BackupManagerTest {
         assertEquals(999_000L, decoded.exportedAt)
         assertEquals(2, decoded.tracks.size)
         assertTrue(decoded.tracks.first { it.id == "yt_1" }.isFavorite)
+        assertTrue(decoded.tracks.first { it.id == "yt_1" }.isOfflineDownloaded)
+        assertFalse(decoded.tracks.first { it.id == "yt_2" }.isOfflineDownloaded)
         assertEquals(1, decoded.playlists.size)
         assertEquals("Focus Mix", decoded.playlists[0].name)
         assertEquals(listOf("yt_2", "yt_1"), decoded.playlists[0].trackIds)
@@ -192,7 +212,7 @@ class BackupManagerTest {
 
         assertEquals(2, restoreResult.restoredTracksCount)
         assertEquals(1, restoreResult.restoredPlaylistsCount)
-        assertEquals(listOf("yt_a", "yt_b"), restoreResult.pendingOfflineTrackIds)
+        assertEquals(listOf("yt_a"), restoreResult.pendingOfflineTrackIds)
 
         assertEquals(2, targetStore.tracks.size)
         val restoredA = targetStore.tracks["yt_a"]
@@ -243,8 +263,53 @@ class BackupManagerTest {
         assertEquals("/offline_audio/yt_1.opus", yt1.localFilePath)
         assertTrue(yt1.isFavorite) // Favorite from backup is restored safely
 
-        // Only tracks missing local offline copy are queued in pendingOfflineTrackIds
-        assertEquals(listOf("yt_2", "yt_3"), result.pendingOfflineTrackIds)
+        // Tracks that were NEVER downloaded offline in source backup MUST NOT be queued
+        assertTrue(result.pendingOfflineTrackIds.isEmpty())
+    }
+
+    @Test
+    fun createBackup_excludesOrphanHistoryTracks_andLegacyBackupDoesNotAutoQueueDownloads() = runTest {
+        val store = InMemoryBackupStore()
+        store.tracks["orphan_hist"] = sampleYouTubeTrack("orphan_hist", "Old Search Track", isFavorite = false)
+        store.tracks["fav_only"] = sampleYouTubeTrack("fav_only", "Liked Song", isFavorite = true)
+        val json = BackupManager.createForTesting(store).createBackupJson()
+        val decoded = testJsonCodec.decodeFromString<BackupPayload>(json)
+        assertEquals(listOf("fav_only"), decoded.tracks.map { it.id })
+
+        val legacyV1Json = """
+            {
+              "schemaVersion": 1,
+              "exportedAt": 1000,
+              "appVersion": "1.0.0",
+              "tracks": [
+                {
+                  "id": "old_1",
+                  "title": "Legacy History Track",
+                  "artist": "Artist",
+                  "durationMs": 180000,
+                  "mediaUri": "https://www.youtube.com/watch?v=old_1",
+                  "sourceType": "YOUTUBE"
+                }
+              ],
+              "playlists": []
+            }
+        """.trimIndent()
+        val targetMissingFile = InMemoryBackupStore(missingOfflinePaths = hashSetOf("/offline_audio/ghost.m4a"))
+        targetMissingFile.tracks["ghost"] = sampleYouTubeTrack(
+            "ghost", "Ghost", localFilePath = "/offline_audio/ghost.m4a", downloadStatus = DownloadStatus.DOWNLOADED
+        )
+        val ghostBacked = InMemoryBackupStore()
+        ghostBacked.tracks["ghost"] = sampleYouTubeTrack(
+            "ghost", "Ghost", localFilePath = "/real/ghost.m4a", downloadStatus = DownloadStatus.DOWNLOADED
+        )
+        val ghostJson = BackupManager.createForTesting(ghostBacked).createBackupJson()
+        val legacyResult = BackupManager.createForTesting(targetMissingFile).restoreFromJson(legacyV1Json)
+        assertTrue(legacyResult.pendingOfflineTrackIds.isEmpty())
+
+        val ghostRestoreResult = BackupManager.createForTesting(targetMissingFile).restoreFromJson(ghostJson)
+        assertEquals(listOf("ghost"), ghostRestoreResult.pendingOfflineTrackIds)
+        assertEquals(DownloadStatus.NONE.name, targetMissingFile.tracks["ghost"]?.downloadStatus)
+        assertNull(targetMissingFile.tracks["ghost"]?.localFilePath)
     }
 
     @Test

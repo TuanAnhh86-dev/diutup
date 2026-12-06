@@ -1,6 +1,5 @@
 package com.halo.player
 
-import com.halo.player.common.result.Resource
 import com.halo.player.data.mapper.toDomain
 import com.halo.player.data.mapper.toEntity
 import com.halo.player.domain.model.AudioSourceType
@@ -39,23 +38,13 @@ class OfflineAndForeignKeyLogicTest {
         override fun getDownloadedTracks(): Flow<List<Track>> =
             flowOf(tracksById.values.filter { it.downloadStatus == DownloadStatus.DOWNLOADED })
 
-        override suspend fun scanLocalMedia(): Resource<List<Track>> = Resource.Success(emptyList())
-
         override suspend fun toggleFavorite(trackId: String, isFavorite: Boolean) {
             tracksById[trackId]?.let { tracksById[trackId] = it.copy(isFavorite = isFavorite) }
         }
 
         override fun searchTracks(query: String): Flow<List<Track>> = flowOf(emptyList())
 
-        override suspend fun saveTrack(track: Track) {
-            upsertTrackPreservingUserState(track)
-        }
-
         override suspend fun upsertTrack(track: Track) {
-            upsertTrackPreservingUserState(track)
-        }
-
-        override suspend fun upsertTrackPreservingUserState(track: Track) {
             operationLog.add("upsert:${track.id}")
             val existing = tracksById[track.id]
             tracksById[track.id] = if (existing == null) {
@@ -72,10 +61,15 @@ class OfflineAndForeignKeyLogicTest {
         }
 
         override suspend fun upsertTracksPreservingUserState(tracks: List<Track>) {
-            tracks.forEach { upsertTrackPreservingUserState(it) }
+            tracks.forEach { upsertTrack(it) }
         }
 
         override suspend fun getTrackById(trackId: String): Track? = tracksById[trackId]
+
+        override suspend fun getTracksByIds(trackIds: List<String>): List<Track> {
+            operationLog.add("batchGet:${trackIds.size}")
+            return trackIds.distinct().mapNotNull { tracksById[it] }
+        }
         override fun observeTrackById(trackId: String): Flow<Track?> = flowOf(tracksById[trackId])
 
         override suspend fun updateDownloadStatus(trackId: String, status: DownloadStatus, progress: Int) {
@@ -213,7 +207,21 @@ class OfflineAndForeignKeyLogicTest {
 
         assertTrue(audioRepo.tracksById.containsKey("vidA"))
         assertTrue(audioRepo.tracksById.containsKey("vidB"))
-        assertEquals(listOf("upsert:vidA", "upsert:vidB", "playQueue:vidB", "history:vidB"), audioRepo.operationLog)
+        assertEquals(
+            listOf("upsert:vidA", "upsert:vidB", "batchGet:2", "playQueue:vidB", "history:vidB"),
+            audioRepo.operationLog
+        )
+    }
+
+    @Test
+    fun getTracksByIds_returnsDistinctSavedTracksForQueueLookup() = runTest {
+        val audioRepo = InMemoryAudioRepository()
+        val track1 = YouTubeItem("v1", "Song 1", "Artist 1", "https://img/1.jpg").toTrack()
+        val track2 = YouTubeItem("v2", "Song 2", "Artist 2", "https://img/2.jpg").toTrack()
+        audioRepo.upsertTracksPreservingUserState(listOf(track1, track2))
+
+        val fetched = audioRepo.getTracksByIds(listOf("v1", "missing", "v2", "v1"))
+        assertEquals(listOf("v1", "v2"), fetched.map { it.id })
     }
 
     @Test

@@ -1,16 +1,14 @@
 package com.halo.player.ui.navigation
 
-import android.widget.Toast
+import android.app.Activity
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -71,15 +69,19 @@ fun MainAppNavHost(
     searchViewModel: SearchViewModel? = null,
     libraryViewModel: LibraryViewModel? = null,
     settingsViewModel: SettingsViewModel? = null,
-    initialSharedUrl: String? = null,
     navigateToNowPlayingTrigger: Int = 0,
-    navigateToPlaylistTrigger: Pair<Int, Long>? = null
+    navigateToPlaylistTrigger: Pair<Int, Long>? = null,
+    navigateToDownloadedTrigger: Int = 0
 ) {
     val context = LocalContext.current
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
     val currentRoute = currentDestination?.route
+
+    BackHandler(enabled = currentRoute == Screen.Home.route) {
+        (context as? Activity)?.moveTaskToBack(true)
+    }
 
     val navigateToTab: (String) -> Unit = { targetRoute ->
         if (currentRoute != targetRoute) {
@@ -110,7 +112,13 @@ fun MainAppNavHost(
         }
     }
 
-    val playbackState by playbackViewModel.playbackState.collectAsState()
+    LaunchedEffect(navigateToDownloadedTrigger) {
+        if (navigateToDownloadedTrigger > 0) {
+            navigateToTab(Screen.Library.route)
+        }
+    }
+
+    val playbackState by playbackViewModel.playbackUiState.collectAsState()
     val liveTrack by playbackViewModel.currentTrackLive.collectAsState()
     val playlistsState = libraryViewModel?.playlists?.collectAsState()
     val playlists = playlistsState?.value ?: emptyList()
@@ -124,24 +132,12 @@ fun MainAppNavHost(
         }
     }
 
-    LaunchedEffect(playbackState.errorMessage) {
-        val errMsg = playbackState.errorMessage
-        if (!errMsg.isNullOrBlank()) {
-            Toast.makeText(context, errMsg, Toast.LENGTH_LONG).show()
-        }
-    }
-
-    LaunchedEffect(playbackViewModel) {
-        playbackViewModel.downloadErrors.collect { errMsg ->
-            Toast.makeText(context, errMsg, Toast.LENGTH_LONG).show()
-        }
-    }
-
     val isFullScreen = currentRoute == Screen.NowPlaying.route ||
             currentRoute == Screen.About.route
     val showBottomNavBar = !isFullScreen && currentRoute != Screen.PlaylistDetail.route
 
-    Scaffold(
+    Box(modifier = Modifier.fillMaxSize()) {
+        Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = DarkBackground,
         bottomBar = {
@@ -166,6 +162,7 @@ fun MainAppNavHost(
                     ) {
                         SwipeableMiniPlayer(
                             playbackState = playbackState,
+                            playbackStateFlow = playbackViewModel.playbackState,
                             dismissNonce = miniPlayerDismissNonce,
                             onDismiss = { playbackViewModel.stop() },
                             isFavoriteOverride = liveTrack?.isFavorite,
@@ -262,7 +259,8 @@ fun MainAppNavHost(
                             onOpenPlaylist = { playlistId ->
                                 navController.navigate(Screen.PlaylistDetail.createRoute(playlistId))
                             },
-                            onAddToPlaylist = { track -> trackForPlaylistSheet = track }
+                            onAddToPlaylist = { track -> trackForPlaylistSheet = track },
+                            openDownloadedTabTrigger = navigateToDownloadedTrigger
                         )
                     }
                 }
@@ -304,6 +302,7 @@ fun MainAppNavHost(
                 }
             }
         }
+        }
     }
 
     val pendingTrack = trackForPlaylistSheet
@@ -313,22 +312,12 @@ fun MainAppNavHost(
             playlists = playlists,
             onSelectPlaylist = { playlist ->
                 libraryViewModel.addTrackToPlaylist(playlist.id, pendingTrack)
-                Toast.makeText(
-                    context,
-                    "Đã thêm vào \"${playlist.name}\"",
-                    Toast.LENGTH_SHORT
-                ).show()
                 trackForPlaylistSheet = null
             },
             onCreateAndAdd = { newName ->
                 libraryViewModel.createPlaylistAndAddTrack(newName, pendingTrack) {
                     trackForPlaylistSheet = null
                 }
-                Toast.makeText(
-                    context,
-                    "Đã tạo playlist \"$newName\" & thêm bài hát",
-                    Toast.LENGTH_SHORT
-                ).show()
             },
             onDismiss = { trackForPlaylistSheet = null }
         )

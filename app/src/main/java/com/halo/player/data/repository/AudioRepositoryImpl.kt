@@ -1,13 +1,11 @@
 package com.halo.player.data.repository
 
-import com.halo.player.common.result.Resource
 import com.halo.player.core.database.dao.TrackDao
 import com.halo.player.data.mapper.toDomain
 import com.halo.player.data.mapper.toEntity
 import com.halo.player.domain.model.DownloadStatus
 import com.halo.player.domain.model.Track
 import com.halo.player.domain.repository.AudioRepository
-import com.halo.player.integration.local.LocalMediaStoreScanner
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
@@ -15,8 +13,7 @@ import javax.inject.Singleton
 
 @Singleton
 class AudioRepositoryImpl @Inject constructor(
-    private val trackDao: TrackDao,
-    private val localScanner: LocalMediaStoreScanner
+    private val trackDao: TrackDao
 ) : AudioRepository {
 
     override fun getAllTracks(): Flow<List<Track>> {
@@ -37,19 +34,6 @@ class AudioRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun scanLocalMedia(): Resource<List<Track>> {
-        return try {
-            val scannedTracks = localScanner.scanAudioFiles()
-            if (scannedTracks.isNotEmpty()) {
-                val entities = scannedTracks.map { it.toEntity() }
-                trackDao.upsertTracksPreservingUserState(entities)
-            }
-            Resource.Success(scannedTracks)
-        } catch (e: Exception) {
-            Resource.Error(e.localizedMessage ?: "Failed to scan local media", e)
-        }
-    }
-
     override suspend fun toggleFavorite(trackId: String, isFavorite: Boolean) {
         trackDao.updateFavorite(trackId, isFavorite)
     }
@@ -60,16 +44,8 @@ class AudioRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun saveTrack(track: Track) {
-        upsertTrack(track)
-    }
-
     override suspend fun upsertTrack(track: Track) {
         trackDao.upsertTrackPreservingUserState(track.toEntity())
-    }
-
-    override suspend fun upsertTrackPreservingUserState(track: Track) {
-        upsertTrack(track)
     }
 
     override suspend fun upsertTracksPreservingUserState(tracks: List<Track>) {
@@ -79,6 +55,14 @@ class AudioRepositoryImpl @Inject constructor(
 
     override suspend fun getTrackById(trackId: String): Track? {
         return trackDao.getTrackById(trackId)?.toDomain()
+    }
+
+    override suspend fun getTracksByIds(trackIds: List<String>): List<Track> {
+        if (trackIds.isEmpty()) return emptyList()
+        return trackIds.distinct()
+            .chunked(500)
+            .flatMap { chunk -> trackDao.getTracksByIds(chunk) }
+            .map { it.toDomain() }
     }
 
     override fun observeTrackById(trackId: String): Flow<Track?> {
@@ -103,5 +87,37 @@ class AudioRepositoryImpl @Inject constructor(
 
     override suspend fun clearAllDownloads() {
         trackDao.clearAllDownloads()
+    }
+
+    override suspend fun resetInterruptedDownloads() {
+        trackDao.resetInterruptedDownloads()
+    }
+
+    override suspend fun getTracksWithDownloadArtifacts(): List<Track> {
+        return trackDao.getTracksWithDownloadArtifacts().map { it.toDomain() }
+    }
+
+    override suspend fun resetQueuedOutsideIds(allowedIds: Set<String>) {
+        if (allowedIds.isEmpty()) {
+            trackDao.resetAllQueuedDownloads()
+            return
+        }
+        val idList = allowedIds.toList()
+        if (idList.size <= 500) {
+            trackDao.resetQueuedOutsideIds(idList)
+        } else {
+            val staleQueued = trackDao.getQueuedTrackIds().filterNot { it in allowedIds }
+            for (staleId in staleQueued) {
+                trackDao.updateDownloadStatus(staleId, DownloadStatus.NONE.name, 0)
+            }
+        }
+    }
+
+    override suspend fun countOrphanedJunkTracks(excludeTrackId: String): Int {
+        return trackDao.countOrphanedJunkTracks(excludeTrackId)
+    }
+
+    override suspend fun deleteOrphanedJunkTracks(excludeTrackId: String): Int {
+        return trackDao.deleteOrphanedJunkTracks(excludeTrackId)
     }
 }

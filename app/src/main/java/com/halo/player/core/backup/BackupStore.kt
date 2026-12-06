@@ -8,6 +8,9 @@ import com.halo.player.core.database.entity.PlaylistEntity
 import com.halo.player.core.database.entity.PlaylistTrackCrossRef
 import com.halo.player.core.database.entity.TrackEntity
 import com.halo.player.core.datastore.HaloPreferences
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -16,6 +19,8 @@ interface BackupStore {
     suspend fun getTrackById(id: String): TrackEntity?
     suspend fun upsertTrackPreservingUserState(track: TrackEntity)
     suspend fun updateFavorite(trackId: String, isFavorite: Boolean)
+    suspend fun clearDownload(trackId: String)
+    suspend fun hasValidOfflineFile(localFilePath: String?): Boolean
 
     suspend fun getAllPlaylists(): List<PlaylistEntity>
     suspend fun getPlaylistByName(name: String): PlaylistEntity?
@@ -48,6 +53,17 @@ class RoomBackupStore @Inject constructor(
 
     override suspend fun updateFavorite(trackId: String, isFavorite: Boolean) {
         trackDao.updateFavorite(trackId, isFavorite)
+    }
+
+    override suspend fun clearDownload(trackId: String) {
+        trackDao.clearDownload(trackId)
+    }
+
+    override suspend fun hasValidOfflineFile(localFilePath: String?): Boolean {
+        val path = localFilePath?.takeIf { it.isNotBlank() } ?: return false
+        return withContext(Dispatchers.IO) {
+            File(path).let { it.exists() && it.isFile && it.length() > 0L }
+        }
     }
 
     override suspend fun getAllPlaylists(): List<PlaylistEntity> = playlistDao.getAllPlaylistsSync()

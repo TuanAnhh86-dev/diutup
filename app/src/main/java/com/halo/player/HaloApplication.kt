@@ -5,8 +5,13 @@ import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import coil.ImageLoader
 import coil.ImageLoaderFactory
+import com.halo.player.download.OfflineDownloadManager
 import com.halo.player.integration.youtube.OkHttpDownloader
 import dagger.hilt.android.HiltAndroidApp
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import org.schabi.newpipe.extractor.NewPipe
 import org.schabi.newpipe.extractor.localization.ContentCountry
 import org.schabi.newpipe.extractor.localization.Localization
@@ -25,6 +30,11 @@ class HaloApplication : Application(), ImageLoaderFactory, Configuration.Provide
     @Inject
     lateinit var workerFactory: HiltWorkerFactory
 
+    @Inject
+    lateinit var offlineDownloadManager: OfflineDownloadManager
+
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder()
             .setWorkerFactory(workerFactory)
@@ -35,8 +45,11 @@ class HaloApplication : Application(), ImageLoaderFactory, Configuration.Provide
         try {
             NewPipe.init(okHttpDownloader, Localization("vi", "VN"), ContentCountry("VN"))
             YoutubeParsingHelper.setConsentAccepted(true)
-        } catch (e: Exception) {
-            e.printStackTrace()
+        } catch (_: Exception) {
+        }
+        offlineDownloadManager.cancelPendingSystemWorkersImmediate()
+        appScope.launch {
+            runCatching { offlineDownloadManager.resetStaleDownloadsOnAppStart() }
         }
     }
 

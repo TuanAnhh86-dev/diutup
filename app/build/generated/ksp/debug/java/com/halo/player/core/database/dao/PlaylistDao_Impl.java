@@ -374,7 +374,7 @@ public final class PlaylistDao_Impl implements PlaylistDao {
   @Override
   public Flow<List<TrackEntity>> getTracksForPlaylist(final long playlistId) {
     final String _sql = "\n"
-            + "        SELECT t.* FROM tracks t\n"
+            + "        SELECT DISTINCT t.* FROM tracks t\n"
             + "        INNER JOIN playlist_tracks pt ON t.id = pt.trackId\n"
             + "        WHERE pt.playlistId = ?\n"
             + "        ORDER BY pt.orderIndex ASC\n"

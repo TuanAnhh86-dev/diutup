@@ -1,6 +1,5 @@
 package com.halo.player.domain.usecase;
 
-import com.halo.player.download.OfflineDownloadManager;
 import com.halo.player.integration.youtube.YouTubeStreamExtractor;
 import dagger.internal.DaggerGenerated;
 import dagger.internal.Factory;
@@ -30,32 +29,26 @@ public final class ImportYouTubePlaylistUseCase_Factory implements Factory<Impor
 
   private final Provider<PlaylistUseCases> playlistUseCasesProvider;
 
-  private final Provider<OfflineDownloadManager> offlineDownloadManagerProvider;
-
   public ImportYouTubePlaylistUseCase_Factory(
       Provider<YouTubeStreamExtractor> youTubeStreamExtractorProvider,
-      Provider<PlaylistUseCases> playlistUseCasesProvider,
-      Provider<OfflineDownloadManager> offlineDownloadManagerProvider) {
+      Provider<PlaylistUseCases> playlistUseCasesProvider) {
     this.youTubeStreamExtractorProvider = youTubeStreamExtractorProvider;
     this.playlistUseCasesProvider = playlistUseCasesProvider;
-    this.offlineDownloadManagerProvider = offlineDownloadManagerProvider;
   }
 
   @Override
   public ImportYouTubePlaylistUseCase get() {
-    return newInstance(youTubeStreamExtractorProvider.get(), playlistUseCasesProvider.get(), offlineDownloadManagerProvider.get());
+    return newInstance(youTubeStreamExtractorProvider.get(), playlistUseCasesProvider.get());
   }
 
   public static ImportYouTubePlaylistUseCase_Factory create(
       Provider<YouTubeStreamExtractor> youTubeStreamExtractorProvider,
-      Provider<PlaylistUseCases> playlistUseCasesProvider,
-      Provider<OfflineDownloadManager> offlineDownloadManagerProvider) {
-    return new ImportYouTubePlaylistUseCase_Factory(youTubeStreamExtractorProvider, playlistUseCasesProvider, offlineDownloadManagerProvider);
+      Provider<PlaylistUseCases> playlistUseCasesProvider) {
+    return new ImportYouTubePlaylistUseCase_Factory(youTubeStreamExtractorProvider, playlistUseCasesProvider);
   }
 
   public static ImportYouTubePlaylistUseCase newInstance(
-      YouTubeStreamExtractor youTubeStreamExtractor, PlaylistUseCases playlistUseCases,
-      OfflineDownloadManager offlineDownloadManager) {
-    return new ImportYouTubePlaylistUseCase(youTubeStreamExtractor, playlistUseCases, offlineDownloadManager);
+      YouTubeStreamExtractor youTubeStreamExtractor, PlaylistUseCases playlistUseCases) {
+    return new ImportYouTubePlaylistUseCase(youTubeStreamExtractor, playlistUseCases);
   }
 }

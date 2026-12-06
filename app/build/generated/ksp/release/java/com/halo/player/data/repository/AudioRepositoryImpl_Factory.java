@@ -1,7 +1,6 @@
 package com.halo.player.data.repository;
 
 import com.halo.player.core.database.dao.TrackDao;
-import com.halo.player.integration.local.LocalMediaStoreScanner;
 import dagger.internal.DaggerGenerated;
 import dagger.internal.Factory;
 import dagger.internal.QualifierMetadata;
@@ -28,26 +27,20 @@ import javax.inject.Provider;
 public final class AudioRepositoryImpl_Factory implements Factory<AudioRepositoryImpl> {
   private final Provider<TrackDao> trackDaoProvider;
 
-  private final Provider<LocalMediaStoreScanner> localScannerProvider;
-
-  public AudioRepositoryImpl_Factory(Provider<TrackDao> trackDaoProvider,
-      Provider<LocalMediaStoreScanner> localScannerProvider) {
+  public AudioRepositoryImpl_Factory(Provider<TrackDao> trackDaoProvider) {
     this.trackDaoProvider = trackDaoProvider;
-    this.localScannerProvider = localScannerProvider;
   }
 
   @Override
   public AudioRepositoryImpl get() {
-    return newInstance(trackDaoProvider.get(), localScannerProvider.get());
+    return newInstance(trackDaoProvider.get());
   }
 
-  public static AudioRepositoryImpl_Factory create(Provider<TrackDao> trackDaoProvider,
-      Provider<LocalMediaStoreScanner> localScannerProvider) {
-    return new AudioRepositoryImpl_Factory(trackDaoProvider, localScannerProvider);
+  public static AudioRepositoryImpl_Factory create(Provider<TrackDao> trackDaoProvider) {
+    return new AudioRepositoryImpl_Factory(trackDaoProvider);
   }
 
-  public static AudioRepositoryImpl newInstance(TrackDao trackDao,
-      LocalMediaStoreScanner localScanner) {
-    return new AudioRepositoryImpl(trackDao, localScanner);
+  public static AudioRepositoryImpl newInstance(TrackDao trackDao) {
+    return new AudioRepositoryImpl(trackDao);
   }
 }

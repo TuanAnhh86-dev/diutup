@@ -13,8 +13,10 @@ import coil.ImageLoader
 import coil.request.ErrorResult
 import coil.request.ImageRequest
 import coil.request.SuccessResult
+import coil.size.Scale
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
+import com.halo.player.ui.theme.BitmapLetterboxCropper
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -26,8 +28,7 @@ import javax.inject.Singleton
 
 /**
  * Media3 BitmapLoader backed by the Singleton Coil ImageLoader.
- * Decodes and supplies high-resolution 512x512 software bitmaps for Android SystemUI
- * Spotify-style media notifications and lockscreen controls.
+ * Decodes and supplies un-letterboxed 512x512 software bitmaps for native MediaStyle playback controls.
  */
 @OptIn(UnstableApi::class)
 @Singleton
@@ -48,7 +49,12 @@ class CoilBitmapLoader @Inject constructor(
             try {
                 val decoded = BitmapFactory.decodeByteArray(data, 0, data.size)
                 if (decoded != null) {
-                    future.set(ensureSoftwareBitmap(decoded))
+                    future.set(
+                        BitmapLetterboxCropper.cropWithoutLetterbox(
+                            ensureSoftwareBitmap(decoded),
+                            forceSquare = true
+                        )
+                    )
                 } else {
                     future.setException(IllegalArgumentException("Unable to decode image byte array"))
                 }
@@ -74,6 +80,7 @@ class CoilBitmapLoader @Inject constructor(
                 val request = ImageRequest.Builder(context)
                     .data(uri)
                     .size(ARTWORK_SIZE_PX, ARTWORK_SIZE_PX)
+                    .scale(Scale.FILL)
                     .allowHardware(false)
                     .build()
                 when (val result = imageLoader.execute(request)) {
@@ -85,7 +92,11 @@ class CoilBitmapLoader @Inject constructor(
                                 height = ARTWORK_SIZE_PX,
                                 config = Bitmap.Config.ARGB_8888
                             )
-                        future.set(ensureSoftwareBitmap(rawBitmap))
+                        val preparedSquare = BitmapLetterboxCropper.cropWithoutLetterbox(
+                            ensureSoftwareBitmap(rawBitmap),
+                            forceSquare = true
+                        )
+                        future.set(preparedSquare)
                     }
                     is ErrorResult -> {
                         future.setException(result.throwable)
@@ -107,9 +118,6 @@ class CoilBitmapLoader @Inject constructor(
     }
 
     private fun ensureSoftwareBitmap(bitmap: Bitmap): Bitmap {
-        if (bitmap.config != Bitmap.Config.HARDWARE && bitmap.isMutable) {
-            return bitmap
-        }
         return if (bitmap.config == Bitmap.Config.HARDWARE) {
             bitmap.copy(Bitmap.Config.ARGB_8888, false)
         } else {

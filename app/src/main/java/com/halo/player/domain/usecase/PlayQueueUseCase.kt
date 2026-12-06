@@ -13,10 +13,9 @@ class PlayQueueUseCase @Inject constructor(
 ) {
     suspend operator fun invoke(tracks: List<Track>, startIndex: Int = 0) {
         if (tracks.isEmpty()) return
-        tracks.forEach { audioRepository.upsertTrack(it) }
-        val persistedTracks = tracks.map { track ->
-            audioRepository.getTrackById(track.id) ?: track
-        }
+        audioRepository.upsertTracksPreservingUserState(tracks)
+        val savedById = audioRepository.getTracksByIds(tracks.map { it.id }).associateBy { it.id }
+        val persistedTracks = tracks.map { track -> savedById[track.id] ?: track }
         playbackRepository.playQueue(persistedTracks, startIndex)
         val currentTrack = persistedTracks.getOrNull(startIndex)
         if (currentTrack != null) {

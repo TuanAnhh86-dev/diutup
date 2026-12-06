@@ -1,9 +1,5 @@
 package com.halo.player.ui.library
 
-import android.content.pm.PackageManager
-import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -28,17 +24,14 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.ScrollableTabRow
@@ -48,6 +41,7 @@ import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -58,16 +52,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import com.halo.player.domain.model.DownloadStatus
 import com.halo.player.domain.model.Playlist
 import com.halo.player.domain.model.Track
-import com.halo.player.integration.local.LocalMediaStoreScanner
 import com.halo.player.ui.components.PlayItPullToRefreshContainer
 import com.halo.player.ui.components.TrackItem
+import com.halo.player.ui.components.TrackOptionsDropdownMenu
 import com.halo.player.ui.player.PlaybackViewModel
 import com.halo.player.ui.theme.AccentPrimary
 import com.halo.player.ui.theme.DarkBackground
@@ -84,41 +76,26 @@ fun LibraryScreen(
     playbackViewModel: PlaybackViewModel,
     onNavigateToPlayer: () -> Unit,
     onOpenPlaylist: (Long) -> Unit = {},
-    onAddToPlaylist: (Track) -> Unit = {}
+    onAddToPlaylist: (Track) -> Unit = {},
+    openDownloadedTabTrigger: Int = 0
 ) {
-    val context = LocalContext.current
-    val localTracks by libraryViewModel.localDeviceTracks.collectAsState()
     val downloadedTracks by libraryViewModel.downloadedTracks.collectAsState()
     val favoriteTracks by libraryViewModel.favoriteTracks.collectAsState()
     val playlists by libraryViewModel.playlists.collectAsState()
     val history by libraryViewModel.history.collectAsState()
-    val isScanning by libraryViewModel.isScanning.collectAsState()
     val isRefreshing by libraryViewModel.isRefreshing.collectAsState()
-    val playbackState by playbackViewModel.playbackState.collectAsState()
+    val playbackState by playbackViewModel.playbackUiState.collectAsState()
 
     var selectedTabIndex by remember { mutableIntStateOf(0) }
-    val tabTitles = listOf("Playlists", "Đã tải", "Yêu thích", "Nhạc trên máy", "Lịch sử")
+    val tabTitles = listOf("Playlists", "Đã tải", "Yêu thích", "Lịch sử")
+
+    LaunchedEffect(openDownloadedTabTrigger) {
+        if (openDownloadedTabTrigger > 0) {
+            selectedTabIndex = 1
+        }
+    }
 
     var showCreatePlaylistDialog by remember { mutableStateOf(false) }
-
-    val requestAudioPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (granted) {
-            libraryViewModel.scanLocalMusic()
-        } else {
-            Toast.makeText(context, "Cần quyền truy cập tệp âm thanh để quét nhạc trên máy", Toast.LENGTH_SHORT).show()
-        }
-    }
-
-    fun scanLocalMusicWithPermission() {
-        val permission = LocalMediaStoreScanner.requiredAudioReadPermission()
-        if (ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED) {
-            libraryViewModel.scanLocalMusic()
-        } else {
-            requestAudioPermissionLauncher.launch(permission)
-        }
-    }
 
     Column(
         modifier = Modifier
@@ -172,11 +149,7 @@ fun LibraryScreen(
         PlayItPullToRefreshContainer(
             isRefreshing = isRefreshing,
             onRefresh = {
-                val hasAudioPerm = ContextCompat.checkSelfPermission(
-                    context,
-                    LocalMediaStoreScanner.requiredAudioReadPermission()
-                ) == PackageManager.PERMISSION_GRANTED
-                libraryViewModel.refreshLibrary(scanLocal = hasAudioPerm)
+                libraryViewModel.refreshLibrary()
             },
             modifier = Modifier
                 .fillMaxSize()
@@ -271,6 +244,7 @@ fun LibraryScreen(
                             }
                         } else {
                             itemsIndexed(downloadedTracks, key = { _, t -> t.id }) { index, track ->
+                                var showDownloadedMenu by remember(track.id) { mutableStateOf(false) }
                                 TrackItem(
                                     track = track,
                                     isPlaying = playbackState.currentTrack?.id == track.id,
@@ -278,12 +252,20 @@ fun LibraryScreen(
                                         playbackViewModel.playQueue(downloadedTracks, index)
                                         onNavigateToPlayer()
                                     },
-                                    onDownloadClick = {
-                                        libraryViewModel.deleteDownloadedTrack(track.id)
-                                        Toast.makeText(context, "Đã xóa bản tải ngoại tuyến", Toast.LENGTH_SHORT).show()
-                                    },
+                                    onDownloadClick = {},
                                     onToggleFavorite = { libraryViewModel.toggleFavorite(track) },
-                                    onAddToPlaylist = { onAddToPlaylist(track) }
+                                    onMoreClick = { showDownloadedMenu = true },
+                                    moreMenuContent = {
+                                        TrackOptionsDropdownMenu(
+                                            expanded = showDownloadedMenu,
+                                            track = track,
+                                            onDismiss = { showDownloadedMenu = false },
+                                            onAddToPlaylist = { onAddToPlaylist(track) },
+                                            onDeleteDownload = {
+                                                libraryViewModel.deleteDownloadedTrack(track.id)
+                                            }
+                                        )
+                                    }
                                 )
                             }
                         }
@@ -306,6 +288,7 @@ fun LibraryScreen(
                             }
                         } else {
                             itemsIndexed(favoriteTracks, key = { _, t -> t.id }) { index, track ->
+                                var showFavoriteMenu by remember(track.id) { mutableStateOf(false) }
                                 TrackItem(
                                     track = track,
                                     isPlaying = playbackState.currentTrack?.id == track.id,
@@ -317,83 +300,30 @@ fun LibraryScreen(
                                         when (track.downloadStatus) {
                                             DownloadStatus.QUEUED, DownloadStatus.DOWNLOADING -> {
                                                 libraryViewModel.cancelDownload(track.id)
-                                                Toast.makeText(context, "Đã hủy tải xuống", Toast.LENGTH_SHORT).show()
                                             }
-                                            DownloadStatus.DOWNLOADED -> {
-                                                libraryViewModel.deleteDownloadedTrack(track.id)
-                                                Toast.makeText(context, "Đã xóa bản tải ngoại tuyến", Toast.LENGTH_SHORT).show()
-                                            }
+                                            DownloadStatus.DOWNLOADED -> Unit
                                             else -> libraryViewModel.downloadTrack(track)
                                         }
                                     },
                                     onToggleFavorite = { libraryViewModel.toggleFavorite(track) },
-                                    onAddToPlaylist = { onAddToPlaylist(track) }
+                                    onMoreClick = { showFavoriteMenu = true },
+                                    moreMenuContent = {
+                                        TrackOptionsDropdownMenu(
+                                            expanded = showFavoriteMenu,
+                                            track = track,
+                                            onDismiss = { showFavoriteMenu = false },
+                                            onAddToPlaylist = { onAddToPlaylist(track) },
+                                            onDeleteDownload = {
+                                                libraryViewModel.deleteDownloadedTrack(track.id)
+                                            }
+                                        )
+                                    }
                                 )
                             }
                         }
                     }
                 }
                 3 -> {
-                    // Local Device Music
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(bottom = 24.dp)
-                    ) {
-                        item {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = "${localTracks.size} tệp trên thiết bị",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = TextSecondary
-                                )
-                                OutlinedButton(
-                                    onClick = { scanLocalMusicWithPermission() },
-                                    enabled = !isScanning,
-                                    shape = RoundedCornerShape(10.dp)
-                                ) {
-                                    if (isScanning) {
-                                        CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                                    } else {
-                                        Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
-                                    }
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(if (isScanning) "Đang quét..." else "Quét lại")
-                                }
-                            }
-                        }
-
-                        if (localTracks.isEmpty()) {
-                            item {
-                                Text(
-                                    text = "Chưa tìm thấy tệp âm thanh trên máy. Nhấn \"Quét lại\" để tìm nhạc trong bộ nhớ.",
-                                    color = TextSecondary,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    modifier = Modifier.padding(20.dp)
-                                )
-                            }
-                        } else {
-                            itemsIndexed(localTracks, key = { _, t -> t.id }) { index, track ->
-                                TrackItem(
-                                    track = track,
-                                    isPlaying = playbackState.currentTrack?.id == track.id,
-                                    onClick = {
-                                        playbackViewModel.playQueue(localTracks, index)
-                                        onNavigateToPlayer()
-                                    },
-                                    onToggleFavorite = { libraryViewModel.toggleFavorite(track) },
-                                    onAddToPlaylist = { onAddToPlaylist(track) }
-                                )
-                            }
-                        }
-                    }
-                }
-                4 -> {
                     // History
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
@@ -427,6 +357,7 @@ fun LibraryScreen(
                             }
                         } else {
                             items(history) { track ->
+                                var showHistoryMenu by remember(track.id) { mutableStateOf(false) }
                                 TrackItem(
                                     track = track,
                                     isPlaying = playbackState.currentTrack?.id == track.id,
@@ -438,17 +369,24 @@ fun LibraryScreen(
                                         when (track.downloadStatus) {
                                             DownloadStatus.QUEUED, DownloadStatus.DOWNLOADING -> {
                                                 libraryViewModel.cancelDownload(track.id)
-                                                Toast.makeText(context, "Đã hủy tải xuống", Toast.LENGTH_SHORT).show()
                                             }
-                                            DownloadStatus.DOWNLOADED -> {
-                                                libraryViewModel.deleteDownloadedTrack(track.id)
-                                                Toast.makeText(context, "Đã xóa bản tải ngoại tuyến", Toast.LENGTH_SHORT).show()
-                                            }
+                                            DownloadStatus.DOWNLOADED -> Unit
                                             else -> libraryViewModel.downloadTrack(track)
                                         }
                                     },
                                     onToggleFavorite = { libraryViewModel.toggleFavorite(track) },
-                                    onAddToPlaylist = { onAddToPlaylist(track) }
+                                    onMoreClick = { showHistoryMenu = true },
+                                    moreMenuContent = {
+                                        TrackOptionsDropdownMenu(
+                                            expanded = showHistoryMenu,
+                                            track = track,
+                                            onDismiss = { showHistoryMenu = false },
+                                            onAddToPlaylist = { onAddToPlaylist(track) },
+                                            onDeleteDownload = {
+                                                libraryViewModel.deleteDownloadedTrack(track.id)
+                                            }
+                                        )
+                                    }
                                 )
                             }
                         }

@@ -8,7 +8,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
-import android.widget.Toast
+import android.os.SystemClock
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -45,7 +45,6 @@ import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Button
@@ -67,6 +66,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -88,12 +88,14 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.delay
 import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.halo.player.domain.model.DownloadStatus
 import com.halo.player.domain.model.Track
-import com.halo.player.integration.local.LocalMediaStoreScanner
 import com.halo.player.integration.youtube.YouTubeUrlParser
 import com.halo.player.ui.components.DownloadActionIcon
 import com.halo.player.ui.components.TrackItem
+import com.halo.player.ui.components.TrackOptionsDropdownMenu
+import com.halo.player.ui.components.TrackOptionsMenuButton
 import com.halo.player.ui.player.PlaybackViewModel
 import com.halo.player.ui.theme.AccentPrimary
 import com.halo.player.ui.theme.DarkBackground
@@ -103,6 +105,7 @@ import com.halo.player.ui.theme.DividerColor
 import com.halo.player.ui.theme.OfflineGreen
 import com.halo.player.ui.theme.TextPrimary
 import com.halo.player.ui.theme.TextSecondary
+import com.halo.player.ui.theme.TrimLetterboxTransformation
 
 @Composable
 fun HomeScreen(
@@ -120,21 +123,22 @@ fun HomeScreen(
     val windowInfo = LocalWindowInfo.current
     val scrollState = rememberScrollState()
 
-    val playbackState by playbackViewModel.playbackState.collectAsState()
-    val localTracks by homeViewModel.tracks.collectAsState()
+    val playbackState by playbackViewModel.playbackUiState.collectAsState()
     val downloadedTracks by homeViewModel.downloadedTracks.collectAsState()
     val recentHistory by homeViewModel.recentHistory.collectAsState()
     val trackStatesById by homeViewModel.trackStatesById.collectAsState()
-    val isScanning by homeViewModel.isScanning.collectAsState()
     val isRefreshing by homeViewModel.isRefreshing.collectAsState()
     val youtubeResults by homeViewModel.youtubeSearchResults.collectAsState()
     val isSearchingYouTube by homeViewModel.isSearchingYouTube.collectAsState()
-    val statusMessage by homeViewModel.statusMessage.collectAsState()
 
     var youtubeInput by remember { mutableStateOf("") }
     val detectedClipboardUrl by homeViewModel.detectedClipboardUrl.collectAsState()
 
-    fun scanClipboardForYouTube() {
+    var lastClipboardScanAtMs by remember { mutableLongStateOf(0L) }
+    fun scanClipboardForYouTube(force: Boolean = false) {
+        val now = SystemClock.elapsedRealtime()
+        if (!force && (now - lastClipboardScanAtMs) < 350L) return
+        lastClipboardScanAtMs = now
         val snapshot = readClipboardSnapshot(context)
         homeViewModel.evaluateClipboard(snapshot.text, snapshot.timestampMs)
     }
@@ -142,7 +146,7 @@ fun HomeScreen(
     DisposableEffect(lifecycleOwner, context) {
         val clipboardManager = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
         val clipListener = ClipboardManager.OnPrimaryClipChangedListener {
-            scanClipboardForYouTube()
+            scanClipboardForYouTube(force = true)
         }
         runCatching { clipboardManager?.addPrimaryClipChangedListener(clipListener) }
 
@@ -182,36 +186,10 @@ fun HomeScreen(
         scanClipboardForYouTube()
     }
 
-    LaunchedEffect(statusMessage) {
-        statusMessage?.let { msg ->
-            Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
-            homeViewModel.clearStatusMessage()
-        }
-    }
-
     val requestNotificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) {
         refreshNotificationPermission()
-    }
-
-    val requestAudioPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (granted) {
-            homeViewModel.scanLocalMusic()
-        } else {
-            Toast.makeText(context, "Cần quyền truy cập tệp âm thanh để quét nhạc trên máy", Toast.LENGTH_SHORT).show()
-        }
-    }
-
-    fun scanLocalMusicWithPermission() {
-        val permission = LocalMediaStoreScanner.requiredAudioReadPermission()
-        if (ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED) {
-            homeViewModel.scanLocalMusic()
-        } else {
-            requestAudioPermissionLauncher.launch(permission)
-        }
     }
 
     fun submitYouTubeQuery(rawInput: String = youtubeInput) {
@@ -235,15 +213,10 @@ fun HomeScreen(
         isRefreshing = isRefreshing,
         onRefresh = {
             val snapshot = readClipboardSnapshot(context)
-            val hasAudioPerm = ContextCompat.checkSelfPermission(
-                context,
-                LocalMediaStoreScanner.requiredAudioReadPermission()
-            ) == PackageManager.PERMISSION_GRANTED
             homeViewModel.refreshHome(
                 clipboardText = snapshot.text,
                 clipboardTimestampMs = snapshot.timestampMs,
-                activeQuery = youtubeInput,
-                hasAudioPermission = hasAudioPerm
+                activeQuery = youtubeInput
             )
         },
         modifier = Modifier
@@ -512,7 +485,7 @@ fun HomeScreen(
                         color = OfflineGreen
                     )
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        youtubeResults.take(8).forEach { item ->
+                        youtubeResults.forEach { item ->
                             val savedState = trackStatesById[item.videoId]
                             val actionTrack = savedState ?: item.toTrack()
 
@@ -532,7 +505,13 @@ fun HomeScreen(
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 AsyncImage(
-                                    model = item.thumbnailUrl,
+                                    model = remember(item.thumbnailUrl, context) {
+                                        ImageRequest.Builder(context)
+                                            .data(item.thumbnailUrl)
+                                            .transformations(TrimLetterboxTransformation())
+                                            .crossfade(true)
+                                            .build()
+                                    },
                                     contentDescription = item.title,
                                     modifier = Modifier
                                         .size(52.dp)
@@ -569,27 +548,21 @@ fun HomeScreen(
                                         when (savedState?.downloadStatus) {
                                             DownloadStatus.QUEUED, DownloadStatus.DOWNLOADING -> {
                                                 homeViewModel.cancelDownload(item.videoId)
-                                                Toast.makeText(context, "Đã hủy tải xuống", Toast.LENGTH_SHORT).show()
                                             }
-                                            DownloadStatus.DOWNLOADED -> {
-                                                homeViewModel.deleteDownloadedTrack(item.videoId)
-                                                Toast.makeText(context, "Đã xóa file tải về", Toast.LENGTH_SHORT).show()
-                                            }
+                                            DownloadStatus.DOWNLOADED -> Unit
                                             else -> homeViewModel.downloadYouTubeItem(item)
                                         }
                                     }
                                 )
-                                IconButton(
-                                    onClick = { onAddToPlaylist(actionTrack) },
-                                    modifier = Modifier.size(34.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Rounded.PlaylistAdd,
-                                        contentDescription = "Thêm playlist",
-                                        tint = TextSecondary,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
+                                TrackOptionsMenuButton(
+                                    track = actionTrack,
+                                    onAddToPlaylist = { onAddToPlaylist(actionTrack) },
+                                    onDeleteDownload = if (actionTrack.hasOfflineCopy) {
+                                        { homeViewModel.deleteDownloadedTrack(actionTrack.id) }
+                                    } else {
+                                        null
+                                    }
+                                )
                             }
                         }
                     }
@@ -654,7 +627,13 @@ fun HomeScreen(
                                 ) {
                                     if (!track.artworkUri.isNullOrBlank()) {
                                         AsyncImage(
-                                            model = track.artworkUri,
+                                            model = remember(track.artworkUri, context) {
+                                                ImageRequest.Builder(context)
+                                                    .data(track.artworkUri)
+                                                    .transformations(TrimLetterboxTransformation())
+                                                    .crossfade(true)
+                                                    .build()
+                                            },
                                             contentDescription = track.title,
                                             modifier = Modifier.fillMaxSize(),
                                             contentScale = ContentScale.Crop
@@ -712,6 +691,7 @@ fun HomeScreen(
                 }
 
                 recentHistory.take(6).forEach { track ->
+                    var showHistoryMenu by remember(track.id) { mutableStateOf(false) }
                     TrackItem(
                         track = track,
                         isPlaying = playbackState.currentTrack?.id == track.id,
@@ -723,17 +703,22 @@ fun HomeScreen(
                             when (track.downloadStatus) {
                                 DownloadStatus.QUEUED, DownloadStatus.DOWNLOADING -> {
                                     homeViewModel.cancelDownload(track.id)
-                                    Toast.makeText(context, "Đã hủy tải xuống", Toast.LENGTH_SHORT).show()
                                 }
-                                DownloadStatus.DOWNLOADED -> {
-                                    homeViewModel.deleteDownloadedTrack(track.id)
-                                    Toast.makeText(context, "Đã xóa file tải về", Toast.LENGTH_SHORT).show()
-                                }
+                                DownloadStatus.DOWNLOADED -> Unit
                                 else -> homeViewModel.downloadTrack(track)
                             }
                         },
                         onToggleFavorite = { homeViewModel.toggleFavorite(track) },
-                        onAddToPlaylist = { onAddToPlaylist(track) }
+                        onMoreClick = { showHistoryMenu = true },
+                        moreMenuContent = {
+                            TrackOptionsDropdownMenu(
+                                expanded = showHistoryMenu,
+                                track = track,
+                                onDismiss = { showHistoryMenu = false },
+                                onAddToPlaylist = { onAddToPlaylist(track) },
+                                onDeleteDownload = { homeViewModel.deleteDownloadedTrack(track.id) }
+                            )
+                        }
                     )
                 }
             }
@@ -778,49 +763,6 @@ fun HomeScreen(
                     ) {
                         Text("Cấp", color = Color.Black, fontWeight = FontWeight.Bold)
                     }
-                }
-            }
-        }
-
-        // --- 6. QUÉT NHẠC TRÊN THIẾT BỊ ---
-        Card(
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = DarkSurface),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp)
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 18.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Nhạc trên thiết bị (${localTracks.size} bài)",
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                        color = TextPrimary
-                    )
-                    Text(
-                        text = "Quét tệp âm thanh lưu trữ trên máy",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = TextSecondary
-                    )
-                }
-                OutlinedButton(
-                    onClick = { scanLocalMusicWithPermission() },
-                    enabled = !isScanning,
-                    shape = RoundedCornerShape(10.dp)
-                ) {
-                    if (isScanning) {
-                        CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                    } else {
-                        Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
-                    }
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(if (isScanning) "Đang quét..." else "Quét lại")
                 }
             }
         }
