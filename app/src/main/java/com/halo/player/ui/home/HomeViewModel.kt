@@ -9,6 +9,8 @@ import com.halo.player.domain.repository.AudioRepository
 import com.halo.player.domain.repository.HistoryRepository
 import com.halo.player.domain.usecase.ImportYouTubePlaylistUseCase
 import com.halo.player.download.OfflineDownloadManager
+import com.halo.player.integration.tiktok.TikTokAudioExtractor
+import com.halo.player.integration.tiktok.TikTokUrlParser
 import com.halo.player.integration.youtube.ClipboardLinkState
 import com.halo.player.integration.youtube.YouTubeStreamExtractor
 import com.halo.player.integration.youtube.YouTubeUrlParser
@@ -30,6 +32,7 @@ class HomeViewModel @Inject constructor(
     private val audioRepository: AudioRepository,
     historyRepository: HistoryRepository,
     private val youTubeStreamExtractor: YouTubeStreamExtractor,
+    private val tikTokAudioExtractor: TikTokAudioExtractor,
     private val offlineDownloadManager: OfflineDownloadManager,
     private val importYouTubePlaylistUseCase: ImportYouTubePlaylistUseCase,
     private val preferences: HaloPreferences,
@@ -64,6 +67,13 @@ class HomeViewModel @Inject constructor(
     private val _isSearchingYouTube = MutableStateFlow(false)
     val isSearchingYouTube: StateFlow<Boolean> = _isSearchingYouTube.asStateFlow()
 
+    private val _inputErrorMessage = MutableStateFlow<String?>(null)
+    val inputErrorMessage: StateFlow<String?> = _inputErrorMessage.asStateFlow()
+
+    fun clearInputError() {
+        _inputErrorMessage.value = null
+    }
+
     fun refreshHome(
         clipboardText: String? = null,
         clipboardTimestampMs: Long = 0L,
@@ -74,7 +84,10 @@ class HomeViewModel @Inject constructor(
             _isRefreshing.value = true
             try {
                 clipboardLinkState.evaluateClipboard(clipboardText, clipboardTimestampMs)
-                if (activeQuery.isNotBlank() && !YouTubeUrlParser.isYouTubeUrl(activeQuery)) {
+                if (activeQuery.isNotBlank() &&
+                    !YouTubeUrlParser.isYouTubeUrl(activeQuery) &&
+                    !TikTokUrlParser.isTikTokUrl(activeQuery)
+                ) {
                     runCatching {
                         val results = youTubeStreamExtractor.searchYouTubeOrThrow(activeQuery.trim())
                         _youtubeSearchResults.value = results
@@ -106,8 +119,23 @@ class HomeViewModel @Inject constructor(
     ) {
         val trimmed = url.trim()
         if (trimmed.isBlank()) return
+        _inputErrorMessage.value = null
         viewModelScope.launch {
             _isSearchingYouTube.value = true
+
+            val tikTokUrl = TikTokUrlParser.extractTikTokUrl(trimmed)
+            if (tikTokUrl != null) {
+                try {
+                    val resolved = tikTokAudioExtractor.resolveTrack(tikTokUrl)
+                    _isSearchingYouTube.value = false
+                    offlineDownloadManager.downloadSingleTrack(resolved)
+                } catch (e: Exception) {
+                    _isSearchingYouTube.value = false
+                    _inputErrorMessage.value = e.localizedMessage ?: "Không thể trích xuất âm thanh từ link TikTok"
+                }
+                return@launch
+            }
+
             val hasVideoId = YouTubeUrlParser.extractVideoId(trimmed) != null
             if (!hasVideoId && YouTubeUrlParser.isPlaylistUrl(trimmed)) {
                 try {
@@ -117,8 +145,9 @@ class HomeViewModel @Inject constructor(
                         onPlaylistImported(imported.playlistId)
                         return@launch
                     }
-                } catch (_: Exception) {
+                } catch (e: Exception) {
                     _isSearchingYouTube.value = false
+                    _inputErrorMessage.value = e.localizedMessage ?: "Không thể tải danh sách phát YouTube"
                     return@launch
                 }
             }
@@ -128,8 +157,9 @@ class HomeViewModel @Inject constructor(
                 val resolved = youTubeStreamExtractor.resolveStream(trimmed, audioQuality = quality).track
                 _isSearchingYouTube.value = false
                 offlineDownloadManager.downloadSingleTrack(resolved)
-            } catch (_: Exception) {
+            } catch (e: Exception) {
                 _isSearchingYouTube.value = false
+                _inputErrorMessage.value = e.localizedMessage ?: "Không thể phân giải liên kết YouTube"
             }
         }
     }
@@ -137,6 +167,18 @@ class HomeViewModel @Inject constructor(
     fun downloadYouTubeItem(item: YouTubeItem) {
         viewModelScope.launch {
             offlineDownloadManager.downloadSingleTrack(item.toTrack())
+        }
+    }
+
+    fun pauseDownload(trackId: String) {
+        viewModelScope.launch {
+            offlineDownloadManager.pauseDownload(trackId)
+        }
+    }
+
+    fun resumeDownload(track: Track) {
+        viewModelScope.launch {
+            offlineDownloadManager.resumeDownload(track)
         }
     }
 
@@ -159,9 +201,23 @@ class HomeViewModel @Inject constructor(
     ) {
         val trimmed = input.trim()
         if (trimmed.isBlank()) return
+        _inputErrorMessage.value = null
 
         viewModelScope.launch {
             _isSearchingYouTube.value = true
+
+            val tikTokUrl = TikTokUrlParser.extractTikTokUrl(trimmed)
+            if (tikTokUrl != null) {
+                try {
+                    val resolved = tikTokAudioExtractor.resolveTrack(tikTokUrl)
+                    _isSearchingYouTube.value = false
+                    onTrackReady(resolved)
+                } catch (e: Exception) {
+                    _isSearchingYouTube.value = false
+                    _inputErrorMessage.value = e.localizedMessage ?: "Không thể phát link TikTok này"
+                }
+                return@launch
+            }
 
             val hasVideoId = YouTubeUrlParser.extractVideoId(trimmed) != null
             if (!hasVideoId && YouTubeUrlParser.isPlaylistUrl(trimmed)) {
@@ -172,8 +228,9 @@ class HomeViewModel @Inject constructor(
                         onPlaylistReady(imported.playlistId, imported.tracks)
                         return@launch
                     }
-                } catch (_: Exception) {
+                } catch (e: Exception) {
                     _isSearchingYouTube.value = false
+                    _inputErrorMessage.value = e.localizedMessage ?: "Không thể nhập playlist YouTube"
                     return@launch
                 }
             }
@@ -183,16 +240,18 @@ class HomeViewModel @Inject constructor(
                     val resolved = youTubeStreamExtractor.resolveStream(trimmed).track
                     _isSearchingYouTube.value = false
                     onTrackReady(resolved)
-                } catch (_: Exception) {
+                } catch (e: Exception) {
                     _isSearchingYouTube.value = false
+                    _inputErrorMessage.value = e.localizedMessage ?: "Không thể phát liên kết YouTube"
                 }
             } else {
                 try {
                     val results = youTubeStreamExtractor.searchYouTubeOrThrow(trimmed)
                     _youtubeSearchResults.value = results
                     _isSearchingYouTube.value = false
-                } catch (_: Exception) {
+                } catch (e: Exception) {
                     _isSearchingYouTube.value = false
+                    _inputErrorMessage.value = e.localizedMessage ?: "Tìm kiếm thất bại"
                 }
             }
         }

@@ -37,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -79,13 +80,37 @@ fun DownloadActionIcon(
                 )
             }
             DownloadStatus.DOWNLOADING -> {
-                CircularProgressIndicator(
-                    progress = { (downloadProgress / 100f).coerceIn(0.05f, 1f) },
-                    modifier = Modifier.size(20.dp),
-                    color = OfflineGreen,
-                    trackColor = DarkSurfaceVariant,
-                    strokeWidth = 2.5.dp
-                )
+                Box(contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(
+                        progress = { (downloadProgress / 100f).coerceIn(0.05f, 1f) },
+                        modifier = Modifier.size(22.dp),
+                        color = OfflineGreen,
+                        trackColor = DarkSurfaceVariant,
+                        strokeWidth = 2.4.dp
+                    )
+                    Text(
+                        text = "❚❚",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = OfflineGreen
+                    )
+                }
+            }
+            DownloadStatus.PAUSED -> {
+                Box(contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(
+                        progress = { (downloadProgress / 100f).coerceIn(0.05f, 1f) },
+                        modifier = Modifier.size(22.dp),
+                        color = Color(0xFFFFB74D),
+                        trackColor = DarkSurfaceVariant,
+                        strokeWidth = 2.4.dp
+                    )
+                    Icon(
+                        imageVector = Icons.Rounded.PlayArrow,
+                        contentDescription = "Tải tiếp ($downloadProgress%)",
+                        tint = Color(0xFFFFB74D),
+                        modifier = Modifier.size(13.dp)
+                    )
+                }
             }
             DownloadStatus.FAILED -> {
                 Icon(
@@ -184,6 +209,18 @@ fun TrackItem(
                         modifier = Modifier.size(14.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
+                } else if (track.downloadStatus == DownloadStatus.PAUSED) {
+                    Text(
+                        text = "Tạm dừng ${track.downloadProgress}% • ",
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = Color(0xFFFFB74D)
+                    )
+                } else if (track.sourceType == AudioSourceType.TIKTOK) {
+                    Text(
+                        text = "TIKTOK • ",
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        color = Color(0xFF25F4EE)
+                    )
                 } else if (track.sourceType == AudioSourceType.DIRECT_URL) {
                     Text(
                         text = "WEB • ",
@@ -273,6 +310,7 @@ fun TrackOptionsMenuButton(
     onAddToPlaylist: (() -> Unit)? = null,
     onDeleteDownload: (() -> Unit)? = null,
     onDownload: (() -> Unit)? = null,
+    onCancelPartialDownload: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -293,7 +331,8 @@ fun TrackOptionsMenuButton(
             onDismiss = { expanded = false },
             onAddToPlaylist = onAddToPlaylist,
             onDeleteDownload = onDeleteDownload,
-            onDownload = onDownload
+            onDownload = onDownload,
+            onCancelPartialDownload = onCancelPartialDownload
         )
     }
 }
@@ -305,7 +344,8 @@ fun TrackOptionsDropdownMenu(
     onDismiss: () -> Unit,
     onAddToPlaylist: (() -> Unit)? = null,
     onDeleteDownload: (() -> Unit)? = null,
-    onDownload: (() -> Unit)? = null
+    onDownload: (() -> Unit)? = null,
+    onCancelPartialDownload: (() -> Unit)? = null
 ) {
     DropdownMenu(
         expanded = expanded,
@@ -341,6 +381,41 @@ fun TrackOptionsDropdownMenu(
                 onClick = {
                     onDismiss()
                     onDeleteDownload()
+                }
+            )
+        } else if ((track.downloadStatus == DownloadStatus.PAUSED ||
+                track.downloadStatus == DownloadStatus.DOWNLOADING ||
+                track.downloadStatus == DownloadStatus.QUEUED) &&
+            onCancelPartialDownload != null
+        ) {
+            if (track.downloadStatus == DownloadStatus.PAUSED && onDownload != null) {
+                DropdownMenuItem(
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Rounded.PlayArrow,
+                            contentDescription = null,
+                            tint = Color(0xFFFFB74D)
+                        )
+                    },
+                    text = { Text("Tải tiếp (${track.downloadProgress}%)", color = TextPrimary) },
+                    onClick = {
+                        onDismiss()
+                        onDownload()
+                    }
+                )
+            }
+            DropdownMenuItem(
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Rounded.DeleteOutline,
+                        contentDescription = null,
+                        tint = ErrorColor
+                    )
+                },
+                text = { Text("Hủy tải & xóa tệp tạm", color = ErrorColor) },
+                onClick = {
+                    onDismiss()
+                    onCancelPartialDownload()
                 }
             )
         } else if (!track.hasOfflineCopy && track.sourceType != AudioSourceType.LOCAL && onDownload != null) {

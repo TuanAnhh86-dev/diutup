@@ -25,6 +25,8 @@ internal object TrackMediaMapper {
     private const val KEY_DOWNLOAD_STATUS = "extra_track_download_status"
     private const val KEY_DOWNLOAD_PROGRESS = "extra_track_download_progress"
     private const val KEY_FILE_SIZE_BYTES = "extra_track_file_size_bytes"
+    private const val KEY_DOWNLOADED_BYTES = "extra_track_downloaded_bytes"
+    private const val KEY_TOTAL_BYTES = "extra_track_total_bytes"
 
     fun resolvePlayableUri(track: Track): String {
         val localPath = track.localFilePath
@@ -60,6 +62,8 @@ internal object TrackMediaMapper {
             putString(KEY_DOWNLOAD_STATUS, track.downloadStatus.name)
             putInt(KEY_DOWNLOAD_PROGRESS, track.downloadProgress)
             putLong(KEY_FILE_SIZE_BYTES, track.fileSizeBytes)
+            putLong(KEY_DOWNLOADED_BYTES, track.downloadedBytes)
+            putLong(KEY_TOTAL_BYTES, track.totalBytes)
         }
     }
 
@@ -88,7 +92,9 @@ internal object TrackMediaMapper {
             localFilePath = bundle.getString(KEY_LOCAL_FILE_PATH),
             downloadStatus = downloadStatus,
             downloadProgress = bundle.getInt(KEY_DOWNLOAD_PROGRESS, 0),
-            fileSizeBytes = bundle.getLong(KEY_FILE_SIZE_BYTES, 0L)
+            fileSizeBytes = bundle.getLong(KEY_FILE_SIZE_BYTES, 0L),
+            downloadedBytes = bundle.getLong(KEY_DOWNLOADED_BYTES, 0L),
+            totalBytes = bundle.getLong(KEY_TOTAL_BYTES, 0L)
         )
     }
 

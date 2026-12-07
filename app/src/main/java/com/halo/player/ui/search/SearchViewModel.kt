@@ -9,6 +9,8 @@ import com.halo.player.domain.repository.AudioRepository
 import com.halo.player.domain.usecase.ImportYouTubePlaylistUseCase
 import com.halo.player.download.OfflineDownloadManager
 import com.halo.player.integration.direct.DirectUrlValidator
+import com.halo.player.integration.tiktok.TikTokAudioExtractor
+import com.halo.player.integration.tiktok.TikTokUrlParser
 import com.halo.player.integration.youtube.YouTubeStreamExtractor
 import com.halo.player.integration.youtube.YouTubeUrlParser
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -33,6 +35,7 @@ import javax.inject.Inject
 class SearchViewModel @Inject constructor(
     private val audioRepository: AudioRepository,
     private val youTubeStreamExtractor: YouTubeStreamExtractor,
+    private val tikTokAudioExtractor: TikTokAudioExtractor,
     private val offlineDownloadManager: OfflineDownloadManager,
     private val importYouTubePlaylistUseCase: ImportYouTubePlaylistUseCase
 ) : ViewModel() {
@@ -61,6 +64,13 @@ class SearchViewModel @Inject constructor(
     private val _isSearchingYouTube = MutableStateFlow(false)
     val isSearchingYouTube: StateFlow<Boolean> = _isSearchingYouTube.asStateFlow()
 
+    private val _urlResolveError = MutableStateFlow<String?>(null)
+    val urlResolveError: StateFlow<String?> = _urlResolveError.asStateFlow()
+
+    fun clearUrlResolveError() {
+        _urlResolveError.value = null
+    }
+
     init {
         viewModelScope.launch {
             _searchQuery
@@ -68,7 +78,10 @@ class SearchViewModel @Inject constructor(
                 .debounce(350L)
                 .distinctUntilChanged()
                 .collectLatest { trimmed ->
-                    if (trimmed.length >= 2 && !YouTubeUrlParser.isYouTubeUrl(trimmed)) {
+                    if (trimmed.length >= 2 &&
+                        !YouTubeUrlParser.isYouTubeUrl(trimmed) &&
+                        !TikTokUrlParser.isTikTokUrl(trimmed)
+                    ) {
                         searchYouTube(trimmed)
                     } else if (trimmed.isBlank()) {
                         _youtubeItems.value = emptyList()
@@ -105,8 +118,26 @@ class SearchViewModel @Inject constructor(
 
             try {
                 val track = youTubeStreamExtractor.resolveStream(urlOrId).track
+                _urlResolveError.value = null
                 onTrackResolved(track)
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                _urlResolveError.value = e.localizedMessage ?: "Không thể phân giải liên kết YouTube"
+                onTrackResolved(null)
+            }
+        }
+    }
+
+    fun resolveTikTokInput(
+        urlOrText: String,
+        onTrackResolved: (Track?) -> Unit
+    ) {
+        _urlResolveError.value = null
+        viewModelScope.launch {
+            try {
+                val track = tikTokAudioExtractor.resolveTrack(urlOrText)
+                onTrackResolved(track)
+            } catch (e: Exception) {
+                _urlResolveError.value = e.localizedMessage ?: "Không thể trích xuất âm thanh từ link TikTok"
                 onTrackResolved(null)
             }
         }
@@ -138,11 +169,24 @@ class SearchViewModel @Inject constructor(
         downloadTrack(item.toTrack())
     }
 
+    fun pauseDownload(trackId: String) {
+        viewModelScope.launch {
+            offlineDownloadManager.pauseDownload(trackId)
+        }
+    }
+
+    fun resumeDownload(track: Track) {
+        viewModelScope.launch {
+            offlineDownloadManager.resumeDownload(track)
+        }
+    }
+
     fun cancelDownload(trackId: String) {
         viewModelScope.launch {
             val track = trackStatesById.value[trackId] ?: audioRepository.getTrackById(trackId)
             if (track?.downloadStatus == DownloadStatus.QUEUED ||
-                track?.downloadStatus == DownloadStatus.DOWNLOADING
+                track?.downloadStatus == DownloadStatus.DOWNLOADING ||
+                track?.downloadStatus == DownloadStatus.PAUSED
             ) {
                 offlineDownloadManager.cancelDownload(trackId)
             }
@@ -163,7 +207,9 @@ class SearchViewModel @Inject constructor(
     }
 
     fun addDirectAudioUrl(url: String, title: String? = null, onAdded: (Track) -> Unit) {
+        _urlResolveError.value = null
         if (!DirectUrlValidator.isValidAudioUrl(url)) {
+            _urlResolveError.value = "Liên kết không hợp lệ (hỗ trợ YouTube, TikTok hoặc URL âm thanh trực tiếp)"
             return
         }
 

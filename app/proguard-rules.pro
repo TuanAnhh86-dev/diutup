@@ -59,8 +59,11 @@
 -keep class com.halo.player.domain.model.** { *; }
 -keep class com.halo.player.data.mapper.** { *; }
 -keep class com.halo.player.playback.** { *; }
+-keep class com.halo.player.overlay.** { *; }
+-keep class com.halo.player.share.** { *; }
 -keep class com.halo.player.download.** { *; }
 -keep class com.halo.player.integration.youtube.** { *; }
+-keep class com.halo.player.integration.tiktok.** { *; }
 
 # Coil Image Loader
 -keep class coil.** { *; }
@@ -75,6 +78,7 @@
 -keepclasseswithmembers class kotlinx.serialization.json.** {
     kotlinx.serialization.KSerializer serializer(...);
 }
+-keep,includedescriptorclasses class com.halo.player.download.**$$serializer { *; }
 -keep,includedescriptorclasses class com.halo.player.core.backup.**$$serializer { *; }
 -keepclassmembers class com.halo.player.core.backup.** {
     *** Companion;

@@ -1,9 +1,11 @@
 package com.halo.player.download
 
 import android.content.Context
+import android.content.Intent
 import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.PowerManager
+import androidx.core.content.ContextCompat
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.ExistingWorkPolicy
@@ -26,6 +28,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -37,11 +41,20 @@ import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import javax.inject.Singleton
 
+data class DownloadForegroundState(
+    val isRunning: Boolean = false,
+    val activeTitle: String? = null,
+    val overallPercent: Int = 0,
+    val activeCount: Int = 0,
+    val queuedCount: Int = 0,
+    val activeDownloadedBytes: Long = 0L,
+    val activeTotalBytes: Long = 0L
+)
+
 /**
- * Orchestrates silent background offline audio downloads while the app remains in memory,
- * backed by non-expedited WorkManager workers without displaying ongoing download progress
- * notifications in the system notification shade. Posts a single consolidated completion
- * notification once every track in the active session finishes.
+ * Orchestrates persistent background offline audio downloads backed by
+ * `OfflineDownloadForegroundService` (`dataSync`) while in memory, plus WorkManager fallback
+ * and safe Pause/Resume (`PAUSED` + `.part` + `.dlmeta` preservation across swipe-away task kill).
  */
 @Singleton
 class OfflineDownloadManager @Inject constructor(
@@ -57,14 +70,22 @@ class OfflineDownloadManager @Inject constructor(
         get() = WorkManager.getInstance(context)
 
     private val cancelledTrackIds = ConcurrentHashMap.newKeySet<String>()
+    private val pausedTrackIds = ConcurrentHashMap.newKeySet<String>()
     private val activeJobs = ConcurrentHashMap<String, Job>()
     private val transientRetriesById = ConcurrentHashMap<String, Int>()
     private val lastKnownProgressById = ConcurrentHashMap<String, Int>()
+    private val activeBytesById = ConcurrentHashMap<String, Pair<Long, Long>>()
     private val startupCleanupDeferred = CompletableDeferred<Unit>()
     private val managerScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val observersStarted = AtomicBoolean(false)
     private val wifiOnlyState = MutableStateFlow(false)
     private val queueWakeup = Channel<Unit>(Channel.CONFLATED)
+
+    private val _foregroundState = MutableStateFlow(DownloadForegroundState())
+    val foregroundState: StateFlow<DownloadForegroundState> = _foregroundState.asStateFlow()
+
+    @Volatile
+    private var globalPauseRequested = false
 
     @Volatile
     private var queueLoopJob: Job? = null
@@ -75,6 +96,9 @@ class OfflineDownloadManager @Inject constructor(
     private var locksInitialized = false
     private var wakeLock: PowerManager.WakeLock? = null
     private var wifiLock: WifiManager.WifiLock? = null
+
+    fun hasActiveOrQueuedDownloads(): Boolean =
+        sessionTracker.hasPendingWork() || activeJobs.isNotEmpty()
 
     suspend fun downloadTrack(track: Track) {
         downloadSingleTrack(track)
@@ -88,6 +112,10 @@ class OfflineDownloadManager @Inject constructor(
             return
         }
         downloadTracks(listOf(track))
+    }
+
+    suspend fun resumeDownload(track: Track) {
+        downloadSingleTrack(track)
     }
 
     suspend fun downloadPlaylistTracks(playlistId: Long, tracks: List<Track>) {
@@ -138,6 +166,9 @@ class OfflineDownloadManager @Inject constructor(
             startupCleanupDeferred.await()
         }
 
+        globalPauseRequested = false
+        downloadNotificationHelper.dismissPausedNotification()
+
         val distinctTracks = tracks.distinctBy { it.id }
         val existingIds = audioRepository.getTracksByIds(distinctTracks.map { it.id })
             .associateBy { it.id }
@@ -162,27 +193,95 @@ class OfflineDownloadManager @Inject constructor(
                 File(existingPath).let { it.exists() && it.length() > 0L }
             if (alreadyOnDisk) continue
 
-            if (existing?.downloadStatus == DownloadStatus.DOWNLOADING) {
+            if (existing?.downloadStatus == DownloadStatus.DOWNLOADING && activeJobs.containsKey(track.id)) {
                 continue
             }
             cancelledTrackIds.remove(track.id)
-            eligible.add(track)
+            pausedTrackIds.remove(track.id)
+
+            // Preserve existing partial progress so UI & session start seamlessly at saved %
+            val partial = audioDownloadExecutor.readPartialState(track.id)
+            val resumeProgress = when {
+                partial.hasPartFile && partial.progress > 0 -> partial.progress
+                existing?.downloadStatus == DownloadStatus.PAUSED -> existing.downloadProgress.coerceIn(0, 99)
+                else -> 0
+            }
+            val resumeBytes = if (partial.hasPartFile) partial.downloadedBytes else 0L
+            val resumeTotal = maxOf(partial.totalBytes, existing?.totalBytes ?: 0L)
+            lastKnownProgressById[track.id] = resumeProgress
+            if (resumeBytes > 0L || resumeTotal > 0L) {
+                activeBytesById[track.id] = resumeBytes to resumeTotal
+            }
+            eligible.add(
+                track.copy(
+                    downloadProgress = resumeProgress,
+                    downloadedBytes = resumeBytes,
+                    totalBytes = resumeTotal
+                )
+            )
         }
 
         if (eligible.isEmpty()) return
 
         audioRepository.upsertTracksPreservingUserState(eligible)
         for (track in eligible) {
-            audioRepository.updateDownloadStatus(track.id, DownloadStatus.QUEUED, 0)
+            audioRepository.updateDownloadProgressBytes(
+                trackId = track.id,
+                status = DownloadStatus.QUEUED,
+                progress = track.downloadProgress,
+                downloadedBytes = track.downloadedBytes,
+                totalBytes = track.totalBytes
+            )
         }
 
         if (sessionTracker.enqueue(eligible)) {
+            for (track in eligible) {
+                if (track.downloadProgress > 0) {
+                    sessionTracker.updateProgress(track.id, track.downloadProgress)
+                }
+            }
             downloadNotificationHelper.ensureChannels()
             ensureObserversStarted()
             enqueueSilentWorkerBackup(eligible)
             ensureQueueLoopRunning()
+            startForegroundDownloadService()
+            emitForegroundState(running = true)
             queueWakeup.trySend(Unit)
         }
+    }
+
+    private fun startForegroundDownloadService() {
+        runCatching {
+            val intent = Intent(context, OfflineDownloadForegroundService::class.java).apply {
+                action = OfflineDownloadForegroundService.ACTION_START_OR_UPDATE
+            }
+            ContextCompat.startForegroundService(context, intent)
+        }
+    }
+
+    private fun stopForegroundDownloadService() {
+        runCatching {
+            val intent = Intent(context, OfflineDownloadForegroundService::class.java).apply {
+                action = OfflineDownloadForegroundService.ACTION_STOP_SERVICE
+            }
+            context.startService(intent)
+        }
+    }
+
+    private fun emitForegroundState(running: Boolean) {
+        val snap = sessionTracker.snapshot()
+        val hasWork = running && (snap.activeCount > 0 || snap.queuedCount > 0 || activeJobs.isNotEmpty())
+        val activePair = activeJobs.keys.firstOrNull()?.let { activeBytesById[it] }
+            ?: activeBytesById.values.firstOrNull()
+        _foregroundState.value = DownloadForegroundState(
+            isRunning = hasWork,
+            activeTitle = snap.activeTitle,
+            overallPercent = snap.overallPercent,
+            activeCount = snap.activeCount,
+            queuedCount = snap.queuedCount,
+            activeDownloadedBytes = activePair?.first ?: 0L,
+            activeTotalBytes = activePair?.second ?: 0L
+        )
     }
 
     private fun ensureObserversStarted() {
@@ -244,14 +343,16 @@ class OfflineDownloadManager @Inject constructor(
     private suspend fun runDownloadQueueLoop() {
         try {
             while (true) {
-                if (!sessionTracker.hasPendingWork() && activeJobs.isEmpty()) {
+                if (globalPauseRequested || (!sessionTracker.hasPendingWork() && activeJobs.isEmpty())) {
                     break
                 }
 
                 val wifiOnly = wifiOnlyState.value
                 if (!networkMonitor.isEligibleNow(wifiOnly)) {
                     releaseLocks()
+                    emitForegroundState(running = true)
                     while ((sessionTracker.hasPendingWork() || activeJobs.isNotEmpty()) &&
+                        !globalPauseRequested &&
                         !networkMonitor.isEligibleNow(wifiOnlyState.value)
                     ) {
                         queueWakeup.receive()
@@ -259,12 +360,17 @@ class OfflineDownloadManager @Inject constructor(
                     continue
                 }
 
-                while (activeJobs.size < MAX_CONCURRENT_DOWNLOADS &&
+                while (!globalPauseRequested &&
+                    activeJobs.size < MAX_CONCURRENT_DOWNLOADS &&
                     networkMonitor.isEligibleNow(wifiOnlyState.value)
                 ) {
                     val nextTrack = sessionTracker.pollNextQueuedTrack() ?: break
                     if (isTrackCancelled(nextTrack.id)) {
                         sessionTracker.cancelTrack(nextTrack.id)
+                        continue
+                    }
+                    if (isTrackPaused(nextTrack.id)) {
+                        sessionTracker.pauseTrack(nextTrack.id)
                         continue
                     }
 
@@ -273,6 +379,7 @@ class OfflineDownloadManager @Inject constructor(
                         executeTrackJob(nextTrack)
                     }
                     activeJobs[nextTrack.id] = job
+                    emitForegroundState(running = true)
                 }
 
                 if (!sessionTracker.hasPendingWork() && activeJobs.isEmpty()) {
@@ -284,10 +391,12 @@ class OfflineDownloadManager @Inject constructor(
         } finally {
             releaseLocks()
             queueLoopJob = null
-            if (sessionTracker.hasPendingWork() || activeJobs.isNotEmpty()) {
+            if (!globalPauseRequested && (sessionTracker.hasPendingWork() || activeJobs.isNotEmpty())) {
                 ensureQueueLoopRunning()
             } else {
                 networkMonitor.stopMonitoring()
+                emitForegroundState(running = false)
+                stopForegroundDownloadService()
             }
         }
     }
@@ -296,21 +405,28 @@ class OfflineDownloadManager @Inject constructor(
         var finishedSession: FinishedDownloadSession? = null
         try {
             val quality = preferences.audioDownloadQualityFlow.first()
-            val savedProgress = lastKnownProgressById[track.id] ?: 0
+            val savedProgress = lastKnownProgressById[track.id] ?: track.downloadProgress
             val outcome = audioDownloadExecutor.executeDownload(
                 track = track,
                 audioQuality = quality,
                 initialProgress = savedProgress,
-                shouldAbort = {
-                    isTrackCancelled(track.id) ||
+                shouldAbort = { isTrackCancelled(track.id) },
+                shouldPause = {
+                    globalPauseRequested ||
+                        isTrackPaused(track.id) ||
                         (wifiOnlyState.value && !networkMonitor.state.value.hasWifi)
                 },
                 onMetadataResolved = { title, artist ->
                     sessionTracker.updateTrackMetadata(track.id, title, artist)
+                    emitForegroundState(running = true)
                 },
                 onProgress = { percent ->
                     lastKnownProgressById[track.id] = percent
                     sessionTracker.updateProgress(track.id, percent)
+                },
+                onByteProgress = { down, total, _ ->
+                    activeBytesById[track.id] = down to total
+                    emitForegroundState(running = true)
                 }
             )
 
@@ -318,6 +434,8 @@ class OfflineDownloadManager @Inject constructor(
                 is DownloadExecutionOutcome.Success -> {
                     transientRetriesById.remove(track.id)
                     lastKnownProgressById.remove(track.id)
+                    activeBytesById.remove(track.id)
+                    pausedTrackIds.remove(track.id)
                     workManager.cancelUniqueWork(uniqueWorkName(track.id))
                     finishedSession = sessionTracker.markCompletedIfPending(
                         trackId = track.id,
@@ -328,6 +446,8 @@ class OfflineDownloadManager @Inject constructor(
                 is DownloadExecutionOutcome.AlreadyDownloaded -> {
                     transientRetriesById.remove(track.id)
                     lastKnownProgressById.remove(track.id)
+                    activeBytesById.remove(track.id)
+                    pausedTrackIds.remove(track.id)
                     workManager.cancelUniqueWork(uniqueWorkName(track.id))
                     finishedSession = sessionTracker.markCompletedIfPending(
                         trackId = track.id,
@@ -335,27 +455,72 @@ class OfflineDownloadManager @Inject constructor(
                         finalArtist = outcome.artist
                     )
                 }
+                is DownloadExecutionOutcome.Paused -> {
+                    workManager.cancelUniqueWork(uniqueWorkName(track.id))
+                    val pausedForWifi = !globalPauseRequested &&
+                        !isTrackPaused(track.id) &&
+                        !networkMonitor.isEligibleNow(wifiOnlyState.value)
+                    if (pausedForWifi) {
+                        sessionTracker.requeueActiveTrack(track.id, front = true)
+                        audioRepository.updateDownloadProgressBytes(
+                            track.id,
+                            DownloadStatus.QUEUED,
+                            outcome.lastProgress,
+                            outcome.downloadedBytes,
+                            outcome.totalBytes
+                        )
+                    } else {
+                        sessionTracker.pauseTrack(track.id)
+                        audioRepository.markPaused(
+                            track.id,
+                            outcome.lastProgress,
+                            outcome.downloadedBytes,
+                            outcome.totalBytes
+                        )
+                    }
+                }
                 is DownloadExecutionOutcome.TransientNetworkFailure -> {
                     val resumeProgress = outcome.lastProgress.coerceIn(0, 99)
                     lastKnownProgressById[track.id] = resumeProgress
+                    activeBytesById[track.id] = outcome.downloadedBytes to outcome.totalBytes
                     val netEligible = networkMonitor.isEligibleNow(wifiOnlyState.value)
                     if (!netEligible) {
                         transientRetriesById.remove(track.id)
                         sessionTracker.requeueActiveTrack(track.id, front = true)
-                        audioRepository.updateDownloadStatus(track.id, DownloadStatus.QUEUED, resumeProgress)
+                        audioRepository.updateDownloadProgressBytes(
+                            track.id,
+                            DownloadStatus.QUEUED,
+                            resumeProgress,
+                            outcome.downloadedBytes,
+                            outcome.totalBytes
+                        )
                     } else {
                         val attempt = (transientRetriesById[track.id] ?: 0) + 1
                         if (attempt <= MAX_TRANSIENT_RETRIES) {
                             transientRetriesById[track.id] = attempt
                             sessionTracker.requeueActiveTrack(track.id, front = true)
-                            audioRepository.updateDownloadStatus(track.id, DownloadStatus.QUEUED, resumeProgress)
+                            audioRepository.updateDownloadProgressBytes(
+                                track.id,
+                                DownloadStatus.QUEUED,
+                                resumeProgress,
+                                outcome.downloadedBytes,
+                                outcome.totalBytes
+                            )
                             delay(2_000L * attempt)
                         } else {
                             transientRetriesById.remove(track.id)
                             lastKnownProgressById.remove(track.id)
+                            activeBytesById.remove(track.id)
                             workManager.cancelUniqueWork(uniqueWorkName(track.id))
                             val errMsg = "Không tải được \"${track.title}\": ${outcome.reason ?: "Lỗi kết nối mạng"}"
-                            audioRepository.updateDownloadStatus(track.id, DownloadStatus.FAILED, 0)
+                            // Preserve .part if bytes were downloaded so user can still tap Retry/Resume
+                            audioRepository.updateDownloadProgressBytes(
+                                track.id,
+                                DownloadStatus.FAILED,
+                                resumeProgress,
+                                outcome.downloadedBytes,
+                                outcome.totalBytes
+                            )
                             finishedSession = sessionTracker.markFailedIfPending(track.id, errMsg)
                         }
                     }
@@ -363,6 +528,7 @@ class OfflineDownloadManager @Inject constructor(
                 is DownloadExecutionOutcome.PermanentFailure -> {
                     transientRetriesById.remove(track.id)
                     lastKnownProgressById.remove(track.id)
+                    activeBytesById.remove(track.id)
                     workManager.cancelUniqueWork(uniqueWorkName(track.id))
                     audioRepository.updateDownloadStatus(track.id, DownloadStatus.FAILED, 0)
                     finishedSession = sessionTracker.markFailedIfPending(track.id, outcome.message)
@@ -370,31 +536,131 @@ class OfflineDownloadManager @Inject constructor(
             }
         } catch (e: CancellationException) {
             val pausedForNetwork = !isTrackCancelled(track.id) &&
+                !isTrackPaused(track.id) &&
+                !globalPauseRequested &&
                 !networkMonitor.isEligibleNow(wifiOnlyState.value)
-            val resumeProgress = lastKnownProgressById[track.id] ?: 0
+            val partial = runCatching { audioDownloadExecutor.readPartialState(track.id) }.getOrNull()
+            val bytes = partial?.downloadedBytes ?: 0L
+            val total = partial?.totalBytes ?: 0L
+            val resumeProgress = partial?.progress ?: lastKnownProgressById[track.id] ?: 0
             if (pausedForNetwork) {
                 sessionTracker.requeueActiveTrack(track.id, front = true)
-                audioRepository.updateDownloadStatus(track.id, DownloadStatus.QUEUED, resumeProgress)
-            } else if (!isTrackCancelled(track.id)) {
-                lastKnownProgressById.remove(track.id)
-                audioRepository.updateDownloadStatus(track.id, DownloadStatus.NONE, 0)
+                audioRepository.updateDownloadProgressBytes(track.id, DownloadStatus.QUEUED, resumeProgress, bytes, total)
+            } else if ((isTrackPaused(track.id) || globalPauseRequested) && !isTrackCancelled(track.id)) {
+                sessionTracker.pauseTrack(track.id)
+                audioRepository.markPaused(track.id, resumeProgress, bytes, total)
             }
         } finally {
             activeJobs.remove(track.id)
             if (finishedSession != null && finishedSession.completedItems.isNotEmpty()) {
                 downloadNotificationHelper.showSessionCompletedNotification(finishedSession)
             }
+            emitForegroundState(running = sessionTracker.hasPendingWork() || activeJobs.isNotEmpty())
             queueWakeup.trySend(Unit)
         }
     }
 
     fun isTrackCancelled(trackId: String): Boolean = cancelledTrackIds.contains(trackId)
 
+    fun isTrackPaused(trackId: String): Boolean = pausedTrackIds.contains(trackId)
+
+    /**
+     * Pauses a single track without deleting its `.part` or `.dlmeta` progress files.
+     */
+    suspend fun pauseDownload(trackId: String) {
+        pausedTrackIds.add(trackId)
+        workManager.cancelUniqueWork(uniqueWorkName(trackId))
+        val job = activeJobs[trackId]
+        sessionTracker.pauseTrack(trackId)
+        if (job != null) {
+            // Let AudioDownloadExecutor catch DownloadPausedException cleanly & flush .part, or cancel with grace
+            withContext(Dispatchers.IO) {
+                val startWait = System.currentTimeMillis()
+                while (job.isActive && (System.currentTimeMillis() - startWait) < 400L) {
+                    delay(40L)
+                }
+                if (job.isActive) job.cancel()
+            }
+        }
+        val partial = audioDownloadExecutor.readPartialState(trackId)
+        audioRepository.markPaused(
+            trackId = trackId,
+            progress = partial.progress,
+            downloadedBytes = partial.downloadedBytes,
+            totalBytes = partial.totalBytes
+        )
+        emitForegroundState(running = hasActiveOrQueuedDownloads())
+        queueWakeup.trySend(Unit)
+    }
+
+    /**
+     * Pauses all queued & active downloads on `onTaskRemoved()` or notification Pause button.
+     * Never deletes `.part` files so user can Resume cleanly on next app open.
+     */
+    suspend fun pauseAllActiveDownloads(): Int = withContext(Dispatchers.IO) {
+        val pendingIds = sessionTracker.pauseAllSession()
+        val trackedIds = (pendingIds + activeJobs.keys).distinct()
+        if (trackedIds.isEmpty()) {
+            audioRepository.pauseActiveDownloads()
+            emitForegroundState(running = false)
+            return@withContext 0
+        }
+
+        globalPauseRequested = true
+        pausedTrackIds.addAll(trackedIds)
+        runCatching { workManager.cancelAllWorkByTag(TAG_OFFLINE_DOWNLOAD) }
+
+        // Wait briefly for streaming buffers to flush to .part, then enforce PAUSED in DB
+        val jobsSnapshot = activeJobs.values.toList()
+        val waitStart = System.currentTimeMillis()
+        while (jobsSnapshot.any { it.isActive } && (System.currentTimeMillis() - waitStart) < 550L) {
+            delay(35L)
+        }
+        activeJobs.values.forEach { if (it.isActive) it.cancel() }
+        activeJobs.clear()
+
+        for (id in trackedIds) {
+            val partial = audioDownloadExecutor.readPartialState(id)
+            audioRepository.markPaused(
+                trackId = id,
+                progress = partial.progress,
+                downloadedBytes = partial.downloadedBytes,
+                totalBytes = partial.totalBytes
+            )
+        }
+        audioRepository.pauseActiveDownloads()
+        releaseLocks()
+        emitForegroundState(running = false)
+        trackedIds.size
+    }
+
+    suspend fun clearActiveQueueKeepingCompleted() {
+        val pendingIds = sessionTracker.clearAllSession()
+        cancelledTrackIds.addAll(pendingIds)
+        activeJobs.values.forEach { it.cancel() }
+        activeJobs.clear()
+        transientRetriesById.clear()
+        lastKnownProgressById.clear()
+        activeBytesById.clear()
+        runCatching { workManager.cancelAllWorkByTag(TAG_OFFLINE_DOWNLOAD) }
+        releaseLocks()
+        withContext(Dispatchers.IO) {
+            for (id in pendingIds) {
+                deletePartialAndMetaFiles(id)
+                audioRepository.clearDownload(id)
+            }
+        }
+        emitForegroundState(running = false)
+        queueWakeup.trySend(Unit)
+    }
+
     suspend fun cancelDownload(trackId: String) {
         cancelledTrackIds.add(trackId)
+        pausedTrackIds.remove(trackId)
         activeJobs.remove(trackId)?.cancel()
         transientRetriesById.remove(trackId)
         lastKnownProgressById.remove(trackId)
+        activeBytesById.remove(trackId)
         workManager.cancelUniqueWork(uniqueWorkName(trackId))
 
         val finished = sessionTracker.cancelTrack(trackId)
@@ -406,14 +672,17 @@ class OfflineDownloadManager @Inject constructor(
         if (finished != null && finished.completedItems.isNotEmpty()) {
             downloadNotificationHelper.showSessionCompletedNotification(finished)
         }
+        emitForegroundState(running = hasActiveOrQueuedDownloads())
         queueWakeup.trySend(Unit)
     }
 
     suspend fun deleteDownloadedTrack(trackId: String) {
         cancelledTrackIds.add(trackId)
+        pausedTrackIds.remove(trackId)
         activeJobs.remove(trackId)?.cancel()
         transientRetriesById.remove(trackId)
         lastKnownProgressById.remove(trackId)
+        activeBytesById.remove(trackId)
         workManager.cancelUniqueWork(uniqueWorkName(trackId))
         sessionTracker.cancelTrack(trackId)
 
@@ -425,18 +694,22 @@ class OfflineDownloadManager @Inject constructor(
             deleteMatchingOfflineFiles(trackId)
         }
         audioRepository.clearDownload(trackId)
+        emitForegroundState(running = hasActiveOrQueuedDownloads())
         queueWakeup.trySend(Unit)
     }
 
     suspend fun clearAllDownloads() {
         val pendingIds = sessionTracker.clearAllSession()
         cancelledTrackIds.addAll(pendingIds)
+        pausedTrackIds.clear()
         activeJobs.values.forEach { it.cancel() }
         activeJobs.clear()
         transientRetriesById.clear()
         lastKnownProgressById.clear()
+        activeBytesById.clear()
         workManager.cancelAllWorkByTag(TAG_OFFLINE_DOWNLOAD)
         releaseLocks()
+        stopForegroundDownloadService()
 
         withContext(Dispatchers.IO) {
             val offlineDir = File(context.filesDir, AudioDownloadExecutor.OFFLINE_DIR_NAME)
@@ -445,6 +718,7 @@ class OfflineDownloadManager @Inject constructor(
             }
         }
         audioRepository.clearAllDownloads()
+        emitForegroundState(running = false)
         queueWakeup.trySend(Unit)
     }
 
@@ -456,10 +730,8 @@ class OfflineDownloadManager @Inject constructor(
         try {
             if (!sessionTracker.hasPendingWork() && activeJobs.isEmpty()) {
                 runCatching { workManager.cancelAllWorkByTag(TAG_OFFLINE_DOWNLOAD).result.get() }
-                withContext(Dispatchers.IO) {
-                    deletePartialTempFiles()
-                }
-                audioRepository.resetInterruptedDownloads()
+                // Preserve .part files + metadata and mark interrupted tracks as PAUSED for Resume!
+                audioDownloadExecutor.reconcileInterruptedDownloadsOnStartup()
             }
             reconcileDownloadedFilesOnDisk()
         } finally {
@@ -539,7 +811,12 @@ class OfflineDownloadManager @Inject constructor(
             .mapNotNull { runCatching { File(it.localFilePath!!).canonicalPath }.getOrNull() }
             .toHashSet()
 
-        val protectedBases = (sessionTracker.getAllPendingTrackIds() + activeJobs.keys)
+        val pausedIds = artifacts
+            .asSequence()
+            .filter { it.downloadStatus == DownloadStatus.PAUSED }
+            .map { it.id }
+
+        val protectedBases = (sessionTracker.getAllPendingTrackIds() + activeJobs.keys + pausedIds)
             .mapTo(HashSet()) { AudioDownloadExecutor.safeFileBaseName(it) }
 
         return offlineDir.listFiles()
@@ -547,7 +824,7 @@ class OfflineDownloadManager @Inject constructor(
                 if (!file.isFile) return@filter false
                 val matchesProtected = protectedBases.any { base -> file.name.startsWith("$base.") }
                 if (matchesProtected) return@filter false
-                if (file.name.endsWith(".part")) return@filter true
+                if (file.name.endsWith(".part") || file.name.endsWith(".dlmeta")) return@filter true
                 val canonical = runCatching { file.canonicalPath }.getOrNull()
                 canonical == null || canonical !in validDownloadedPaths
             }
@@ -572,11 +849,12 @@ class OfflineDownloadManager @Inject constructor(
             ?.forEach { runCatching { it.delete() } }
     }
 
-    private fun deletePartialTempFiles() {
+    private fun deletePartialAndMetaFiles(trackId: String) {
+        val safeBase = AudioDownloadExecutor.safeFileBaseName(trackId)
         val offlineDir = File(context.filesDir, AudioDownloadExecutor.OFFLINE_DIR_NAME)
         if (!offlineDir.exists()) return
         offlineDir.listFiles()
-            ?.filter { it.isFile && it.name.endsWith(".part") }
+            ?.filter { it.name.startsWith("$safeBase.") && (it.name.endsWith(".part") || it.name.endsWith(".dlmeta")) }
             ?.forEach { runCatching { it.delete() } }
     }
 

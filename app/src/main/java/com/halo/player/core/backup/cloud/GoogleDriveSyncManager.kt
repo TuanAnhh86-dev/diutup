@@ -124,8 +124,36 @@ class GoogleDriveSyncManager private constructor(
 
     suspend fun downloadBackup(accessToken: String): String? = withContext(Dispatchers.IO) {
         val meta = findBackupFile(accessToken) ?: return@withContext null
+        val content = downloadFileContentById(accessToken, meta.id)
+        onSyncTimestampUpdated(System.currentTimeMillis())
+        content
+    }
 
-        val downloadUrl = "$DRIVE_FILES_URL/${meta.id}".toHttpUrl().newBuilder()
+    suspend fun findSyncQueueFile(accessToken: String): DriveBackupMeta? = withContext(Dispatchers.IO) {
+        val url = DRIVE_FILES_URL.toHttpUrl().newBuilder()
+            .addQueryParameter("spaces", "drive")
+            .addQueryParameter("fields", "files(id,name,modifiedTime,size)")
+            .addQueryParameter("orderBy", "modifiedTime desc")
+            .addQueryParameter("pageSize", "5")
+            .addQueryParameter("q", "name='$SYNC_QUEUE_FILE_NAME' and trashed=false")
+            .build()
+
+        val request = Request.Builder()
+            .url(url)
+            .header("Authorization", "Bearer $accessToken")
+            .get()
+            .build()
+
+        okHttpClient.newCall(request).execute().use { response ->
+            val bodyStr = response.body?.string().orEmpty()
+            ensureSuccess(response.code, bodyStr)
+            val parsed = jsonCodec.decodeFromString<DriveFilesResponse>(bodyStr)
+            parsed.files.firstOrNull()?.toMeta()
+        }
+    }
+
+    suspend fun downloadFileContentById(accessToken: String, fileId: String): String = withContext(Dispatchers.IO) {
+        val downloadUrl = "$DRIVE_FILES_URL/$fileId".toHttpUrl().newBuilder()
             .addQueryParameter("alt", "media")
             .build()
 
@@ -135,14 +163,34 @@ class GoogleDriveSyncManager private constructor(
             .get()
             .build()
 
-        val content = okHttpClient.newCall(request).execute().use { response ->
+        okHttpClient.newCall(request).execute().use { response ->
             val bodyStr = response.body?.string().orEmpty()
             ensureSuccess(response.code, bodyStr)
             bodyStr
         }
+    }
 
-        onSyncTimestampUpdated(System.currentTimeMillis())
-        content
+    suspend fun updateSyncQueueFile(
+        accessToken: String,
+        fileId: String,
+        jsonContent: String
+    ): DriveBackupMeta = withContext(Dispatchers.IO) {
+        val patchUrl = "$DRIVE_UPLOAD_URL/$fileId".toHttpUrl().newBuilder()
+            .addQueryParameter("uploadType", "media")
+            .addQueryParameter("fields", "id,name,modifiedTime,size")
+            .build()
+
+        val request = Request.Builder()
+            .url(patchUrl)
+            .header("Authorization", "Bearer $accessToken")
+            .patch(jsonContent.toRequestBody(jsonMediaType))
+            .build()
+
+        okHttpClient.newCall(request).execute().use { response ->
+            val bodyStr = response.body?.string().orEmpty()
+            ensureSuccess(response.code, bodyStr)
+            jsonCodec.decodeFromString<DriveFileDto>(bodyStr).toMeta()
+        }
     }
 
     suspend fun fetchUserInfo(accessToken: String): GoogleAccountInfo? = withContext(Dispatchers.IO) {
@@ -227,6 +275,7 @@ class GoogleDriveSyncManager private constructor(
 
     companion object {
         const val BACKUP_FILE_NAME = "playit_backup.json"
+        const val SYNC_QUEUE_FILE_NAME = "playit_sync_queue.json"
         private const val DRIVE_FILES_URL = "https://www.googleapis.com/drive/v3/files"
         private const val DRIVE_UPLOAD_URL = "https://www.googleapis.com/upload/drive/v3/files"
         private const val DRIVE_ABOUT_URL = "https://www.googleapis.com/drive/v3/about"

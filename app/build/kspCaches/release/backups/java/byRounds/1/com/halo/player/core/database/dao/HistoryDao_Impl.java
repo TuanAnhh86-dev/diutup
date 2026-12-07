@@ -5,6 +5,7 @@ import androidx.annotation.NonNull;
 import androidx.room.CoroutinesRoom;
 import androidx.room.EntityInsertionAdapter;
 import androidx.room.RoomDatabase;
+import androidx.room.RoomDatabaseKt;
 import androidx.room.RoomSQLiteQuery;
 import androidx.room.SharedSQLiteStatement;
 import androidx.room.util.CursorUtil;
@@ -34,6 +35,8 @@ public final class HistoryDao_Impl implements HistoryDao {
 
   private final EntityInsertionAdapter<HistoryEntity> __insertionAdapterOfHistoryEntity;
 
+  private final SharedSQLiteStatement __preparedStmtOfDeleteByTrackId;
+
   private final SharedSQLiteStatement __preparedStmtOfClearHistory;
 
   public HistoryDao_Impl(@NonNull final RoomDatabase __db) {
@@ -51,6 +54,14 @@ public final class HistoryDao_Impl implements HistoryDao {
         statement.bindLong(1, entity.getId());
         statement.bindString(2, entity.getTrackId());
         statement.bindLong(3, entity.getPlayedAt());
+      }
+    };
+    this.__preparedStmtOfDeleteByTrackId = new SharedSQLiteStatement(__db) {
+      @Override
+      @NonNull
+      public String createQuery() {
+        final String _query = "DELETE FROM playback_history WHERE trackId = ?";
+        return _query;
       }
     };
     this.__preparedStmtOfClearHistory = new SharedSQLiteStatement(__db) {
@@ -77,6 +88,38 @@ public final class HistoryDao_Impl implements HistoryDao {
           return Unit.INSTANCE;
         } finally {
           __db.endTransaction();
+        }
+      }
+    }, $completion);
+  }
+
+  @Override
+  public Object upsertHistoryEntry(final String trackId, final long playedAt,
+      final Continuation<? super Unit> $completion) {
+    return RoomDatabaseKt.withTransaction(__db, (__cont) -> HistoryDao.DefaultImpls.upsertHistoryEntry(HistoryDao_Impl.this, trackId, playedAt, __cont), $completion);
+  }
+
+  @Override
+  public Object deleteByTrackId(final String trackId,
+      final Continuation<? super Unit> $completion) {
+    return CoroutinesRoom.execute(__db, true, new Callable<Unit>() {
+      @Override
+      @NonNull
+      public Unit call() throws Exception {
+        final SupportSQLiteStatement _stmt = __preparedStmtOfDeleteByTrackId.acquire();
+        int _argIndex = 1;
+        _stmt.bindString(_argIndex, trackId);
+        try {
+          __db.beginTransaction();
+          try {
+            _stmt.executeUpdateDelete();
+            __db.setTransactionSuccessful();
+            return Unit.INSTANCE;
+          } finally {
+            __db.endTransaction();
+          }
+        } finally {
+          __preparedStmtOfDeleteByTrackId.release(_stmt);
         }
       }
     }, $completion);
@@ -110,7 +153,8 @@ public final class HistoryDao_Impl implements HistoryDao {
     final String _sql = "\n"
             + "        SELECT t.* FROM tracks t\n"
             + "        INNER JOIN playback_history h ON t.id = h.trackId\n"
-            + "        ORDER BY h.playedAt DESC\n"
+            + "        GROUP BY t.id\n"
+            + "        ORDER BY MAX(h.playedAt) DESC\n"
             + "        LIMIT ?\n"
             + "    ";
     final RoomSQLiteQuery _statement = RoomSQLiteQuery.acquire(_sql, 1);
@@ -137,6 +181,8 @@ public final class HistoryDao_Impl implements HistoryDao {
           final int _cursorIndexOfDownloadStatus = CursorUtil.getColumnIndexOrThrow(_cursor, "downloadStatus");
           final int _cursorIndexOfDownloadProgress = CursorUtil.getColumnIndexOrThrow(_cursor, "downloadProgress");
           final int _cursorIndexOfFileSizeBytes = CursorUtil.getColumnIndexOrThrow(_cursor, "fileSizeBytes");
+          final int _cursorIndexOfDownloadedBytes = CursorUtil.getColumnIndexOrThrow(_cursor, "downloadedBytes");
+          final int _cursorIndexOfTotalBytes = CursorUtil.getColumnIndexOrThrow(_cursor, "totalBytes");
           final List<TrackEntity> _result = new ArrayList<TrackEntity>(_cursor.getCount());
           while (_cursor.moveToNext()) {
             final TrackEntity _item;
@@ -178,7 +224,11 @@ public final class HistoryDao_Impl implements HistoryDao {
             _tmpDownloadProgress = _cursor.getInt(_cursorIndexOfDownloadProgress);
             final long _tmpFileSizeBytes;
             _tmpFileSizeBytes = _cursor.getLong(_cursorIndexOfFileSizeBytes);
-            _item = new TrackEntity(_tmpId,_tmpTitle,_tmpArtist,_tmpAlbum,_tmpDurationMs,_tmpMediaUri,_tmpArtworkUri,_tmpSourceType,_tmpDateAdded,_tmpIsFavorite,_tmpLocalFilePath,_tmpDownloadStatus,_tmpDownloadProgress,_tmpFileSizeBytes);
+            final long _tmpDownloadedBytes;
+            _tmpDownloadedBytes = _cursor.getLong(_cursorIndexOfDownloadedBytes);
+            final long _tmpTotalBytes;
+            _tmpTotalBytes = _cursor.getLong(_cursorIndexOfTotalBytes);
+            _item = new TrackEntity(_tmpId,_tmpTitle,_tmpArtist,_tmpAlbum,_tmpDurationMs,_tmpMediaUri,_tmpArtworkUri,_tmpSourceType,_tmpDateAdded,_tmpIsFavorite,_tmpLocalFilePath,_tmpDownloadStatus,_tmpDownloadProgress,_tmpFileSizeBytes,_tmpDownloadedBytes,_tmpTotalBytes);
             _result.add(_item);
           }
           return _result;

@@ -139,6 +139,16 @@ class AudioDownloadWorker @AssistedInject constructor(
                         }
                         Result.success()
                     }
+                    is DownloadExecutionOutcome.Paused -> {
+                        sessionTracker.pauseTrack(trackId)
+                        trackDao.markPaused(
+                            id = trackId,
+                            progress = outcome.lastProgress,
+                            downloadedBytes = outcome.downloadedBytes,
+                            totalBytes = outcome.totalBytes
+                        )
+                        Result.success()
+                    }
                     is DownloadExecutionOutcome.TransientNetworkFailure -> {
                         if (runAttemptCount < MAX_RETRY_ATTEMPTS) {
                             trackDao.updateDownloadStatus(trackId, DownloadStatus.QUEUED.name, outcome.lastProgress)

@@ -8,10 +8,12 @@
 
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
-    <!-- Notification permission for Android 13+ -->
+    <!-- Notification permission for Android 13+ & Promoted Live Updates on Android 16+ -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
 
     <!-- Optional Floating Control Bubble -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
@@ -38,14 +40,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- Hỗ trợ chia sẻ 1 chạm từ ứng dụng YouTube chính thức -->
-            <intent-filter>
-                <action android:name="android.intent.action.SEND" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:mimeType="text/plain" />
-            </intent-filter>
-
-            <!-- Hỗ trợ mở trực tiếp link YouTube -->
+            <!-- Hỗ trợ mở trực tiếp link YouTube & TikTok -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -53,24 +48,62 @@
                 <data android:scheme="https" android:host="www.youtube.com" />
                 <data android:scheme="https" android:host="m.youtube.com" />
                 <data android:scheme="https" android:host="youtu.be" />
+                <data android:scheme="https" android:host="www.tiktok.com" />
+                <data android:scheme="https" android:host="tiktok.com" />
+                <data android:scheme="https" android:host="m.tiktok.com" />
+                <data android:scheme="https" android:host="vt.tiktok.com" />
+                <data android:scheme="https" android:host="vm.tiktok.com" />
             </intent-filter>
         </activity>
 
-        <!-- Media3 Playback Service for Background Audio -->
+        <!-- Headless / Translucent Share Sheet Receiver (no full app hijack) -->
+        <activity
+            android:name=".ui.share.ShareReceiverActivity"
+            android:label="@string/share_target_label"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:launchMode="singleInstance"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.HaloPlayer.Translucent">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
+        <!-- Background Service saving shared tracks directly to playlist & syncing Drive -->
+        <service
+            android:name=".share.ShareImportService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync"
+            android:stopWithTask="false" />
+
+        <!-- Media3 Playback Service for Background Audio & Origin Island / Lockscreen Persistence -->
         <service
             android:name=".playback.service.HaloPlaybackService"
             android:exported="true"
-            android:foregroundServiceType="mediaPlayback">
+            android:foregroundServiceType="mediaPlayback"
+            android:stopWithTask="false">
             <intent-filter>
                 <action android:name="androidx.media3.session.MediaSessionService" />
                 <action android:name="android.media.browse.MediaBrowserService" />
             </intent-filter>
         </service>
 
-        <!-- Lightweight Floating Control Bubble Overlay -->
+        <!-- Background Offline Audio Download Foreground Service -->
+        <service
+            android:name=".download.OfflineDownloadForegroundService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync"
+            android:stopWithTask="false" />
+
+        <!-- Origin Island Top Capsule / Floating Control Bubble Overlay -->
         <service
             android:name=".overlay.PlayItFloatingBubbleService"
-            android:exported="false" />
+            android:exported="false"
+            android:stopWithTask="false" />
 
         <!-- Disable default WorkManager initializer so HaloApplication uses HiltWorkerFactory -->
         <provider

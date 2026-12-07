@@ -152,8 +152,20 @@ class YouTubeAuthHeaderProviderTest {
         val provider = YouTubeAuthHeaderProvider.createForTest()
         assertFalse(provider.hasValidSession())
 
-        provider.updateSession("PREF=f6=8; __Secure-3PAPISID=sess_abc")
+        provider.updateSession("PREF=f6=8; SAPISID=s0; __Secure-1PAPISID=s1; __Secure-3PAPISID=s3")
         assertTrue(provider.hasValidSession())
+        val multiReq = Request.Builder().url("https://www.youtube.com/youtubei/v1/player").apply {
+            provider.applyAuthHeaders(
+                requestBuilder = this,
+                url = "https://www.youtube.com/youtubei/v1/player",
+                clientNameHeader = "67",
+                bodyText = """{"context":{"client":{"clientName":"WEB_REMIX"}}}"""
+            )
+        }.build()
+        val authValue = multiReq.header("Authorization").orEmpty()
+        assertTrue(authValue.contains("SAPISIDHASH "))
+        assertTrue(authValue.contains("SAPISID1PHASH "))
+        assertTrue(authValue.contains("SAPISID3PHASH "))
 
         provider.clearSession()
         assertFalse(provider.hasValidSession())

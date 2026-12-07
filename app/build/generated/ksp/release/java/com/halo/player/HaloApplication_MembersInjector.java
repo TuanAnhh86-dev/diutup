@@ -4,6 +4,7 @@ import androidx.hilt.work.HiltWorkerFactory;
 import coil.ImageLoader;
 import com.halo.player.download.OfflineDownloadManager;
 import com.halo.player.integration.youtube.OkHttpDownloader;
+import com.halo.player.overlay.AppVisibilityTracker;
 import dagger.MembersInjector;
 import dagger.internal.DaggerGenerated;
 import dagger.internal.InjectedFieldSignature;
@@ -35,20 +36,25 @@ public final class HaloApplication_MembersInjector implements MembersInjector<Ha
 
   private final Provider<OfflineDownloadManager> offlineDownloadManagerProvider;
 
+  private final Provider<AppVisibilityTracker> appVisibilityTrackerProvider;
+
   public HaloApplication_MembersInjector(Provider<OkHttpDownloader> okHttpDownloaderProvider,
       Provider<ImageLoader> imageLoaderProvider, Provider<HiltWorkerFactory> workerFactoryProvider,
-      Provider<OfflineDownloadManager> offlineDownloadManagerProvider) {
+      Provider<OfflineDownloadManager> offlineDownloadManagerProvider,
+      Provider<AppVisibilityTracker> appVisibilityTrackerProvider) {
     this.okHttpDownloaderProvider = okHttpDownloaderProvider;
     this.imageLoaderProvider = imageLoaderProvider;
     this.workerFactoryProvider = workerFactoryProvider;
     this.offlineDownloadManagerProvider = offlineDownloadManagerProvider;
+    this.appVisibilityTrackerProvider = appVisibilityTrackerProvider;
   }
 
   public static MembersInjector<HaloApplication> create(
       Provider<OkHttpDownloader> okHttpDownloaderProvider,
       Provider<ImageLoader> imageLoaderProvider, Provider<HiltWorkerFactory> workerFactoryProvider,
-      Provider<OfflineDownloadManager> offlineDownloadManagerProvider) {
-    return new HaloApplication_MembersInjector(okHttpDownloaderProvider, imageLoaderProvider, workerFactoryProvider, offlineDownloadManagerProvider);
+      Provider<OfflineDownloadManager> offlineDownloadManagerProvider,
+      Provider<AppVisibilityTracker> appVisibilityTrackerProvider) {
+    return new HaloApplication_MembersInjector(okHttpDownloaderProvider, imageLoaderProvider, workerFactoryProvider, offlineDownloadManagerProvider, appVisibilityTrackerProvider);
   }
 
   @Override
@@ -57,6 +63,7 @@ public final class HaloApplication_MembersInjector implements MembersInjector<Ha
     injectImageLoader(instance, imageLoaderProvider.get());
     injectWorkerFactory(instance, workerFactoryProvider.get());
     injectOfflineDownloadManager(instance, offlineDownloadManagerProvider.get());
+    injectAppVisibilityTracker(instance, appVisibilityTrackerProvider.get());
   }
 
   @InjectedFieldSignature("com.halo.player.HaloApplication.okHttpDownloader")
@@ -80,5 +87,11 @@ public final class HaloApplication_MembersInjector implements MembersInjector<Ha
   public static void injectOfflineDownloadManager(HaloApplication instance,
       OfflineDownloadManager offlineDownloadManager) {
     instance.offlineDownloadManager = offlineDownloadManager;
+  }
+
+  @InjectedFieldSignature("com.halo.player.HaloApplication.appVisibilityTracker")
+  public static void injectAppVisibilityTracker(HaloApplication instance,
+      AppVisibilityTracker appVisibilityTracker) {
+    instance.appVisibilityTracker = appVisibilityTracker;
   }
 }

@@ -255,6 +255,9 @@ fun PlaylistDetailScreen(
     val anyDownloading = downloadableTracks.any {
         it.downloadStatus == DownloadStatus.QUEUED || it.downloadStatus == DownloadStatus.DOWNLOADING
     }
+    val anyPaused = downloadableTracks.any {
+        it.downloadStatus == DownloadStatus.PAUSED
+    }
     val totalDurationMs = displayTracks.sumOf { it.durationMs.coerceAtLeast(0L) }
 
     var menuTrack by remember { mutableStateOf<Track?>(null) }
@@ -384,7 +387,7 @@ fun PlaylistDetailScreen(
                                 when {
                                     allDownloaded -> Unit
                                     anyDownloading -> {
-                                        viewModel.cancelAllDownloads()
+                                        viewModel.pauseAllDownloads()
                                     }
                                     else -> {
                                         viewModel.downloadAll(pendingDownloadIds)
@@ -403,7 +406,12 @@ fun PlaylistDetailScreen(
                                 anyDownloading -> {
                                     CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = OfflineGreen)
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Đang tải...", color = TextPrimary)
+                                    Text("Tạm dừng tải", color = TextPrimary)
+                                }
+                                anyPaused -> {
+                                    Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = Color(0xFFFFB74D), modifier = Modifier.size(18.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text("Tải tiếp", color = Color(0xFFFFB74D))
                                 }
                                 else -> {
                                     Icon(Icons.Rounded.Download, contentDescription = null, tint = TextPrimary, modifier = Modifier.size(18.dp))
@@ -584,7 +592,10 @@ fun PlaylistDetailScreen(
                                 onDownloadClick = {
                                     when (track.downloadStatus) {
                                         DownloadStatus.QUEUED, DownloadStatus.DOWNLOADING -> {
-                                            viewModel.cancelDownload(track.id)
+                                            viewModel.pauseDownload(track.id)
+                                        }
+                                        DownloadStatus.PAUSED -> {
+                                            viewModel.resumeDownload(track)
                                         }
                                         DownloadStatus.DOWNLOADED -> Unit
                                         else -> viewModel.downloadTrack(track)
@@ -627,6 +638,40 @@ fun PlaylistDetailScreen(
                                                 onClick = {
                                                     menuTrack = null
                                                     viewModel.deleteDownloadedTrack(track.id)
+                                                }
+                                            )
+                                        } else if (track.downloadStatus == DownloadStatus.PAUSED ||
+                                            track.downloadStatus == DownloadStatus.DOWNLOADING ||
+                                            track.downloadStatus == DownloadStatus.QUEUED
+                                        ) {
+                                            if (track.downloadStatus == DownloadStatus.PAUSED) {
+                                                DropdownMenuItem(
+                                                    leadingIcon = {
+                                                        Icon(
+                                                            imageVector = Icons.Rounded.PlayArrow,
+                                                            contentDescription = null,
+                                                            tint = Color(0xFFFFB74D)
+                                                        )
+                                                    },
+                                                    text = { Text("Tải tiếp (${track.downloadProgress}%)", color = TextPrimary) },
+                                                    onClick = {
+                                                        menuTrack = null
+                                                        viewModel.resumeDownload(track)
+                                                    }
+                                                )
+                                            }
+                                            DropdownMenuItem(
+                                                leadingIcon = {
+                                                    Icon(
+                                                        imageVector = Icons.Rounded.DeleteOutline,
+                                                        contentDescription = null,
+                                                        tint = ErrorColor
+                                                    )
+                                                },
+                                                text = { Text("Hủy tải & xóa tệp tạm", color = ErrorColor) },
+                                                onClick = {
+                                                    menuTrack = null
+                                                    viewModel.cancelDownload(track.id)
                                                 }
                                             )
                                         } else if (track.sourceType != AudioSourceType.LOCAL) {

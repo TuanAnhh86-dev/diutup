@@ -45,7 +45,13 @@ public final class TrackDao_Impl implements TrackDao {
 
   private final SharedSQLiteStatement __preparedStmtOfUpdateDownloadStatus;
 
+  private final SharedSQLiteStatement __preparedStmtOfUpdateDownloadProgressBytes;
+
   private final SharedSQLiteStatement __preparedStmtOfUpdateDownloadProgress;
+
+  private final SharedSQLiteStatement __preparedStmtOfMarkPaused;
+
+  private final SharedSQLiteStatement __preparedStmtOfPauseActiveDownloads;
 
   private final SharedSQLiteStatement __preparedStmtOfMarkDownloaded;
 
@@ -67,7 +73,7 @@ public final class TrackDao_Impl implements TrackDao {
       @Override
       @NonNull
       protected String createQuery() {
-        return "INSERT OR REPLACE INTO `tracks` (`id`,`title`,`artist`,`album`,`durationMs`,`mediaUri`,`artworkUri`,`sourceType`,`dateAdded`,`isFavorite`,`localFilePath`,`downloadStatus`,`downloadProgress`,`fileSizeBytes`) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
+        return "INSERT OR REPLACE INTO `tracks` (`id`,`title`,`artist`,`album`,`durationMs`,`mediaUri`,`artworkUri`,`sourceType`,`dateAdded`,`isFavorite`,`localFilePath`,`downloadStatus`,`downloadProgress`,`fileSizeBytes`,`downloadedBytes`,`totalBytes`) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
       }
 
       @Override
@@ -96,6 +102,8 @@ public final class TrackDao_Impl implements TrackDao {
         statement.bindString(12, entity.getDownloadStatus());
         statement.bindLong(13, entity.getDownloadProgress());
         statement.bindLong(14, entity.getFileSizeBytes());
+        statement.bindLong(15, entity.getDownloadedBytes());
+        statement.bindLong(16, entity.getTotalBytes());
       }
     };
     this.__preparedStmtOfUpdateTrackMetadata = new SharedSQLiteStatement(__db) {
@@ -132,6 +140,14 @@ public final class TrackDao_Impl implements TrackDao {
         return _query;
       }
     };
+    this.__preparedStmtOfUpdateDownloadProgressBytes = new SharedSQLiteStatement(__db) {
+      @Override
+      @NonNull
+      public String createQuery() {
+        final String _query = "UPDATE tracks SET downloadStatus = ?, downloadProgress = ?, downloadedBytes = ?, totalBytes = ? WHERE id = ?";
+        return _query;
+      }
+    };
     this.__preparedStmtOfUpdateDownloadProgress = new SharedSQLiteStatement(__db) {
       @Override
       @NonNull
@@ -140,11 +156,27 @@ public final class TrackDao_Impl implements TrackDao {
         return _query;
       }
     };
+    this.__preparedStmtOfMarkPaused = new SharedSQLiteStatement(__db) {
+      @Override
+      @NonNull
+      public String createQuery() {
+        final String _query = "UPDATE tracks SET downloadStatus = 'PAUSED', downloadProgress = ?, downloadedBytes = ?, totalBytes = ? WHERE id = ?";
+        return _query;
+      }
+    };
+    this.__preparedStmtOfPauseActiveDownloads = new SharedSQLiteStatement(__db) {
+      @Override
+      @NonNull
+      public String createQuery() {
+        final String _query = "UPDATE tracks SET downloadStatus = 'PAUSED' WHERE downloadStatus IN ('QUEUED', 'DOWNLOADING')";
+        return _query;
+      }
+    };
     this.__preparedStmtOfMarkDownloaded = new SharedSQLiteStatement(__db) {
       @Override
       @NonNull
       public String createQuery() {
-        final String _query = "UPDATE tracks SET localFilePath = ?, downloadStatus = 'DOWNLOADED', downloadProgress = 100, fileSizeBytes = ? WHERE id = ?";
+        final String _query = "UPDATE tracks SET localFilePath = ?, downloadStatus = 'DOWNLOADED', downloadProgress = 100, fileSizeBytes = ?, downloadedBytes = ?, totalBytes = ? WHERE id = ?";
         return _query;
       }
     };
@@ -152,7 +184,7 @@ public final class TrackDao_Impl implements TrackDao {
       @Override
       @NonNull
       public String createQuery() {
-        final String _query = "UPDATE tracks SET localFilePath = NULL, downloadStatus = 'NONE', downloadProgress = 0, fileSizeBytes = 0 WHERE id = ?";
+        final String _query = "UPDATE tracks SET localFilePath = NULL, downloadStatus = 'NONE', downloadProgress = 0, fileSizeBytes = 0, downloadedBytes = 0, totalBytes = 0 WHERE id = ?";
         return _query;
       }
     };
@@ -160,7 +192,7 @@ public final class TrackDao_Impl implements TrackDao {
       @Override
       @NonNull
       public String createQuery() {
-        final String _query = "UPDATE tracks SET localFilePath = NULL, downloadStatus = 'NONE', downloadProgress = 0, fileSizeBytes = 0 WHERE downloadStatus != 'NONE' OR localFilePath IS NOT NULL";
+        final String _query = "UPDATE tracks SET localFilePath = NULL, downloadStatus = 'NONE', downloadProgress = 0, fileSizeBytes = 0, downloadedBytes = 0, totalBytes = 0 WHERE downloadStatus != 'NONE' OR localFilePath IS NOT NULL OR downloadedBytes > 0";
         return _query;
       }
     };
@@ -168,7 +200,7 @@ public final class TrackDao_Impl implements TrackDao {
       @Override
       @NonNull
       public String createQuery() {
-        final String _query = "UPDATE tracks SET downloadStatus = 'NONE', downloadProgress = 0 WHERE downloadStatus = 'QUEUED'";
+        final String _query = "UPDATE tracks SET downloadStatus = 'NONE', downloadProgress = 0, downloadedBytes = 0, totalBytes = 0 WHERE downloadStatus = 'QUEUED'";
         return _query;
       }
     };
@@ -176,7 +208,7 @@ public final class TrackDao_Impl implements TrackDao {
       @Override
       @NonNull
       public String createQuery() {
-        final String _query = "DELETE FROM tracks WHERE id != ? AND isFavorite = 0 AND downloadStatus NOT IN ('DOWNLOADED', 'QUEUED', 'DOWNLOADING') AND id NOT IN (SELECT DISTINCT trackId FROM playlist_tracks)";
+        final String _query = "DELETE FROM tracks WHERE id != ? AND isFavorite = 0 AND downloadStatus NOT IN ('DOWNLOADED', 'QUEUED', 'DOWNLOADING', 'PAUSED') AND id NOT IN (SELECT DISTINCT trackId FROM playlist_tracks)";
         return _query;
       }
     };
@@ -184,7 +216,7 @@ public final class TrackDao_Impl implements TrackDao {
       @Override
       @NonNull
       public String createQuery() {
-        final String _query = "UPDATE tracks SET downloadStatus = 'NONE', downloadProgress = 0 WHERE downloadStatus IN ('QUEUED', 'DOWNLOADING')";
+        final String _query = "UPDATE tracks SET downloadStatus = 'NONE', downloadProgress = 0, downloadedBytes = 0, totalBytes = 0 WHERE downloadStatus IN ('QUEUED', 'DOWNLOADING')";
         return _query;
       }
     };
@@ -352,6 +384,41 @@ public final class TrackDao_Impl implements TrackDao {
   }
 
   @Override
+  public Object updateDownloadProgressBytes(final String id, final String status,
+      final int progress, final long downloadedBytes, final long totalBytes,
+      final Continuation<? super Unit> $completion) {
+    return CoroutinesRoom.execute(__db, true, new Callable<Unit>() {
+      @Override
+      @NonNull
+      public Unit call() throws Exception {
+        final SupportSQLiteStatement _stmt = __preparedStmtOfUpdateDownloadProgressBytes.acquire();
+        int _argIndex = 1;
+        _stmt.bindString(_argIndex, status);
+        _argIndex = 2;
+        _stmt.bindLong(_argIndex, progress);
+        _argIndex = 3;
+        _stmt.bindLong(_argIndex, downloadedBytes);
+        _argIndex = 4;
+        _stmt.bindLong(_argIndex, totalBytes);
+        _argIndex = 5;
+        _stmt.bindString(_argIndex, id);
+        try {
+          __db.beginTransaction();
+          try {
+            _stmt.executeUpdateDelete();
+            __db.setTransactionSuccessful();
+            return Unit.INSTANCE;
+          } finally {
+            __db.endTransaction();
+          }
+        } finally {
+          __preparedStmtOfUpdateDownloadProgressBytes.release(_stmt);
+        }
+      }
+    }, $completion);
+  }
+
+  @Override
   public Object updateDownloadProgress(final String id, final int progress,
       final Continuation<? super Unit> $completion) {
     return CoroutinesRoom.execute(__db, true, new Callable<Unit>() {
@@ -380,6 +447,61 @@ public final class TrackDao_Impl implements TrackDao {
   }
 
   @Override
+  public Object markPaused(final String id, final int progress, final long downloadedBytes,
+      final long totalBytes, final Continuation<? super Unit> $completion) {
+    return CoroutinesRoom.execute(__db, true, new Callable<Unit>() {
+      @Override
+      @NonNull
+      public Unit call() throws Exception {
+        final SupportSQLiteStatement _stmt = __preparedStmtOfMarkPaused.acquire();
+        int _argIndex = 1;
+        _stmt.bindLong(_argIndex, progress);
+        _argIndex = 2;
+        _stmt.bindLong(_argIndex, downloadedBytes);
+        _argIndex = 3;
+        _stmt.bindLong(_argIndex, totalBytes);
+        _argIndex = 4;
+        _stmt.bindString(_argIndex, id);
+        try {
+          __db.beginTransaction();
+          try {
+            _stmt.executeUpdateDelete();
+            __db.setTransactionSuccessful();
+            return Unit.INSTANCE;
+          } finally {
+            __db.endTransaction();
+          }
+        } finally {
+          __preparedStmtOfMarkPaused.release(_stmt);
+        }
+      }
+    }, $completion);
+  }
+
+  @Override
+  public Object pauseActiveDownloads(final Continuation<? super Unit> $completion) {
+    return CoroutinesRoom.execute(__db, true, new Callable<Unit>() {
+      @Override
+      @NonNull
+      public Unit call() throws Exception {
+        final SupportSQLiteStatement _stmt = __preparedStmtOfPauseActiveDownloads.acquire();
+        try {
+          __db.beginTransaction();
+          try {
+            _stmt.executeUpdateDelete();
+            __db.setTransactionSuccessful();
+            return Unit.INSTANCE;
+          } finally {
+            __db.endTransaction();
+          }
+        } finally {
+          __preparedStmtOfPauseActiveDownloads.release(_stmt);
+        }
+      }
+    }, $completion);
+  }
+
+  @Override
   public Object markDownloaded(final String id, final String localFilePath,
       final long fileSizeBytes, final Continuation<? super Unit> $completion) {
     return CoroutinesRoom.execute(__db, true, new Callable<Unit>() {
@@ -392,6 +514,10 @@ public final class TrackDao_Impl implements TrackDao {
         _argIndex = 2;
         _stmt.bindLong(_argIndex, fileSizeBytes);
         _argIndex = 3;
+        _stmt.bindLong(_argIndex, fileSizeBytes);
+        _argIndex = 4;
+        _stmt.bindLong(_argIndex, fileSizeBytes);
+        _argIndex = 5;
         _stmt.bindString(_argIndex, id);
         try {
           __db.beginTransaction();
@@ -578,6 +704,8 @@ public final class TrackDao_Impl implements TrackDao {
           final int _cursorIndexOfDownloadStatus = CursorUtil.getColumnIndexOrThrow(_cursor, "downloadStatus");
           final int _cursorIndexOfDownloadProgress = CursorUtil.getColumnIndexOrThrow(_cursor, "downloadProgress");
           final int _cursorIndexOfFileSizeBytes = CursorUtil.getColumnIndexOrThrow(_cursor, "fileSizeBytes");
+          final int _cursorIndexOfDownloadedBytes = CursorUtil.getColumnIndexOrThrow(_cursor, "downloadedBytes");
+          final int _cursorIndexOfTotalBytes = CursorUtil.getColumnIndexOrThrow(_cursor, "totalBytes");
           final List<TrackEntity> _result = new ArrayList<TrackEntity>(_cursor.getCount());
           while (_cursor.moveToNext()) {
             final TrackEntity _item;
@@ -619,7 +747,11 @@ public final class TrackDao_Impl implements TrackDao {
             _tmpDownloadProgress = _cursor.getInt(_cursorIndexOfDownloadProgress);
             final long _tmpFileSizeBytes;
             _tmpFileSizeBytes = _cursor.getLong(_cursorIndexOfFileSizeBytes);
-            _item = new TrackEntity(_tmpId,_tmpTitle,_tmpArtist,_tmpAlbum,_tmpDurationMs,_tmpMediaUri,_tmpArtworkUri,_tmpSourceType,_tmpDateAdded,_tmpIsFavorite,_tmpLocalFilePath,_tmpDownloadStatus,_tmpDownloadProgress,_tmpFileSizeBytes);
+            final long _tmpDownloadedBytes;
+            _tmpDownloadedBytes = _cursor.getLong(_cursorIndexOfDownloadedBytes);
+            final long _tmpTotalBytes;
+            _tmpTotalBytes = _cursor.getLong(_cursorIndexOfTotalBytes);
+            _item = new TrackEntity(_tmpId,_tmpTitle,_tmpArtist,_tmpAlbum,_tmpDurationMs,_tmpMediaUri,_tmpArtworkUri,_tmpSourceType,_tmpDateAdded,_tmpIsFavorite,_tmpLocalFilePath,_tmpDownloadStatus,_tmpDownloadProgress,_tmpFileSizeBytes,_tmpDownloadedBytes,_tmpTotalBytes);
             _result.add(_item);
           }
           return _result;
@@ -660,6 +792,8 @@ public final class TrackDao_Impl implements TrackDao {
           final int _cursorIndexOfDownloadStatus = CursorUtil.getColumnIndexOrThrow(_cursor, "downloadStatus");
           final int _cursorIndexOfDownloadProgress = CursorUtil.getColumnIndexOrThrow(_cursor, "downloadProgress");
           final int _cursorIndexOfFileSizeBytes = CursorUtil.getColumnIndexOrThrow(_cursor, "fileSizeBytes");
+          final int _cursorIndexOfDownloadedBytes = CursorUtil.getColumnIndexOrThrow(_cursor, "downloadedBytes");
+          final int _cursorIndexOfTotalBytes = CursorUtil.getColumnIndexOrThrow(_cursor, "totalBytes");
           final List<TrackEntity> _result = new ArrayList<TrackEntity>(_cursor.getCount());
           while (_cursor.moveToNext()) {
             final TrackEntity _item;
@@ -701,7 +835,11 @@ public final class TrackDao_Impl implements TrackDao {
             _tmpDownloadProgress = _cursor.getInt(_cursorIndexOfDownloadProgress);
             final long _tmpFileSizeBytes;
             _tmpFileSizeBytes = _cursor.getLong(_cursorIndexOfFileSizeBytes);
-            _item = new TrackEntity(_tmpId,_tmpTitle,_tmpArtist,_tmpAlbum,_tmpDurationMs,_tmpMediaUri,_tmpArtworkUri,_tmpSourceType,_tmpDateAdded,_tmpIsFavorite,_tmpLocalFilePath,_tmpDownloadStatus,_tmpDownloadProgress,_tmpFileSizeBytes);
+            final long _tmpDownloadedBytes;
+            _tmpDownloadedBytes = _cursor.getLong(_cursorIndexOfDownloadedBytes);
+            final long _tmpTotalBytes;
+            _tmpTotalBytes = _cursor.getLong(_cursorIndexOfTotalBytes);
+            _item = new TrackEntity(_tmpId,_tmpTitle,_tmpArtist,_tmpAlbum,_tmpDurationMs,_tmpMediaUri,_tmpArtworkUri,_tmpSourceType,_tmpDateAdded,_tmpIsFavorite,_tmpLocalFilePath,_tmpDownloadStatus,_tmpDownloadProgress,_tmpFileSizeBytes,_tmpDownloadedBytes,_tmpTotalBytes);
             _result.add(_item);
           }
           return _result;
@@ -737,6 +875,8 @@ public final class TrackDao_Impl implements TrackDao {
           final int _cursorIndexOfDownloadStatus = CursorUtil.getColumnIndexOrThrow(_cursor, "downloadStatus");
           final int _cursorIndexOfDownloadProgress = CursorUtil.getColumnIndexOrThrow(_cursor, "downloadProgress");
           final int _cursorIndexOfFileSizeBytes = CursorUtil.getColumnIndexOrThrow(_cursor, "fileSizeBytes");
+          final int _cursorIndexOfDownloadedBytes = CursorUtil.getColumnIndexOrThrow(_cursor, "downloadedBytes");
+          final int _cursorIndexOfTotalBytes = CursorUtil.getColumnIndexOrThrow(_cursor, "totalBytes");
           final List<TrackEntity> _result = new ArrayList<TrackEntity>(_cursor.getCount());
           while (_cursor.moveToNext()) {
             final TrackEntity _item;
@@ -778,7 +918,11 @@ public final class TrackDao_Impl implements TrackDao {
             _tmpDownloadProgress = _cursor.getInt(_cursorIndexOfDownloadProgress);
             final long _tmpFileSizeBytes;
             _tmpFileSizeBytes = _cursor.getLong(_cursorIndexOfFileSizeBytes);
-            _item = new TrackEntity(_tmpId,_tmpTitle,_tmpArtist,_tmpAlbum,_tmpDurationMs,_tmpMediaUri,_tmpArtworkUri,_tmpSourceType,_tmpDateAdded,_tmpIsFavorite,_tmpLocalFilePath,_tmpDownloadStatus,_tmpDownloadProgress,_tmpFileSizeBytes);
+            final long _tmpDownloadedBytes;
+            _tmpDownloadedBytes = _cursor.getLong(_cursorIndexOfDownloadedBytes);
+            final long _tmpTotalBytes;
+            _tmpTotalBytes = _cursor.getLong(_cursorIndexOfTotalBytes);
+            _item = new TrackEntity(_tmpId,_tmpTitle,_tmpArtist,_tmpAlbum,_tmpDurationMs,_tmpMediaUri,_tmpArtworkUri,_tmpSourceType,_tmpDateAdded,_tmpIsFavorite,_tmpLocalFilePath,_tmpDownloadStatus,_tmpDownloadProgress,_tmpFileSizeBytes,_tmpDownloadedBytes,_tmpTotalBytes);
             _result.add(_item);
           }
           return _result;
@@ -818,6 +962,8 @@ public final class TrackDao_Impl implements TrackDao {
           final int _cursorIndexOfDownloadStatus = CursorUtil.getColumnIndexOrThrow(_cursor, "downloadStatus");
           final int _cursorIndexOfDownloadProgress = CursorUtil.getColumnIndexOrThrow(_cursor, "downloadProgress");
           final int _cursorIndexOfFileSizeBytes = CursorUtil.getColumnIndexOrThrow(_cursor, "fileSizeBytes");
+          final int _cursorIndexOfDownloadedBytes = CursorUtil.getColumnIndexOrThrow(_cursor, "downloadedBytes");
+          final int _cursorIndexOfTotalBytes = CursorUtil.getColumnIndexOrThrow(_cursor, "totalBytes");
           final List<TrackEntity> _result = new ArrayList<TrackEntity>(_cursor.getCount());
           while (_cursor.moveToNext()) {
             final TrackEntity _item;
@@ -859,7 +1005,11 @@ public final class TrackDao_Impl implements TrackDao {
             _tmpDownloadProgress = _cursor.getInt(_cursorIndexOfDownloadProgress);
             final long _tmpFileSizeBytes;
             _tmpFileSizeBytes = _cursor.getLong(_cursorIndexOfFileSizeBytes);
-            _item = new TrackEntity(_tmpId,_tmpTitle,_tmpArtist,_tmpAlbum,_tmpDurationMs,_tmpMediaUri,_tmpArtworkUri,_tmpSourceType,_tmpDateAdded,_tmpIsFavorite,_tmpLocalFilePath,_tmpDownloadStatus,_tmpDownloadProgress,_tmpFileSizeBytes);
+            final long _tmpDownloadedBytes;
+            _tmpDownloadedBytes = _cursor.getLong(_cursorIndexOfDownloadedBytes);
+            final long _tmpTotalBytes;
+            _tmpTotalBytes = _cursor.getLong(_cursorIndexOfTotalBytes);
+            _item = new TrackEntity(_tmpId,_tmpTitle,_tmpArtist,_tmpAlbum,_tmpDurationMs,_tmpMediaUri,_tmpArtworkUri,_tmpSourceType,_tmpDateAdded,_tmpIsFavorite,_tmpLocalFilePath,_tmpDownloadStatus,_tmpDownloadProgress,_tmpFileSizeBytes,_tmpDownloadedBytes,_tmpTotalBytes);
             _result.add(_item);
           }
           return _result;
@@ -902,6 +1052,8 @@ public final class TrackDao_Impl implements TrackDao {
           final int _cursorIndexOfDownloadStatus = CursorUtil.getColumnIndexOrThrow(_cursor, "downloadStatus");
           final int _cursorIndexOfDownloadProgress = CursorUtil.getColumnIndexOrThrow(_cursor, "downloadProgress");
           final int _cursorIndexOfFileSizeBytes = CursorUtil.getColumnIndexOrThrow(_cursor, "fileSizeBytes");
+          final int _cursorIndexOfDownloadedBytes = CursorUtil.getColumnIndexOrThrow(_cursor, "downloadedBytes");
+          final int _cursorIndexOfTotalBytes = CursorUtil.getColumnIndexOrThrow(_cursor, "totalBytes");
           final TrackEntity _result;
           if (_cursor.moveToFirst()) {
             final String _tmpId;
@@ -942,7 +1094,11 @@ public final class TrackDao_Impl implements TrackDao {
             _tmpDownloadProgress = _cursor.getInt(_cursorIndexOfDownloadProgress);
             final long _tmpFileSizeBytes;
             _tmpFileSizeBytes = _cursor.getLong(_cursorIndexOfFileSizeBytes);
-            _result = new TrackEntity(_tmpId,_tmpTitle,_tmpArtist,_tmpAlbum,_tmpDurationMs,_tmpMediaUri,_tmpArtworkUri,_tmpSourceType,_tmpDateAdded,_tmpIsFavorite,_tmpLocalFilePath,_tmpDownloadStatus,_tmpDownloadProgress,_tmpFileSizeBytes);
+            final long _tmpDownloadedBytes;
+            _tmpDownloadedBytes = _cursor.getLong(_cursorIndexOfDownloadedBytes);
+            final long _tmpTotalBytes;
+            _tmpTotalBytes = _cursor.getLong(_cursorIndexOfTotalBytes);
+            _result = new TrackEntity(_tmpId,_tmpTitle,_tmpArtist,_tmpAlbum,_tmpDurationMs,_tmpMediaUri,_tmpArtworkUri,_tmpSourceType,_tmpDateAdded,_tmpIsFavorite,_tmpLocalFilePath,_tmpDownloadStatus,_tmpDownloadProgress,_tmpFileSizeBytes,_tmpDownloadedBytes,_tmpTotalBytes);
           } else {
             _result = null;
           }
@@ -992,6 +1148,8 @@ public final class TrackDao_Impl implements TrackDao {
           final int _cursorIndexOfDownloadStatus = CursorUtil.getColumnIndexOrThrow(_cursor, "downloadStatus");
           final int _cursorIndexOfDownloadProgress = CursorUtil.getColumnIndexOrThrow(_cursor, "downloadProgress");
           final int _cursorIndexOfFileSizeBytes = CursorUtil.getColumnIndexOrThrow(_cursor, "fileSizeBytes");
+          final int _cursorIndexOfDownloadedBytes = CursorUtil.getColumnIndexOrThrow(_cursor, "downloadedBytes");
+          final int _cursorIndexOfTotalBytes = CursorUtil.getColumnIndexOrThrow(_cursor, "totalBytes");
           final List<TrackEntity> _result = new ArrayList<TrackEntity>(_cursor.getCount());
           while (_cursor.moveToNext()) {
             final TrackEntity _item_1;
@@ -1033,7 +1191,11 @@ public final class TrackDao_Impl implements TrackDao {
             _tmpDownloadProgress = _cursor.getInt(_cursorIndexOfDownloadProgress);
             final long _tmpFileSizeBytes;
             _tmpFileSizeBytes = _cursor.getLong(_cursorIndexOfFileSizeBytes);
-            _item_1 = new TrackEntity(_tmpId,_tmpTitle,_tmpArtist,_tmpAlbum,_tmpDurationMs,_tmpMediaUri,_tmpArtworkUri,_tmpSourceType,_tmpDateAdded,_tmpIsFavorite,_tmpLocalFilePath,_tmpDownloadStatus,_tmpDownloadProgress,_tmpFileSizeBytes);
+            final long _tmpDownloadedBytes;
+            _tmpDownloadedBytes = _cursor.getLong(_cursorIndexOfDownloadedBytes);
+            final long _tmpTotalBytes;
+            _tmpTotalBytes = _cursor.getLong(_cursorIndexOfTotalBytes);
+            _item_1 = new TrackEntity(_tmpId,_tmpTitle,_tmpArtist,_tmpAlbum,_tmpDurationMs,_tmpMediaUri,_tmpArtworkUri,_tmpSourceType,_tmpDateAdded,_tmpIsFavorite,_tmpLocalFilePath,_tmpDownloadStatus,_tmpDownloadProgress,_tmpFileSizeBytes,_tmpDownloadedBytes,_tmpTotalBytes);
             _result.add(_item_1);
           }
           return _result;
@@ -1071,6 +1233,8 @@ public final class TrackDao_Impl implements TrackDao {
           final int _cursorIndexOfDownloadStatus = CursorUtil.getColumnIndexOrThrow(_cursor, "downloadStatus");
           final int _cursorIndexOfDownloadProgress = CursorUtil.getColumnIndexOrThrow(_cursor, "downloadProgress");
           final int _cursorIndexOfFileSizeBytes = CursorUtil.getColumnIndexOrThrow(_cursor, "fileSizeBytes");
+          final int _cursorIndexOfDownloadedBytes = CursorUtil.getColumnIndexOrThrow(_cursor, "downloadedBytes");
+          final int _cursorIndexOfTotalBytes = CursorUtil.getColumnIndexOrThrow(_cursor, "totalBytes");
           final TrackEntity _result;
           if (_cursor.moveToFirst()) {
             final String _tmpId;
@@ -1111,7 +1275,11 @@ public final class TrackDao_Impl implements TrackDao {
             _tmpDownloadProgress = _cursor.getInt(_cursorIndexOfDownloadProgress);
             final long _tmpFileSizeBytes;
             _tmpFileSizeBytes = _cursor.getLong(_cursorIndexOfFileSizeBytes);
-            _result = new TrackEntity(_tmpId,_tmpTitle,_tmpArtist,_tmpAlbum,_tmpDurationMs,_tmpMediaUri,_tmpArtworkUri,_tmpSourceType,_tmpDateAdded,_tmpIsFavorite,_tmpLocalFilePath,_tmpDownloadStatus,_tmpDownloadProgress,_tmpFileSizeBytes);
+            final long _tmpDownloadedBytes;
+            _tmpDownloadedBytes = _cursor.getLong(_cursorIndexOfDownloadedBytes);
+            final long _tmpTotalBytes;
+            _tmpTotalBytes = _cursor.getLong(_cursorIndexOfTotalBytes);
+            _result = new TrackEntity(_tmpId,_tmpTitle,_tmpArtist,_tmpAlbum,_tmpDurationMs,_tmpMediaUri,_tmpArtworkUri,_tmpSourceType,_tmpDateAdded,_tmpIsFavorite,_tmpLocalFilePath,_tmpDownloadStatus,_tmpDownloadProgress,_tmpFileSizeBytes,_tmpDownloadedBytes,_tmpTotalBytes);
           } else {
             _result = null;
           }
@@ -1131,7 +1299,7 @@ public final class TrackDao_Impl implements TrackDao {
   @Override
   public Object getTracksWithDownloadArtifacts(
       final Continuation<? super List<TrackEntity>> $completion) {
-    final String _sql = "SELECT * FROM tracks WHERE downloadStatus != 'NONE' OR localFilePath IS NOT NULL OR fileSizeBytes > 0";
+    final String _sql = "SELECT * FROM tracks WHERE downloadStatus != 'NONE' OR localFilePath IS NOT NULL OR fileSizeBytes > 0 OR downloadedBytes > 0";
     final RoomSQLiteQuery _statement = RoomSQLiteQuery.acquire(_sql, 0);
     final CancellationSignal _cancellationSignal = DBUtil.createCancellationSignal();
     return CoroutinesRoom.execute(__db, false, _cancellationSignal, new Callable<List<TrackEntity>>() {
@@ -1154,6 +1322,8 @@ public final class TrackDao_Impl implements TrackDao {
           final int _cursorIndexOfDownloadStatus = CursorUtil.getColumnIndexOrThrow(_cursor, "downloadStatus");
           final int _cursorIndexOfDownloadProgress = CursorUtil.getColumnIndexOrThrow(_cursor, "downloadProgress");
           final int _cursorIndexOfFileSizeBytes = CursorUtil.getColumnIndexOrThrow(_cursor, "fileSizeBytes");
+          final int _cursorIndexOfDownloadedBytes = CursorUtil.getColumnIndexOrThrow(_cursor, "downloadedBytes");
+          final int _cursorIndexOfTotalBytes = CursorUtil.getColumnIndexOrThrow(_cursor, "totalBytes");
           final List<TrackEntity> _result = new ArrayList<TrackEntity>(_cursor.getCount());
           while (_cursor.moveToNext()) {
             final TrackEntity _item;
@@ -1195,8 +1365,108 @@ public final class TrackDao_Impl implements TrackDao {
             _tmpDownloadProgress = _cursor.getInt(_cursorIndexOfDownloadProgress);
             final long _tmpFileSizeBytes;
             _tmpFileSizeBytes = _cursor.getLong(_cursorIndexOfFileSizeBytes);
-            _item = new TrackEntity(_tmpId,_tmpTitle,_tmpArtist,_tmpAlbum,_tmpDurationMs,_tmpMediaUri,_tmpArtworkUri,_tmpSourceType,_tmpDateAdded,_tmpIsFavorite,_tmpLocalFilePath,_tmpDownloadStatus,_tmpDownloadProgress,_tmpFileSizeBytes);
+            final long _tmpDownloadedBytes;
+            _tmpDownloadedBytes = _cursor.getLong(_cursorIndexOfDownloadedBytes);
+            final long _tmpTotalBytes;
+            _tmpTotalBytes = _cursor.getLong(_cursorIndexOfTotalBytes);
+            _item = new TrackEntity(_tmpId,_tmpTitle,_tmpArtist,_tmpAlbum,_tmpDurationMs,_tmpMediaUri,_tmpArtworkUri,_tmpSourceType,_tmpDateAdded,_tmpIsFavorite,_tmpLocalFilePath,_tmpDownloadStatus,_tmpDownloadProgress,_tmpFileSizeBytes,_tmpDownloadedBytes,_tmpTotalBytes);
             _result.add(_item);
+          }
+          return _result;
+        } finally {
+          _cursor.close();
+          _statement.release();
+        }
+      }
+    }, $completion);
+  }
+
+  @Override
+  public Object getTracksByDownloadStatuses(final List<String> statuses,
+      final Continuation<? super List<TrackEntity>> $completion) {
+    final StringBuilder _stringBuilder = StringUtil.newStringBuilder();
+    _stringBuilder.append("SELECT * FROM tracks WHERE downloadStatus IN (");
+    final int _inputSize = statuses.size();
+    StringUtil.appendPlaceholders(_stringBuilder, _inputSize);
+    _stringBuilder.append(")");
+    final String _sql = _stringBuilder.toString();
+    final int _argCount = 0 + _inputSize;
+    final RoomSQLiteQuery _statement = RoomSQLiteQuery.acquire(_sql, _argCount);
+    int _argIndex = 1;
+    for (String _item : statuses) {
+      _statement.bindString(_argIndex, _item);
+      _argIndex++;
+    }
+    final CancellationSignal _cancellationSignal = DBUtil.createCancellationSignal();
+    return CoroutinesRoom.execute(__db, false, _cancellationSignal, new Callable<List<TrackEntity>>() {
+      @Override
+      @NonNull
+      public List<TrackEntity> call() throws Exception {
+        final Cursor _cursor = DBUtil.query(__db, _statement, false, null);
+        try {
+          final int _cursorIndexOfId = CursorUtil.getColumnIndexOrThrow(_cursor, "id");
+          final int _cursorIndexOfTitle = CursorUtil.getColumnIndexOrThrow(_cursor, "title");
+          final int _cursorIndexOfArtist = CursorUtil.getColumnIndexOrThrow(_cursor, "artist");
+          final int _cursorIndexOfAlbum = CursorUtil.getColumnIndexOrThrow(_cursor, "album");
+          final int _cursorIndexOfDurationMs = CursorUtil.getColumnIndexOrThrow(_cursor, "durationMs");
+          final int _cursorIndexOfMediaUri = CursorUtil.getColumnIndexOrThrow(_cursor, "mediaUri");
+          final int _cursorIndexOfArtworkUri = CursorUtil.getColumnIndexOrThrow(_cursor, "artworkUri");
+          final int _cursorIndexOfSourceType = CursorUtil.getColumnIndexOrThrow(_cursor, "sourceType");
+          final int _cursorIndexOfDateAdded = CursorUtil.getColumnIndexOrThrow(_cursor, "dateAdded");
+          final int _cursorIndexOfIsFavorite = CursorUtil.getColumnIndexOrThrow(_cursor, "isFavorite");
+          final int _cursorIndexOfLocalFilePath = CursorUtil.getColumnIndexOrThrow(_cursor, "localFilePath");
+          final int _cursorIndexOfDownloadStatus = CursorUtil.getColumnIndexOrThrow(_cursor, "downloadStatus");
+          final int _cursorIndexOfDownloadProgress = CursorUtil.getColumnIndexOrThrow(_cursor, "downloadProgress");
+          final int _cursorIndexOfFileSizeBytes = CursorUtil.getColumnIndexOrThrow(_cursor, "fileSizeBytes");
+          final int _cursorIndexOfDownloadedBytes = CursorUtil.getColumnIndexOrThrow(_cursor, "downloadedBytes");
+          final int _cursorIndexOfTotalBytes = CursorUtil.getColumnIndexOrThrow(_cursor, "totalBytes");
+          final List<TrackEntity> _result = new ArrayList<TrackEntity>(_cursor.getCount());
+          while (_cursor.moveToNext()) {
+            final TrackEntity _item_1;
+            final String _tmpId;
+            _tmpId = _cursor.getString(_cursorIndexOfId);
+            final String _tmpTitle;
+            _tmpTitle = _cursor.getString(_cursorIndexOfTitle);
+            final String _tmpArtist;
+            _tmpArtist = _cursor.getString(_cursorIndexOfArtist);
+            final String _tmpAlbum;
+            _tmpAlbum = _cursor.getString(_cursorIndexOfAlbum);
+            final long _tmpDurationMs;
+            _tmpDurationMs = _cursor.getLong(_cursorIndexOfDurationMs);
+            final String _tmpMediaUri;
+            _tmpMediaUri = _cursor.getString(_cursorIndexOfMediaUri);
+            final String _tmpArtworkUri;
+            if (_cursor.isNull(_cursorIndexOfArtworkUri)) {
+              _tmpArtworkUri = null;
+            } else {
+              _tmpArtworkUri = _cursor.getString(_cursorIndexOfArtworkUri);
+            }
+            final String _tmpSourceType;
+            _tmpSourceType = _cursor.getString(_cursorIndexOfSourceType);
+            final long _tmpDateAdded;
+            _tmpDateAdded = _cursor.getLong(_cursorIndexOfDateAdded);
+            final boolean _tmpIsFavorite;
+            final int _tmp;
+            _tmp = _cursor.getInt(_cursorIndexOfIsFavorite);
+            _tmpIsFavorite = _tmp != 0;
+            final String _tmpLocalFilePath;
+            if (_cursor.isNull(_cursorIndexOfLocalFilePath)) {
+              _tmpLocalFilePath = null;
+            } else {
+              _tmpLocalFilePath = _cursor.getString(_cursorIndexOfLocalFilePath);
+            }
+            final String _tmpDownloadStatus;
+            _tmpDownloadStatus = _cursor.getString(_cursorIndexOfDownloadStatus);
+            final int _tmpDownloadProgress;
+            _tmpDownloadProgress = _cursor.getInt(_cursorIndexOfDownloadProgress);
+            final long _tmpFileSizeBytes;
+            _tmpFileSizeBytes = _cursor.getLong(_cursorIndexOfFileSizeBytes);
+            final long _tmpDownloadedBytes;
+            _tmpDownloadedBytes = _cursor.getLong(_cursorIndexOfDownloadedBytes);
+            final long _tmpTotalBytes;
+            _tmpTotalBytes = _cursor.getLong(_cursorIndexOfTotalBytes);
+            _item_1 = new TrackEntity(_tmpId,_tmpTitle,_tmpArtist,_tmpAlbum,_tmpDurationMs,_tmpMediaUri,_tmpArtworkUri,_tmpSourceType,_tmpDateAdded,_tmpIsFavorite,_tmpLocalFilePath,_tmpDownloadStatus,_tmpDownloadProgress,_tmpFileSizeBytes,_tmpDownloadedBytes,_tmpTotalBytes);
+            _result.add(_item_1);
           }
           return _result;
         } finally {
@@ -1236,7 +1506,7 @@ public final class TrackDao_Impl implements TrackDao {
   @Override
   public Object countOrphanedJunkTracks(final String excludeTrackId,
       final Continuation<? super Integer> $completion) {
-    final String _sql = "SELECT COUNT(*) FROM tracks WHERE id != ? AND isFavorite = 0 AND downloadStatus NOT IN ('DOWNLOADED', 'QUEUED', 'DOWNLOADING') AND id NOT IN (SELECT DISTINCT trackId FROM playlist_tracks)";
+    final String _sql = "SELECT COUNT(*) FROM tracks WHERE id != ? AND isFavorite = 0 AND downloadStatus NOT IN ('DOWNLOADED', 'QUEUED', 'DOWNLOADING', 'PAUSED') AND id NOT IN (SELECT DISTINCT trackId FROM playlist_tracks)";
     final RoomSQLiteQuery _statement = RoomSQLiteQuery.acquire(_sql, 1);
     int _argIndex = 1;
     _statement.bindString(_argIndex, excludeTrackId);
@@ -1292,6 +1562,8 @@ public final class TrackDao_Impl implements TrackDao {
           final int _cursorIndexOfDownloadStatus = CursorUtil.getColumnIndexOrThrow(_cursor, "downloadStatus");
           final int _cursorIndexOfDownloadProgress = CursorUtil.getColumnIndexOrThrow(_cursor, "downloadProgress");
           final int _cursorIndexOfFileSizeBytes = CursorUtil.getColumnIndexOrThrow(_cursor, "fileSizeBytes");
+          final int _cursorIndexOfDownloadedBytes = CursorUtil.getColumnIndexOrThrow(_cursor, "downloadedBytes");
+          final int _cursorIndexOfTotalBytes = CursorUtil.getColumnIndexOrThrow(_cursor, "totalBytes");
           final List<TrackEntity> _result = new ArrayList<TrackEntity>(_cursor.getCount());
           while (_cursor.moveToNext()) {
             final TrackEntity _item;
@@ -1333,7 +1605,11 @@ public final class TrackDao_Impl implements TrackDao {
             _tmpDownloadProgress = _cursor.getInt(_cursorIndexOfDownloadProgress);
             final long _tmpFileSizeBytes;
             _tmpFileSizeBytes = _cursor.getLong(_cursorIndexOfFileSizeBytes);
-            _item = new TrackEntity(_tmpId,_tmpTitle,_tmpArtist,_tmpAlbum,_tmpDurationMs,_tmpMediaUri,_tmpArtworkUri,_tmpSourceType,_tmpDateAdded,_tmpIsFavorite,_tmpLocalFilePath,_tmpDownloadStatus,_tmpDownloadProgress,_tmpFileSizeBytes);
+            final long _tmpDownloadedBytes;
+            _tmpDownloadedBytes = _cursor.getLong(_cursorIndexOfDownloadedBytes);
+            final long _tmpTotalBytes;
+            _tmpTotalBytes = _cursor.getLong(_cursorIndexOfTotalBytes);
+            _item = new TrackEntity(_tmpId,_tmpTitle,_tmpArtist,_tmpAlbum,_tmpDurationMs,_tmpMediaUri,_tmpArtworkUri,_tmpSourceType,_tmpDateAdded,_tmpIsFavorite,_tmpLocalFilePath,_tmpDownloadStatus,_tmpDownloadProgress,_tmpFileSizeBytes,_tmpDownloadedBytes,_tmpTotalBytes);
             _result.add(_item);
           }
           return _result;
@@ -1357,7 +1633,7 @@ public final class TrackDao_Impl implements TrackDao {
       @NonNull
       public Unit call() throws Exception {
         final StringBuilder _stringBuilder = StringUtil.newStringBuilder();
-        _stringBuilder.append("UPDATE tracks SET downloadStatus = 'NONE', downloadProgress = 0 WHERE downloadStatus = 'QUEUED' AND id NOT IN (");
+        _stringBuilder.append("UPDATE tracks SET downloadStatus = 'NONE', downloadProgress = 0, downloadedBytes = 0, totalBytes = 0 WHERE downloadStatus = 'QUEUED' AND id NOT IN (");
         final int _inputSize = allowedIds.size();
         StringUtil.appendPlaceholders(_stringBuilder, _inputSize);
         _stringBuilder.append(")");

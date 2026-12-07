@@ -7,6 +7,7 @@ import coil.ImageLoader
 import coil.ImageLoaderFactory
 import com.halo.player.download.OfflineDownloadManager
 import com.halo.player.integration.youtube.OkHttpDownloader
+import com.halo.player.overlay.AppVisibilityTracker
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -33,6 +34,9 @@ class HaloApplication : Application(), ImageLoaderFactory, Configuration.Provide
     @Inject
     lateinit var offlineDownloadManager: OfflineDownloadManager
 
+    @Inject
+    lateinit var appVisibilityTracker: AppVisibilityTracker
+
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override val workManagerConfiguration: Configuration
@@ -42,6 +46,7 @@ class HaloApplication : Application(), ImageLoaderFactory, Configuration.Provide
 
     override fun onCreate() {
         super.onCreate()
+        registerActivityLifecycleCallbacks(appVisibilityTracker)
         try {
             NewPipe.init(okHttpDownloader, Localization("vi", "VN"), ContentCountry("VN"))
             YoutubeParsingHelper.setConsentAccepted(true)

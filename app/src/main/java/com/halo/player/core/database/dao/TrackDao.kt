@@ -118,37 +118,55 @@ interface TrackDao {
     @Query("UPDATE tracks SET downloadStatus = :status, downloadProgress = :progress WHERE id = :id")
     suspend fun updateDownloadStatus(id: String, status: String, progress: Int)
 
+    @Query("UPDATE tracks SET downloadStatus = :status, downloadProgress = :progress, downloadedBytes = :downloadedBytes, totalBytes = :totalBytes WHERE id = :id")
+    suspend fun updateDownloadProgressBytes(
+        id: String,
+        status: String,
+        progress: Int,
+        downloadedBytes: Long,
+        totalBytes: Long
+    )
+
     @Query("UPDATE tracks SET downloadStatus = 'DOWNLOADING', downloadProgress = :progress WHERE id = :id")
     suspend fun updateDownloadProgress(id: String, progress: Int)
 
-    @Query("UPDATE tracks SET localFilePath = :localFilePath, downloadStatus = 'DOWNLOADED', downloadProgress = 100, fileSizeBytes = :fileSizeBytes WHERE id = :id")
+    @Query("UPDATE tracks SET downloadStatus = 'PAUSED', downloadProgress = :progress, downloadedBytes = :downloadedBytes, totalBytes = :totalBytes WHERE id = :id")
+    suspend fun markPaused(id: String, progress: Int, downloadedBytes: Long, totalBytes: Long)
+
+    @Query("UPDATE tracks SET downloadStatus = 'PAUSED' WHERE downloadStatus IN ('QUEUED', 'DOWNLOADING')")
+    suspend fun pauseActiveDownloads()
+
+    @Query("UPDATE tracks SET localFilePath = :localFilePath, downloadStatus = 'DOWNLOADED', downloadProgress = 100, fileSizeBytes = :fileSizeBytes, downloadedBytes = :fileSizeBytes, totalBytes = :fileSizeBytes WHERE id = :id")
     suspend fun markDownloaded(id: String, localFilePath: String, fileSizeBytes: Long)
 
-    @Query("UPDATE tracks SET localFilePath = NULL, downloadStatus = 'NONE', downloadProgress = 0, fileSizeBytes = 0 WHERE id = :id")
+    @Query("UPDATE tracks SET localFilePath = NULL, downloadStatus = 'NONE', downloadProgress = 0, fileSizeBytes = 0, downloadedBytes = 0, totalBytes = 0 WHERE id = :id")
     suspend fun clearDownload(id: String)
 
-    @Query("UPDATE tracks SET localFilePath = NULL, downloadStatus = 'NONE', downloadProgress = 0, fileSizeBytes = 0 WHERE downloadStatus != 'NONE' OR localFilePath IS NOT NULL")
+    @Query("UPDATE tracks SET localFilePath = NULL, downloadStatus = 'NONE', downloadProgress = 0, fileSizeBytes = 0, downloadedBytes = 0, totalBytes = 0 WHERE downloadStatus != 'NONE' OR localFilePath IS NOT NULL OR downloadedBytes > 0")
     suspend fun clearAllDownloads()
 
-    @Query("SELECT * FROM tracks WHERE downloadStatus != 'NONE' OR localFilePath IS NOT NULL OR fileSizeBytes > 0")
+    @Query("SELECT * FROM tracks WHERE downloadStatus != 'NONE' OR localFilePath IS NOT NULL OR fileSizeBytes > 0 OR downloadedBytes > 0")
     suspend fun getTracksWithDownloadArtifacts(): List<TrackEntity>
+
+    @Query("SELECT * FROM tracks WHERE downloadStatus IN (:statuses)")
+    suspend fun getTracksByDownloadStatuses(statuses: List<String>): List<TrackEntity>
 
     @Query("SELECT id FROM tracks WHERE downloadStatus = 'QUEUED'")
     suspend fun getQueuedTrackIds(): List<String>
 
-    @Query("UPDATE tracks SET downloadStatus = 'NONE', downloadProgress = 0 WHERE downloadStatus = 'QUEUED'")
+    @Query("UPDATE tracks SET downloadStatus = 'NONE', downloadProgress = 0, downloadedBytes = 0, totalBytes = 0 WHERE downloadStatus = 'QUEUED'")
     suspend fun resetAllQueuedDownloads()
 
-    @Query("UPDATE tracks SET downloadStatus = 'NONE', downloadProgress = 0 WHERE downloadStatus = 'QUEUED' AND id NOT IN (:allowedIds)")
+    @Query("UPDATE tracks SET downloadStatus = 'NONE', downloadProgress = 0, downloadedBytes = 0, totalBytes = 0 WHERE downloadStatus = 'QUEUED' AND id NOT IN (:allowedIds)")
     suspend fun resetQueuedOutsideIds(allowedIds: List<String>)
 
-    @Query("SELECT COUNT(*) FROM tracks WHERE id != :excludeTrackId AND isFavorite = 0 AND downloadStatus NOT IN ('DOWNLOADED', 'QUEUED', 'DOWNLOADING') AND id NOT IN (SELECT DISTINCT trackId FROM playlist_tracks)")
+    @Query("SELECT COUNT(*) FROM tracks WHERE id != :excludeTrackId AND isFavorite = 0 AND downloadStatus NOT IN ('DOWNLOADED', 'QUEUED', 'DOWNLOADING', 'PAUSED') AND id NOT IN (SELECT DISTINCT trackId FROM playlist_tracks)")
     suspend fun countOrphanedJunkTracks(excludeTrackId: String = ""): Int
 
-    @Query("DELETE FROM tracks WHERE id != :excludeTrackId AND isFavorite = 0 AND downloadStatus NOT IN ('DOWNLOADED', 'QUEUED', 'DOWNLOADING') AND id NOT IN (SELECT DISTINCT trackId FROM playlist_tracks)")
+    @Query("DELETE FROM tracks WHERE id != :excludeTrackId AND isFavorite = 0 AND downloadStatus NOT IN ('DOWNLOADED', 'QUEUED', 'DOWNLOADING', 'PAUSED') AND id NOT IN (SELECT DISTINCT trackId FROM playlist_tracks)")
     suspend fun deleteOrphanedJunkTracks(excludeTrackId: String = ""): Int
 
-    @Query("UPDATE tracks SET downloadStatus = 'NONE', downloadProgress = 0 WHERE downloadStatus IN ('QUEUED', 'DOWNLOADING')")
+    @Query("UPDATE tracks SET downloadStatus = 'NONE', downloadProgress = 0, downloadedBytes = 0, totalBytes = 0 WHERE downloadStatus IN ('QUEUED', 'DOWNLOADING')")
     suspend fun resetInterruptedDownloads()
 
     @Query("SELECT * FROM tracks WHERE title LIKE '%' || :query || '%' OR artist LIKE '%' || :query || '%'")

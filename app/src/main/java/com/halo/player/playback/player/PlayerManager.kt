@@ -22,7 +22,8 @@ import com.halo.player.domain.model.PlaybackState
 import com.halo.player.domain.model.RepeatMode
 import com.halo.player.domain.model.Track
 import com.halo.player.domain.repository.AudioRepository
-import com.halo.player.integration.youtube.ResolvedYouTubeStream
+import com.halo.player.integration.tiktok.TikTokAudioExtractor
+import com.halo.player.integration.tiktok.TikTokUrlParser
 import com.halo.player.integration.youtube.YouTubeStreamExtractor
 import com.halo.player.integration.youtube.YouTubeUrlParser
 import com.halo.player.playback.queue.QueueManager
@@ -52,6 +53,7 @@ class PlayerManager @Inject constructor(
     dataSourceFactory: DataSource.Factory,
     audioAttributes: AudioAttributes,
     private val youTubeStreamExtractor: YouTubeStreamExtractor,
+    private val tikTokAudioExtractor: TikTokAudioExtractor,
     private val audioRepository: AudioRepository,
     private val playbackStateDao: PlaybackStateDao,
     private val preferences: HaloPreferences
@@ -177,9 +179,13 @@ class PlayerManager @Inject constructor(
 
             override fun onPlayerError(error: PlaybackException) {
                 val activeTrack = _playbackState.value.currentTrack
-                if (activeTrack != null && isYouTubeTrack(activeTrack) && isRecoverableStreamError(error) && !hasRetriedHttp403) {
+                if (activeTrack != null &&
+                    (isYouTubeTrack(activeTrack) || isTikTokTrack(activeTrack)) &&
+                    isRecoverableStreamError(error) &&
+                    !hasRetriedHttp403
+                ) {
                     hasRetriedHttp403 = true
-                    refreshExpiredYouTubeStream(activeTrack)
+                    refreshExpiredOnlineStream(activeTrack)
                     return
                 }
 
@@ -207,7 +213,8 @@ class PlayerManager @Inject constructor(
             return
         }
 
-        if (isYouTubeTrack(track)) {
+        if (isYouTubeTrack(track) || isTikTokTrack(track)) {
+            val isTikTok = isTikTokTrack(track)
             _playbackState.update { current ->
                 current.copy(
                     currentTrack = track,
@@ -232,38 +239,71 @@ class PlayerManager @Inject constructor(
                             localFilePath = saved.localFilePath,
                             downloadStatus = saved.downloadStatus,
                             downloadProgress = saved.downloadProgress,
-                            fileSizeBytes = saved.fileSizeBytes
+                            fileSizeBytes = saved.fileSizeBytes,
+                            downloadedBytes = saved.downloadedBytes,
+                            totalBytes = saved.totalBytes
                         )
                         queueManager.setQueue(listOf(offlineTrack), 0)
                         loadQueueIntoExoPlayer(listOf(offlineTrack), startIndex = 0, startPositionMs = startPositionMs)
                         return@launch
                     }
 
-                    if (shouldForceRefresh) {
-                        youTubeStreamExtractor.invalidateCache(track.mediaUri)
-                    }
-                    val preferredQuality = preferences.audioDownloadQualityFlow.first()
-                    val resolved = youTubeStreamExtractor.resolveStream(
-                        urlOrId = track.mediaUri,
-                        forceRefresh = shouldForceRefresh,
-                        audioQuality = preferredQuality
-                    )
-                    val enrichedTrack = resolved.track.copy(
-                        isFavorite = saved?.isFavorite ?: track.isFavorite,
-                        localFilePath = saved?.localFilePath ?: track.localFilePath,
-                        downloadStatus = saved?.downloadStatus ?: track.downloadStatus,
-                        downloadProgress = saved?.downloadProgress ?: track.downloadProgress,
-                        fileSizeBytes = saved?.fileSizeBytes ?: track.fileSizeBytes
-                    )
-                    val fullQueue = listOf(enrichedTrack) + resolved.relatedTracks
-                    queueManager.setQueue(fullQueue, 0)
+                    if (isTikTok) {
+                        if (shouldForceRefresh) {
+                            tikTokAudioExtractor.invalidateCache(track.mediaUri)
+                        }
+                        val resolved = tikTokAudioExtractor.resolveStream(
+                            rawUrlOrText = track.mediaUri,
+                            forceRefresh = shouldForceRefresh
+                        )
+                        val enrichedTrack = resolved.track.copy(
+                            isFavorite = saved?.isFavorite ?: track.isFavorite,
+                            localFilePath = saved?.localFilePath ?: track.localFilePath,
+                            downloadStatus = saved?.downloadStatus ?: track.downloadStatus,
+                            downloadProgress = saved?.downloadProgress ?: track.downloadProgress,
+                            fileSizeBytes = saved?.fileSizeBytes ?: track.fileSizeBytes,
+                            downloadedBytes = saved?.downloadedBytes ?: track.downloadedBytes,
+                            totalBytes = saved?.totalBytes ?: track.totalBytes
+                        )
+                        val fullQueue = listOf(enrichedTrack)
+                        queueManager.setQueue(fullQueue, 0)
+                        loadQueueIntoExoPlayer(
+                            tracks = fullQueue,
+                            startIndex = 0,
+                            startPositionMs = startPositionMs,
+                            overrideStreamUri = resolved.streamUrl,
+                            overrideMimeType = resolved.mimeType
+                        )
+                    } else {
+                        if (shouldForceRefresh) {
+                            youTubeStreamExtractor.invalidateCache(track.mediaUri)
+                        }
+                        val preferredQuality = preferences.audioDownloadQualityFlow.first()
+                        val resolved = youTubeStreamExtractor.resolveStream(
+                            urlOrId = track.mediaUri,
+                            forceRefresh = shouldForceRefresh,
+                            audioQuality = preferredQuality
+                        )
+                        val enrichedTrack = resolved.track.copy(
+                            isFavorite = saved?.isFavorite ?: track.isFavorite,
+                            localFilePath = saved?.localFilePath ?: track.localFilePath,
+                            downloadStatus = saved?.downloadStatus ?: track.downloadStatus,
+                            downloadProgress = saved?.downloadProgress ?: track.downloadProgress,
+                            fileSizeBytes = saved?.fileSizeBytes ?: track.fileSizeBytes,
+                            downloadedBytes = saved?.downloadedBytes ?: track.downloadedBytes,
+                            totalBytes = saved?.totalBytes ?: track.totalBytes
+                        )
+                        val fullQueue = listOf(enrichedTrack) + resolved.relatedTracks
+                        queueManager.setQueue(fullQueue, 0)
 
-                    loadQueueIntoExoPlayer(
-                        tracks = fullQueue,
-                        startIndex = 0,
-                        startPositionMs = startPositionMs,
-                        activeResolvedStream = resolved
-                    )
+                        loadQueueIntoExoPlayer(
+                            tracks = fullQueue,
+                            startIndex = 0,
+                            startPositionMs = startPositionMs,
+                            overrideStreamUri = resolved.streamUrl,
+                            overrideMimeType = resolved.mimeType
+                        )
+                    }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -271,7 +311,7 @@ class PlayerManager @Inject constructor(
                         current.copy(
                             isPlaying = false,
                             isBuffering = false,
-                            errorMessage = e.localizedMessage ?: "Không thể trích xuất luồng YouTube"
+                            errorMessage = e.localizedMessage ?: "Không thể trích xuất luồng phát"
                         )
                     }
                 }
@@ -294,7 +334,8 @@ class PlayerManager @Inject constructor(
             return
         }
 
-        if (isYouTubeTrack(targetTrack)) {
+        if (isYouTubeTrack(targetTrack) || isTikTokTrack(targetTrack)) {
+            val isTikTok = isTikTokTrack(targetTrack)
             _playbackState.update { current ->
                 current.copy(
                     currentTrack = targetTrack,
@@ -323,7 +364,9 @@ class PlayerManager @Inject constructor(
                                 localFilePath = saved.localFilePath ?: updatedList[i].localFilePath,
                                 downloadStatus = if (TrackMediaMapper.hasValidOfflineFile(saved)) saved.downloadStatus else updatedList[i].downloadStatus,
                                 downloadProgress = saved.downloadProgress,
-                                fileSizeBytes = saved.fileSizeBytes
+                                fileSizeBytes = saved.fileSizeBytes,
+                                downloadedBytes = saved.downloadedBytes,
+                                totalBytes = saved.totalBytes
                             )
                         }
                     }
@@ -335,24 +378,34 @@ class PlayerManager @Inject constructor(
                         return@launch
                     }
 
-                    val preferredQuality = preferences.audioDownloadQualityFlow.first()
-                    val resolved = youTubeStreamExtractor.resolveStream(
-                        urlOrId = targetAfterDb.mediaUri,
-                        audioQuality = preferredQuality
-                    )
-                    updatedList[safeIndex] = resolved.track.copy(
+                    val (resolvedTrack, resolvedUrl, resolvedMime) = if (isTikTok) {
+                        val resolved = tikTokAudioExtractor.resolveStream(targetAfterDb.mediaUri)
+                        Triple(resolved.track, resolved.streamUrl, resolved.mimeType)
+                    } else {
+                        val preferredQuality = preferences.audioDownloadQualityFlow.first()
+                        val resolved = youTubeStreamExtractor.resolveStream(
+                            urlOrId = targetAfterDb.mediaUri,
+                            audioQuality = preferredQuality
+                        )
+                        Triple(resolved.track, resolved.streamUrl, resolved.mimeType)
+                    }
+
+                    updatedList[safeIndex] = resolvedTrack.copy(
                         isFavorite = targetAfterDb.isFavorite,
                         localFilePath = targetAfterDb.localFilePath,
                         downloadStatus = targetAfterDb.downloadStatus,
                         downloadProgress = targetAfterDb.downloadProgress,
-                        fileSizeBytes = targetAfterDb.fileSizeBytes
+                        fileSizeBytes = targetAfterDb.fileSizeBytes,
+                        downloadedBytes = targetAfterDb.downloadedBytes,
+                        totalBytes = targetAfterDb.totalBytes
                     )
                     queueManager.setQueue(updatedList, safeIndex)
                     loadQueueIntoExoPlayer(
                         tracks = updatedList,
                         startIndex = safeIndex,
                         startPositionMs = 0L,
-                        activeResolvedStream = resolved
+                        overrideStreamUri = resolvedUrl,
+                        overrideMimeType = resolvedMime
                     )
                 } catch (e: CancellationException) {
                     throw e
@@ -361,7 +414,7 @@ class PlayerManager @Inject constructor(
                         current.copy(
                             isPlaying = false,
                             isBuffering = false,
-                            errorMessage = e.localizedMessage ?: "Không thể phát hàng đợi YouTube"
+                            errorMessage = e.localizedMessage ?: "Không thể phát hàng đợi"
                         )
                     }
                 }
@@ -382,14 +435,15 @@ class PlayerManager @Inject constructor(
         tracks: List<Track>,
         startIndex: Int,
         startPositionMs: Long,
-        activeResolvedStream: ResolvedYouTubeStream? = null
+        overrideStreamUri: String? = null,
+        overrideMimeType: String? = null
     ) {
         val mediaItems = tracks.mapIndexed { index, track ->
-            if (index == startIndex && activeResolvedStream != null && !TrackMediaMapper.hasValidOfflineFile(track)) {
+            if (index == startIndex && !overrideStreamUri.isNullOrBlank() && !TrackMediaMapper.hasValidOfflineFile(track)) {
                 TrackMediaMapper.toMediaItem(
                     track = track,
-                    overrideStreamUri = activeResolvedStream.streamUrl,
-                    overrideMimeType = activeResolvedStream.mimeType
+                    overrideStreamUri = overrideStreamUri,
+                    overrideMimeType = overrideMimeType
                 )
             } else {
                 TrackMediaMapper.toMediaItem(track)
@@ -422,7 +476,7 @@ class PlayerManager @Inject constructor(
         startProgressTracking()
     }
 
-    private fun refreshExpiredYouTubeStream(track: Track) {
+    private fun refreshExpiredOnlineStream(track: Track) {
         val resumePos = exoPlayer.currentPosition.coerceAtLeast(0L)
         val currentIdx = exoPlayer.currentMediaItemIndex.coerceAtLeast(0)
 
@@ -433,17 +487,27 @@ class PlayerManager @Inject constructor(
         resolveJob?.cancel()
         resolveJob = coroutineScope.launch {
             try {
-                youTubeStreamExtractor.invalidateCache(track.mediaUri)
-                val preferredQuality = preferences.audioDownloadQualityFlow.first()
-                val refreshed = youTubeStreamExtractor.resolveStream(
-                    urlOrId = track.mediaUri,
-                    forceRefresh = true,
-                    audioQuality = preferredQuality
-                )
+                val (streamUrl, mimeType) = if (isTikTokTrack(track)) {
+                    tikTokAudioExtractor.invalidateCache(track.mediaUri)
+                    val refreshed = tikTokAudioExtractor.resolveStream(
+                        rawUrlOrText = track.mediaUri,
+                        forceRefresh = true
+                    )
+                    refreshed.streamUrl to refreshed.mimeType
+                } else {
+                    youTubeStreamExtractor.invalidateCache(track.mediaUri)
+                    val preferredQuality = preferences.audioDownloadQualityFlow.first()
+                    val refreshed = youTubeStreamExtractor.resolveStream(
+                        urlOrId = track.mediaUri,
+                        forceRefresh = true,
+                        audioQuality = preferredQuality
+                    )
+                    refreshed.streamUrl to refreshed.mimeType
+                }
                 val updatedItem = TrackMediaMapper.toMediaItem(
                     track = track,
-                    overrideStreamUri = refreshed.streamUrl,
-                    overrideMimeType = refreshed.mimeType
+                    overrideStreamUri = streamUrl,
+                    overrideMimeType = mimeType
                 )
                 if (currentIdx in 0 until exoPlayer.mediaItemCount) {
                     exoPlayer.replaceMediaItem(currentIdx, updatedItem)
@@ -460,7 +524,7 @@ class PlayerManager @Inject constructor(
                     current.copy(
                         isPlaying = false,
                         isBuffering = false,
-                        errorMessage = e.localizedMessage ?: "Luồng phát YouTube đã hết hạn (403)"
+                        errorMessage = e.localizedMessage ?: "Luồng phát đã hết hạn (403)"
                     )
                 }
             }
@@ -662,7 +726,9 @@ class PlayerManager @Inject constructor(
                     current.localFilePath != dbTrack.localFilePath ||
                     current.downloadStatus != dbTrack.downloadStatus ||
                     current.downloadProgress != dbTrack.downloadProgress ||
-                    current.fileSizeBytes != dbTrack.fileSizeBytes
+                    current.fileSizeBytes != dbTrack.fileSizeBytes ||
+                    current.downloadedBytes != dbTrack.downloadedBytes ||
+                    current.totalBytes != dbTrack.totalBytes
                 )
             ) {
                 current.copy(
@@ -670,7 +736,9 @@ class PlayerManager @Inject constructor(
                     localFilePath = dbTrack.localFilePath,
                     downloadStatus = dbTrack.downloadStatus,
                     downloadProgress = dbTrack.downloadProgress,
-                    fileSizeBytes = dbTrack.fileSizeBytes
+                    fileSizeBytes = dbTrack.fileSizeBytes,
+                    downloadedBytes = dbTrack.downloadedBytes,
+                    totalBytes = dbTrack.totalBytes
                 )
             } else {
                 current
@@ -868,6 +936,11 @@ class PlayerManager @Inject constructor(
     private fun isYouTubeTrack(track: Track): Boolean {
         if (TrackMediaMapper.hasValidOfflineFile(track)) return false
         return track.sourceType == AudioSourceType.YOUTUBE || YouTubeUrlParser.isYouTubeUrl(track.mediaUri)
+    }
+
+    private fun isTikTokTrack(track: Track): Boolean {
+        if (TrackMediaMapper.hasValidOfflineFile(track)) return false
+        return track.sourceType == AudioSourceType.TIKTOK || TikTokUrlParser.isTikTokUrl(track.mediaUri)
     }
 
     private fun isRecoverableStreamError(error: PlaybackException): Boolean {

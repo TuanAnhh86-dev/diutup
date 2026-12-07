@@ -32,18 +32,23 @@ public final class PlayItFloatingBubbleService_MembersInjector implements Member
 
   private final Provider<ImageLoader> imageLoaderProvider;
 
+  private final Provider<AppVisibilityTracker> appVisibilityTrackerProvider;
+
   public PlayItFloatingBubbleService_MembersInjector(
       Provider<PlaybackRepository> playbackRepositoryProvider,
-      Provider<HaloPreferences> preferencesProvider, Provider<ImageLoader> imageLoaderProvider) {
+      Provider<HaloPreferences> preferencesProvider, Provider<ImageLoader> imageLoaderProvider,
+      Provider<AppVisibilityTracker> appVisibilityTrackerProvider) {
     this.playbackRepositoryProvider = playbackRepositoryProvider;
     this.preferencesProvider = preferencesProvider;
     this.imageLoaderProvider = imageLoaderProvider;
+    this.appVisibilityTrackerProvider = appVisibilityTrackerProvider;
   }
 
   public static MembersInjector<PlayItFloatingBubbleService> create(
       Provider<PlaybackRepository> playbackRepositoryProvider,
-      Provider<HaloPreferences> preferencesProvider, Provider<ImageLoader> imageLoaderProvider) {
-    return new PlayItFloatingBubbleService_MembersInjector(playbackRepositoryProvider, preferencesProvider, imageLoaderProvider);
+      Provider<HaloPreferences> preferencesProvider, Provider<ImageLoader> imageLoaderProvider,
+      Provider<AppVisibilityTracker> appVisibilityTrackerProvider) {
+    return new PlayItFloatingBubbleService_MembersInjector(playbackRepositoryProvider, preferencesProvider, imageLoaderProvider, appVisibilityTrackerProvider);
   }
 
   @Override
@@ -51,6 +56,7 @@ public final class PlayItFloatingBubbleService_MembersInjector implements Member
     injectPlaybackRepository(instance, playbackRepositoryProvider.get());
     injectPreferences(instance, preferencesProvider.get());
     injectImageLoader(instance, imageLoaderProvider.get());
+    injectAppVisibilityTracker(instance, appVisibilityTrackerProvider.get());
   }
 
   @InjectedFieldSignature("com.halo.player.overlay.PlayItFloatingBubbleService.playbackRepository")
@@ -69,5 +75,11 @@ public final class PlayItFloatingBubbleService_MembersInjector implements Member
   public static void injectImageLoader(PlayItFloatingBubbleService instance,
       ImageLoader imageLoader) {
     instance.imageLoader = imageLoader;
+  }
+
+  @InjectedFieldSignature("com.halo.player.overlay.PlayItFloatingBubbleService.appVisibilityTracker")
+  public static void injectAppVisibilityTracker(PlayItFloatingBubbleService instance,
+      AppVisibilityTracker appVisibilityTracker) {
+    instance.appVisibilityTracker = appVisibilityTracker;
   }
 }

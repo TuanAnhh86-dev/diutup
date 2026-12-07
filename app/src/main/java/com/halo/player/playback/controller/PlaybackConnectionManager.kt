@@ -168,6 +168,18 @@ class PlaybackConnectionManager @Inject constructor(
         val future = MediaController.Builder(context, sessionToken)
             .setListener(object : MediaController.Listener {
                 override fun onExtrasChanged(controller: MediaController, extras: Bundle) {
+                    if (extras.getBoolean(HaloPlaybackService.EXTRA_SESSION_STOPPED, false)) {
+                        queueManager.clearQueue()
+                        stopProgressPolling()
+                        _playbackState.update { current ->
+                            PlaybackState(
+                                playbackSpeed = current.playbackSpeed,
+                                isShuffle = current.isShuffle,
+                                repeatMode = current.repeatMode
+                            )
+                        }
+                        return
+                    }
                     val resolving = extras.getBoolean(HaloPlaybackService.EXTRA_IS_RESOLVING, false)
                     val err = extras.getString(HaloPlaybackService.EXTRA_ERROR_MESSAGE)
                     _playbackState.update { current ->
@@ -184,6 +196,25 @@ class PlaybackConnectionManager @Inject constructor(
                         mediaController = null
                         controllerFuture = null
                         stopProgressPolling()
+                        scope.launch {
+                            val hasSavedTrack = withContext(Dispatchers.IO) {
+                                runCatching { playbackStateDao.getSavedState()?.lastTrackId != null }.getOrDefault(true)
+                            }
+                            if (!hasSavedTrack) {
+                                queueManager.clearQueue()
+                                _playbackState.update { current ->
+                                    PlaybackState(
+                                        playbackSpeed = current.playbackSpeed,
+                                        isShuffle = current.isShuffle,
+                                        repeatMode = current.repeatMode
+                                    )
+                                }
+                            } else {
+                                _playbackState.update { current ->
+                                    if (current.isPlaying) current.copy(isPlaying = false, isBuffering = false) else current
+                                }
+                            }
+                        }
                     }
                 }
             })
@@ -252,6 +283,15 @@ class PlaybackConnectionManager @Inject constructor(
             queueManager.getQueue()
         }
 
+        val safeQueueIdx = if (controllerQueue.isNotEmpty()) {
+            currentIdx.coerceIn(0, controllerQueue.lastIndex)
+        } else {
+            -1
+        }
+        if (hasControllerItems && controllerQueue.isNotEmpty()) {
+            queueManager.setQueue(controllerQueue, safeQueueIdx)
+        }
+
         val duration = controller.duration.takeIf { it > 0L && it != C.TIME_UNSET }
             ?: currentTrack?.durationMs ?: 0L
 
@@ -260,8 +300,10 @@ class PlaybackConnectionManager @Inject constructor(
             Player.REPEAT_MODE_ONE -> RepeatMode.ONE
             else -> RepeatMode.OFF
         }
+        queueManager.setShuffleEnabled(controller.shuffleModeEnabled)
+        queueManager.setRepeatMode(mappedRepeat)
 
-        val isWaitingYouTubeResolve = currentTrack?.sourceType == AudioSourceType.YOUTUBE &&
+        val isWaitingOnlineResolve = requiresStreamResolution(currentTrack) &&
             controller.playbackState == Player.STATE_IDLE &&
             _playbackState.value.isBuffering
 
@@ -275,16 +317,33 @@ class PlaybackConnectionManager @Inject constructor(
             current.copy(
                 currentTrack = currentTrack,
                 isPlaying = controller.isPlaying,
-                isBuffering = controller.playbackState == Player.STATE_BUFFERING || isWaitingYouTubeResolve,
+                isBuffering = controller.playbackState == Player.STATE_BUFFERING || isWaitingOnlineResolve,
                 currentPositionMs = position,
                 durationMs = duration,
                 playbackSpeed = controller.playbackParameters.speed,
                 isShuffle = controller.shuffleModeEnabled,
                 repeatMode = mappedRepeat,
                 queue = controllerQueue,
-                queueIndex = currentIdx,
+                queueIndex = safeQueueIdx,
                 errorMessage = if (controller.playbackState == Player.STATE_READY) null else current.errorMessage
             )
+        }
+    }
+
+    override fun resyncSessionState() {
+        val controller = mediaController
+        if (controller != null && controller.isConnected) {
+            syncFromController(controller)
+            if (controller.isPlaying) {
+                startProgressPolling()
+            }
+        } else {
+            if (controller != null) {
+                controllerFuture?.let { MediaController.releaseFuture(it) }
+                controllerFuture = null
+                mediaController = null
+            }
+            connectToSession()
         }
     }
 
@@ -318,7 +377,7 @@ class PlaybackConnectionManager @Inject constructor(
             current.copy(
                 currentTrack = track,
                 isPlaying = false,
-                isBuffering = track.sourceType == AudioSourceType.YOUTUBE,
+                isBuffering = requiresStreamResolution(track),
                 currentPositionMs = 0L,
                 durationMs = track.durationMs,
                 errorMessage = null
@@ -378,7 +437,7 @@ class PlaybackConnectionManager @Inject constructor(
             current.copy(
                 currentTrack = target,
                 isPlaying = false,
-                isBuffering = target.sourceType == AudioSourceType.YOUTUBE,
+                isBuffering = requiresStreamResolution(target),
                 currentPositionMs = 0L,
                 durationMs = target.durationMs,
                 queue = tracks,
@@ -406,8 +465,7 @@ class PlaybackConnectionManager @Inject constructor(
                 val resumePos = _playbackState.value.currentPositionMs.coerceAtLeast(0L)
                 _playbackState.update { current ->
                     current.copy(
-                        isBuffering = track.sourceType == AudioSourceType.YOUTUBE &&
-                            !TrackMediaMapper.hasValidOfflineFile(track),
+                        isBuffering = requiresStreamResolution(track),
                         errorMessage = null
                     )
                 }
@@ -517,8 +575,7 @@ class PlaybackConnectionManager @Inject constructor(
         val resumePos = _playbackState.value.currentPositionMs.coerceAtLeast(0L)
         _playbackState.update { current ->
             current.copy(
-                isBuffering = track.sourceType == AudioSourceType.YOUTUBE &&
-                    !TrackMediaMapper.hasValidOfflineFile(track),
+                isBuffering = requiresStreamResolution(track),
                 errorMessage = null
             )
         }
@@ -549,7 +606,7 @@ class PlaybackConnectionManager @Inject constructor(
             controller.stop()
             controller.clearMediaItems()
             controller.sendCustomCommand(
-                SessionCommand(HaloPlaybackService.CMD_DISMISS_PLAYER, Bundle.EMPTY),
+                SessionCommand(HaloPlaybackService.ACTION_STOP_AND_CLOSE, Bundle.EMPTY),
                 Bundle.EMPTY
             )
         } else {
@@ -575,6 +632,11 @@ class PlaybackConnectionManager @Inject constructor(
                 )
             }
         }
+    }
+
+    private fun requiresStreamResolution(track: Track?): Boolean {
+        if (track == null || TrackMediaMapper.hasValidOfflineFile(track)) return false
+        return track.sourceType == AudioSourceType.YOUTUBE || track.sourceType == AudioSourceType.TIKTOK
     }
 
     fun release() {

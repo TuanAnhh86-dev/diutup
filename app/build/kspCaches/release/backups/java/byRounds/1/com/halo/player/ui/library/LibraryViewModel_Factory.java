@@ -1,5 +1,8 @@
 package com.halo.player.ui.library;
 
+import com.halo.player.core.backup.cloud.DriveSyncQueueManager;
+import com.halo.player.core.backup.cloud.GoogleAuthManager;
+import com.halo.player.core.datastore.HaloPreferences;
 import com.halo.player.domain.repository.AudioRepository;
 import com.halo.player.domain.repository.HistoryRepository;
 import com.halo.player.domain.usecase.PlaylistUseCases;
@@ -36,31 +39,47 @@ public final class LibraryViewModel_Factory implements Factory<LibraryViewModel>
 
   private final Provider<OfflineDownloadManager> offlineDownloadManagerProvider;
 
+  private final Provider<GoogleAuthManager> googleAuthManagerProvider;
+
+  private final Provider<DriveSyncQueueManager> driveSyncQueueManagerProvider;
+
+  private final Provider<HaloPreferences> preferencesProvider;
+
   public LibraryViewModel_Factory(Provider<AudioRepository> audioRepositoryProvider,
       Provider<PlaylistUseCases> playlistUseCasesProvider,
       Provider<HistoryRepository> historyRepositoryProvider,
-      Provider<OfflineDownloadManager> offlineDownloadManagerProvider) {
+      Provider<OfflineDownloadManager> offlineDownloadManagerProvider,
+      Provider<GoogleAuthManager> googleAuthManagerProvider,
+      Provider<DriveSyncQueueManager> driveSyncQueueManagerProvider,
+      Provider<HaloPreferences> preferencesProvider) {
     this.audioRepositoryProvider = audioRepositoryProvider;
     this.playlistUseCasesProvider = playlistUseCasesProvider;
     this.historyRepositoryProvider = historyRepositoryProvider;
     this.offlineDownloadManagerProvider = offlineDownloadManagerProvider;
+    this.googleAuthManagerProvider = googleAuthManagerProvider;
+    this.driveSyncQueueManagerProvider = driveSyncQueueManagerProvider;
+    this.preferencesProvider = preferencesProvider;
   }
 
   @Override
   public LibraryViewModel get() {
-    return newInstance(audioRepositoryProvider.get(), playlistUseCasesProvider.get(), historyRepositoryProvider.get(), offlineDownloadManagerProvider.get());
+    return newInstance(audioRepositoryProvider.get(), playlistUseCasesProvider.get(), historyRepositoryProvider.get(), offlineDownloadManagerProvider.get(), googleAuthManagerProvider.get(), driveSyncQueueManagerProvider.get(), preferencesProvider.get());
   }
 
   public static LibraryViewModel_Factory create(Provider<AudioRepository> audioRepositoryProvider,
       Provider<PlaylistUseCases> playlistUseCasesProvider,
       Provider<HistoryRepository> historyRepositoryProvider,
-      Provider<OfflineDownloadManager> offlineDownloadManagerProvider) {
-    return new LibraryViewModel_Factory(audioRepositoryProvider, playlistUseCasesProvider, historyRepositoryProvider, offlineDownloadManagerProvider);
+      Provider<OfflineDownloadManager> offlineDownloadManagerProvider,
+      Provider<GoogleAuthManager> googleAuthManagerProvider,
+      Provider<DriveSyncQueueManager> driveSyncQueueManagerProvider,
+      Provider<HaloPreferences> preferencesProvider) {
+    return new LibraryViewModel_Factory(audioRepositoryProvider, playlistUseCasesProvider, historyRepositoryProvider, offlineDownloadManagerProvider, googleAuthManagerProvider, driveSyncQueueManagerProvider, preferencesProvider);
   }
 
   public static LibraryViewModel newInstance(AudioRepository audioRepository,
       PlaylistUseCases playlistUseCases, HistoryRepository historyRepository,
-      OfflineDownloadManager offlineDownloadManager) {
-    return new LibraryViewModel(audioRepository, playlistUseCases, historyRepository, offlineDownloadManager);
+      OfflineDownloadManager offlineDownloadManager, GoogleAuthManager googleAuthManager,
+      DriveSyncQueueManager driveSyncQueueManager, HaloPreferences preferences) {
+    return new LibraryViewModel(audioRepository, playlistUseCases, historyRepository, offlineDownloadManager, googleAuthManager, driveSyncQueueManager, preferences);
   }
 }

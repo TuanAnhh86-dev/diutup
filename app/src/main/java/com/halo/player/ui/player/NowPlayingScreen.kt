@@ -272,6 +272,12 @@ fun NowPlayingScreen(
                             style = MaterialTheme.typography.labelSmall,
                             color = OfflineGreen
                         )
+                    } else if (track?.sourceType == AudioSourceType.TIKTOK && !track.hasOfflineCopy) {
+                        Text(
+                            text = "TIKTOK • ",
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            color = Color(0xFF25F4EE)
+                        )
                     } else if (track?.sourceType == AudioSourceType.DIRECT_URL && !track.hasOfflineCopy) {
                         Text(
                             text = "STREAM • ",
@@ -334,6 +340,13 @@ fun NowPlayingScreen(
                 text = "Đang tải xuống để nghe offline: ${track.downloadProgress}%",
                 style = MaterialTheme.typography.labelMedium,
                 color = OfflineGreen
+            )
+        } else if (track?.downloadStatus == DownloadStatus.PAUSED) {
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = "Đã tạm dừng tải (${track.downloadProgress}%) • Bấm nút tải để tiếp tục",
+                style = MaterialTheme.typography.labelMedium,
+                color = Color(0xFFFFB74D)
             )
         }
 

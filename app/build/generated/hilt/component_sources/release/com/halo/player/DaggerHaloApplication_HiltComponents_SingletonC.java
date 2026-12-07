@@ -19,6 +19,7 @@ import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableSet;
 import com.halo.player.core.backup.BackupManager;
 import com.halo.player.core.backup.RoomBackupStore;
+import com.halo.player.core.backup.cloud.DriveSyncQueueManager;
 import com.halo.player.core.backup.cloud.GoogleAuthManager;
 import com.halo.player.core.backup.cloud.GoogleDriveSyncManager;
 import com.halo.player.core.database.AppDatabase;
@@ -49,11 +50,15 @@ import com.halo.player.download.AudioDownloadWorker_AssistedFactory;
 import com.halo.player.download.DownloadNetworkMonitor;
 import com.halo.player.download.DownloadNotificationHelper;
 import com.halo.player.download.DownloadSessionTracker;
+import com.halo.player.download.OfflineDownloadForegroundService;
+import com.halo.player.download.OfflineDownloadForegroundService_MembersInjector;
 import com.halo.player.download.OfflineDownloadManager;
+import com.halo.player.integration.tiktok.TikTokAudioExtractor;
 import com.halo.player.integration.youtube.ClipboardLinkState;
 import com.halo.player.integration.youtube.OkHttpDownloader;
 import com.halo.player.integration.youtube.YouTubeAuthHeaderProvider;
 import com.halo.player.integration.youtube.YouTubeStreamExtractor;
+import com.halo.player.overlay.AppVisibilityTracker;
 import com.halo.player.overlay.PlayItFloatingBubbleService;
 import com.halo.player.overlay.PlayItFloatingBubbleService_MembersInjector;
 import com.halo.player.playback.controller.PlaybackConnectionManager;
@@ -62,6 +67,9 @@ import com.halo.player.playback.queue.QueueManager;
 import com.halo.player.playback.service.CoilBitmapLoader;
 import com.halo.player.playback.service.HaloPlaybackService;
 import com.halo.player.playback.service.HaloPlaybackService_MembersInjector;
+import com.halo.player.share.ShareImportCoordinator;
+import com.halo.player.share.ShareImportService;
+import com.halo.player.share.ShareImportService_MembersInjector;
 import com.halo.player.smart.timer.SleepTimerManager;
 import com.halo.player.ui.home.HomeViewModel;
 import com.halo.player.ui.home.HomeViewModel_HiltModules;
@@ -87,6 +95,8 @@ import com.halo.player.ui.settings.SettingsViewModel;
 import com.halo.player.ui.settings.SettingsViewModel_HiltModules;
 import com.halo.player.ui.settings.SettingsViewModel_HiltModules_BindsModule_Binds_LazyMapKey;
 import com.halo.player.ui.settings.SettingsViewModel_HiltModules_KeyModule_Provide_LazyMapKey;
+import com.halo.player.ui.share.ShareReceiverActivity;
+import com.halo.player.ui.share.ShareReceiverActivity_MembersInjector;
 import dagger.hilt.android.ActivityRetainedLifecycle;
 import dagger.hilt.android.ViewModelLifecycle;
 import dagger.hilt.android.internal.builders.ActivityComponentBuilder;
@@ -450,6 +460,11 @@ public final class DaggerHaloApplication_HiltComponents_SingletonC {
     }
 
     @Override
+    public void injectShareReceiverActivity(ShareReceiverActivity shareReceiverActivity) {
+      injectShareReceiverActivity2(shareReceiverActivity);
+    }
+
+    @Override
     public DefaultViewModelFactories.InternalFactoryFactory getHiltInternalFactoryFactory() {
       return DefaultViewModelFactories_InternalFactoryFactory_Factory.newInstance(getViewModelKeys(), new ViewModelCBuilder(singletonCImpl, activityRetainedCImpl));
     }
@@ -477,7 +492,17 @@ public final class DaggerHaloApplication_HiltComponents_SingletonC {
     private MainActivity injectMainActivity2(MainActivity instance) {
       MainActivity_MembersInjector.injectYouTubeStreamExtractor(instance, singletonCImpl.youTubeStreamExtractorProvider.get());
       MainActivity_MembersInjector.injectImportYouTubePlaylistUseCase(instance, importYouTubePlaylistUseCase());
+      MainActivity_MembersInjector.injectTikTokAudioExtractor(instance, singletonCImpl.tikTokAudioExtractorProvider.get());
+      MainActivity_MembersInjector.injectPreferences(instance, singletonCImpl.haloPreferencesProvider.get());
+      MainActivity_MembersInjector.injectGoogleAuthManager(instance, singletonCImpl.googleAuthManagerProvider.get());
+      MainActivity_MembersInjector.injectDriveSyncQueueManager(instance, singletonCImpl.driveSyncQueueManagerProvider.get());
       return instance;
+    }
+
+    private ShareReceiverActivity injectShareReceiverActivity2(ShareReceiverActivity instance2) {
+      ShareReceiverActivity_MembersInjector.injectPreferences(instance2, singletonCImpl.haloPreferencesProvider.get());
+      ShareReceiverActivity_MembersInjector.injectPlaylistUseCases(instance2, playlistUseCases());
+      return instance2;
     }
   }
 
@@ -571,10 +596,10 @@ public final class DaggerHaloApplication_HiltComponents_SingletonC {
       public T get() {
         switch (id) {
           case 0: // com.halo.player.ui.home.HomeViewModel 
-          return (T) new HomeViewModel(singletonCImpl.audioRepositoryImplProvider.get(), singletonCImpl.historyRepositoryImplProvider.get(), singletonCImpl.youTubeStreamExtractorProvider.get(), singletonCImpl.offlineDownloadManagerProvider.get(), viewModelCImpl.importYouTubePlaylistUseCase(), singletonCImpl.haloPreferencesProvider.get(), singletonCImpl.clipboardLinkStateProvider.get());
+          return (T) new HomeViewModel(singletonCImpl.audioRepositoryImplProvider.get(), singletonCImpl.historyRepositoryImplProvider.get(), singletonCImpl.youTubeStreamExtractorProvider.get(), singletonCImpl.tikTokAudioExtractorProvider.get(), singletonCImpl.offlineDownloadManagerProvider.get(), viewModelCImpl.importYouTubePlaylistUseCase(), singletonCImpl.haloPreferencesProvider.get(), singletonCImpl.clipboardLinkStateProvider.get());
 
           case 1: // com.halo.player.ui.library.LibraryViewModel 
-          return (T) new LibraryViewModel(singletonCImpl.audioRepositoryImplProvider.get(), viewModelCImpl.playlistUseCases(), singletonCImpl.historyRepositoryImplProvider.get(), singletonCImpl.offlineDownloadManagerProvider.get());
+          return (T) new LibraryViewModel(singletonCImpl.audioRepositoryImplProvider.get(), viewModelCImpl.playlistUseCases(), singletonCImpl.historyRepositoryImplProvider.get(), singletonCImpl.offlineDownloadManagerProvider.get(), singletonCImpl.googleAuthManagerProvider.get(), singletonCImpl.driveSyncQueueManagerProvider.get(), singletonCImpl.haloPreferencesProvider.get());
 
           case 2: // com.halo.player.ui.player.PlaybackViewModel 
           return (T) new PlaybackViewModel(singletonCImpl.playbackConnectionManagerProvider.get(), singletonCImpl.sleepTimerManagerProvider.get(), viewModelCImpl.playTrackUseCase(), viewModelCImpl.playQueueUseCase(), singletonCImpl.audioRepositoryImplProvider.get(), singletonCImpl.offlineDownloadManagerProvider.get(), singletonCImpl.haloPreferencesProvider.get(), singletonCImpl.youTubeAuthHeaderProvider.get(), singletonCImpl.youTubeStreamExtractorProvider.get());
@@ -583,10 +608,10 @@ public final class DaggerHaloApplication_HiltComponents_SingletonC {
           return (T) new PlaylistDetailViewModel(viewModelCImpl.savedStateHandle, viewModelCImpl.playlistUseCases(), singletonCImpl.audioRepositoryImplProvider.get(), singletonCImpl.offlineDownloadManagerProvider.get());
 
           case 4: // com.halo.player.ui.search.SearchViewModel 
-          return (T) new SearchViewModel(singletonCImpl.audioRepositoryImplProvider.get(), singletonCImpl.youTubeStreamExtractorProvider.get(), singletonCImpl.offlineDownloadManagerProvider.get(), viewModelCImpl.importYouTubePlaylistUseCase());
+          return (T) new SearchViewModel(singletonCImpl.audioRepositoryImplProvider.get(), singletonCImpl.youTubeStreamExtractorProvider.get(), singletonCImpl.tikTokAudioExtractorProvider.get(), singletonCImpl.offlineDownloadManagerProvider.get(), viewModelCImpl.importYouTubePlaylistUseCase());
 
           case 5: // com.halo.player.ui.settings.SettingsViewModel 
-          return (T) new SettingsViewModel(singletonCImpl.haloPreferencesProvider.get(), singletonCImpl.offlineDownloadManagerProvider.get(), singletonCImpl.audioRepositoryImplProvider.get(), singletonCImpl.playbackConnectionManagerProvider.get(), singletonCImpl.backupManagerProvider.get(), singletonCImpl.googleAuthManagerProvider.get(), singletonCImpl.googleDriveSyncManagerProvider.get(), singletonCImpl.youTubeAuthHeaderProvider.get(), singletonCImpl.youTubeStreamExtractorProvider.get());
+          return (T) new SettingsViewModel(singletonCImpl.haloPreferencesProvider.get(), singletonCImpl.offlineDownloadManagerProvider.get(), singletonCImpl.audioRepositoryImplProvider.get(), singletonCImpl.playlistRepositoryImplProvider.get(), singletonCImpl.playbackConnectionManagerProvider.get(), singletonCImpl.backupManagerProvider.get(), singletonCImpl.googleAuthManagerProvider.get(), singletonCImpl.googleDriveSyncManagerProvider.get(), singletonCImpl.driveSyncQueueManagerProvider.get(), singletonCImpl.youTubeAuthHeaderProvider.get(), singletonCImpl.youTubeStreamExtractorProvider.get(), singletonCImpl.appVisibilityTrackerProvider.get());
 
           default: throw new AssertionError(id);
         }
@@ -671,6 +696,12 @@ public final class DaggerHaloApplication_HiltComponents_SingletonC {
     }
 
     @Override
+    public void injectOfflineDownloadForegroundService(
+        OfflineDownloadForegroundService offlineDownloadForegroundService) {
+      injectOfflineDownloadForegroundService2(offlineDownloadForegroundService);
+    }
+
+    @Override
     public void injectPlayItFloatingBubbleService(
         PlayItFloatingBubbleService playItFloatingBubbleService) {
       injectPlayItFloatingBubbleService2(playItFloatingBubbleService);
@@ -681,19 +712,41 @@ public final class DaggerHaloApplication_HiltComponents_SingletonC {
       injectHaloPlaybackService2(haloPlaybackService);
     }
 
-    private PlayItFloatingBubbleService injectPlayItFloatingBubbleService2(
-        PlayItFloatingBubbleService instance) {
-      PlayItFloatingBubbleService_MembersInjector.injectPlaybackRepository(instance, singletonCImpl.playbackConnectionManagerProvider.get());
-      PlayItFloatingBubbleService_MembersInjector.injectPreferences(instance, singletonCImpl.haloPreferencesProvider.get());
-      PlayItFloatingBubbleService_MembersInjector.injectImageLoader(instance, singletonCImpl.provideImageLoaderProvider.get());
+    @Override
+    public void injectShareImportService(ShareImportService shareImportService) {
+      injectShareImportService2(shareImportService);
+    }
+
+    private OfflineDownloadForegroundService injectOfflineDownloadForegroundService2(
+        OfflineDownloadForegroundService instance) {
+      OfflineDownloadForegroundService_MembersInjector.injectOfflineDownloadManager(instance, singletonCImpl.offlineDownloadManagerProvider.get());
+      OfflineDownloadForegroundService_MembersInjector.injectNotificationHelper(instance, singletonCImpl.downloadNotificationHelperProvider.get());
       return instance;
     }
 
-    private HaloPlaybackService injectHaloPlaybackService2(HaloPlaybackService instance2) {
-      HaloPlaybackService_MembersInjector.injectPlayerManager(instance2, playerManagerProvider.get());
-      HaloPlaybackService_MembersInjector.injectAudioRepository(instance2, singletonCImpl.audioRepositoryImplProvider.get());
-      HaloPlaybackService_MembersInjector.injectCoilBitmapLoader(instance2, singletonCImpl.coilBitmapLoaderProvider.get());
+    private PlayItFloatingBubbleService injectPlayItFloatingBubbleService2(
+        PlayItFloatingBubbleService instance2) {
+      PlayItFloatingBubbleService_MembersInjector.injectPlaybackRepository(instance2, singletonCImpl.playbackConnectionManagerProvider.get());
+      PlayItFloatingBubbleService_MembersInjector.injectPreferences(instance2, singletonCImpl.haloPreferencesProvider.get());
+      PlayItFloatingBubbleService_MembersInjector.injectImageLoader(instance2, singletonCImpl.provideImageLoaderProvider.get());
+      PlayItFloatingBubbleService_MembersInjector.injectAppVisibilityTracker(instance2, singletonCImpl.appVisibilityTrackerProvider.get());
       return instance2;
+    }
+
+    private HaloPlaybackService injectHaloPlaybackService2(HaloPlaybackService instance3) {
+      HaloPlaybackService_MembersInjector.injectPlayerManager(instance3, playerManagerProvider.get());
+      HaloPlaybackService_MembersInjector.injectAudioRepository(instance3, singletonCImpl.audioRepositoryImplProvider.get());
+      HaloPlaybackService_MembersInjector.injectCoilBitmapLoader(instance3, singletonCImpl.coilBitmapLoaderProvider.get());
+      HaloPlaybackService_MembersInjector.injectPreferences(instance3, singletonCImpl.haloPreferencesProvider.get());
+      return instance3;
+    }
+
+    private ShareImportService injectShareImportService2(ShareImportService instance4) {
+      ShareImportService_MembersInjector.injectShareImportCoordinator(instance4, singletonCImpl.shareImportCoordinatorProvider.get());
+      ShareImportService_MembersInjector.injectOfflineDownloadManager(instance4, singletonCImpl.offlineDownloadManagerProvider.get());
+      ShareImportService_MembersInjector.injectAudioRepository(instance4, singletonCImpl.audioRepositoryImplProvider.get());
+      ShareImportService_MembersInjector.injectPlaybackRepository(instance4, singletonCImpl.playbackConnectionManagerProvider.get());
+      return instance4;
     }
 
     private static final class SwitchingProvider<T> implements Provider<T> {
@@ -714,7 +767,7 @@ public final class DaggerHaloApplication_HiltComponents_SingletonC {
       public T get() {
         switch (id) {
           case 0: // com.halo.player.playback.player.PlayerManager 
-          return (T) new PlayerManager(ApplicationContextModule_ProvideContextFactory.provideContext(singletonCImpl.applicationContextModule), singletonCImpl.queueManagerProvider.get(), singletonCImpl.provideDataSourceFactoryProvider.get(), singletonCImpl.provideAudioAttributesProvider.get(), singletonCImpl.youTubeStreamExtractorProvider.get(), singletonCImpl.audioRepositoryImplProvider.get(), singletonCImpl.playbackStateDao(), singletonCImpl.haloPreferencesProvider.get());
+          return (T) new PlayerManager(ApplicationContextModule_ProvideContextFactory.provideContext(singletonCImpl.applicationContextModule), singletonCImpl.queueManagerProvider.get(), singletonCImpl.provideDataSourceFactoryProvider.get(), singletonCImpl.provideAudioAttributesProvider.get(), singletonCImpl.youTubeStreamExtractorProvider.get(), singletonCImpl.tikTokAudioExtractorProvider.get(), singletonCImpl.audioRepositoryImplProvider.get(), singletonCImpl.playbackStateDao(), singletonCImpl.haloPreferencesProvider.get());
 
           default: throw new AssertionError(id);
         }
@@ -739,6 +792,8 @@ public final class DaggerHaloApplication_HiltComponents_SingletonC {
 
     private Provider<YouTubeStreamExtractor> youTubeStreamExtractorProvider;
 
+    private Provider<TikTokAudioExtractor> tikTokAudioExtractorProvider;
+
     private Provider<AppDatabase> provideAppDatabaseProvider;
 
     private Provider<AudioDownloadExecutor> audioDownloadExecutorProvider;
@@ -755,7 +810,15 @@ public final class DaggerHaloApplication_HiltComponents_SingletonC {
 
     private Provider<OfflineDownloadManager> offlineDownloadManagerProvider;
 
+    private Provider<AppVisibilityTracker> appVisibilityTrackerProvider;
+
     private Provider<PlaylistRepositoryImpl> playlistRepositoryImplProvider;
+
+    private Provider<GoogleAuthManager> googleAuthManagerProvider;
+
+    private Provider<GoogleDriveSyncManager> googleDriveSyncManagerProvider;
+
+    private Provider<DriveSyncQueueManager> driveSyncQueueManagerProvider;
 
     private Provider<HistoryRepositoryImpl> historyRepositoryImplProvider;
 
@@ -771,15 +834,13 @@ public final class DaggerHaloApplication_HiltComponents_SingletonC {
 
     private Provider<BackupManager> backupManagerProvider;
 
-    private Provider<GoogleAuthManager> googleAuthManagerProvider;
-
-    private Provider<GoogleDriveSyncManager> googleDriveSyncManagerProvider;
-
     private Provider<DataSource.Factory> provideDataSourceFactoryProvider;
 
     private Provider<AudioAttributes> provideAudioAttributesProvider;
 
     private Provider<CoilBitmapLoader> coilBitmapLoaderProvider;
+
+    private Provider<ShareImportCoordinator> shareImportCoordinatorProvider;
 
     private SingletonCImpl(ApplicationContextModule applicationContextModuleParam) {
       this.applicationContextModule = applicationContextModuleParam;
@@ -813,6 +874,14 @@ public final class DaggerHaloApplication_HiltComponents_SingletonC {
       return DatabaseModule_ProvidePlaybackStateDaoFactory.providePlaybackStateDao(provideAppDatabaseProvider.get());
     }
 
+    private PlaylistUseCases playlistUseCases() {
+      return new PlaylistUseCases(playlistRepositoryImplProvider.get());
+    }
+
+    private ImportYouTubePlaylistUseCase importYouTubePlaylistUseCase() {
+      return new ImportYouTubePlaylistUseCase(youTubeStreamExtractorProvider.get(), playlistUseCases());
+    }
+
     @SuppressWarnings("unchecked")
     private void initialize(final ApplicationContextModule applicationContextModuleParam) {
       this.haloPreferencesProvider = DoubleCheck.provider(new SwitchingProvider<HaloPreferences>(singletonCImpl, 3));
@@ -821,31 +890,35 @@ public final class DaggerHaloApplication_HiltComponents_SingletonC {
       this.okHttpDownloaderProvider = DoubleCheck.provider(new SwitchingProvider<OkHttpDownloader>(singletonCImpl, 0));
       this.provideImageLoaderProvider = DoubleCheck.provider(new SwitchingProvider<ImageLoader>(singletonCImpl, 4));
       this.youTubeStreamExtractorProvider = DoubleCheck.provider(new SwitchingProvider<YouTubeStreamExtractor>(singletonCImpl, 7));
-      this.provideAppDatabaseProvider = DoubleCheck.provider(new SwitchingProvider<AppDatabase>(singletonCImpl, 8));
+      this.tikTokAudioExtractorProvider = DoubleCheck.provider(new SwitchingProvider<TikTokAudioExtractor>(singletonCImpl, 8));
+      this.provideAppDatabaseProvider = DoubleCheck.provider(new SwitchingProvider<AppDatabase>(singletonCImpl, 9));
       this.audioDownloadExecutorProvider = DoubleCheck.provider(new SwitchingProvider<AudioDownloadExecutor>(singletonCImpl, 6));
-      this.downloadSessionTrackerProvider = DoubleCheck.provider(new SwitchingProvider<DownloadSessionTracker>(singletonCImpl, 9));
-      this.downloadNotificationHelperProvider = DoubleCheck.provider(new SwitchingProvider<DownloadNotificationHelper>(singletonCImpl, 10));
-      this.downloadNetworkMonitorProvider = DoubleCheck.provider(new SwitchingProvider<DownloadNetworkMonitor>(singletonCImpl, 11));
+      this.downloadSessionTrackerProvider = DoubleCheck.provider(new SwitchingProvider<DownloadSessionTracker>(singletonCImpl, 10));
+      this.downloadNotificationHelperProvider = DoubleCheck.provider(new SwitchingProvider<DownloadNotificationHelper>(singletonCImpl, 11));
+      this.downloadNetworkMonitorProvider = DoubleCheck.provider(new SwitchingProvider<DownloadNetworkMonitor>(singletonCImpl, 12));
       this.audioDownloadWorker_AssistedFactoryProvider = SingleCheck.provider(new SwitchingProvider<AudioDownloadWorker_AssistedFactory>(singletonCImpl, 5));
-      this.audioRepositoryImplProvider = DoubleCheck.provider(new SwitchingProvider<AudioRepositoryImpl>(singletonCImpl, 13));
-      this.offlineDownloadManagerProvider = DoubleCheck.provider(new SwitchingProvider<OfflineDownloadManager>(singletonCImpl, 12));
-      this.playlistRepositoryImplProvider = DoubleCheck.provider(new SwitchingProvider<PlaylistRepositoryImpl>(singletonCImpl, 14));
-      this.historyRepositoryImplProvider = DoubleCheck.provider(new SwitchingProvider<HistoryRepositoryImpl>(singletonCImpl, 15));
-      this.clipboardLinkStateProvider = DoubleCheck.provider(new SwitchingProvider<ClipboardLinkState>(singletonCImpl, 16));
-      this.queueManagerProvider = DoubleCheck.provider(new SwitchingProvider<QueueManager>(singletonCImpl, 18));
-      this.playbackConnectionManagerProvider = DoubleCheck.provider(new SwitchingProvider<PlaybackConnectionManager>(singletonCImpl, 17));
-      this.sleepTimerManagerProvider = DoubleCheck.provider(new SwitchingProvider<SleepTimerManager>(singletonCImpl, 19));
-      this.roomBackupStoreProvider = DoubleCheck.provider(new SwitchingProvider<RoomBackupStore>(singletonCImpl, 21));
-      this.backupManagerProvider = DoubleCheck.provider(new SwitchingProvider<BackupManager>(singletonCImpl, 20));
-      this.googleAuthManagerProvider = DoubleCheck.provider(new SwitchingProvider<GoogleAuthManager>(singletonCImpl, 22));
-      this.googleDriveSyncManagerProvider = DoubleCheck.provider(new SwitchingProvider<GoogleDriveSyncManager>(singletonCImpl, 23));
-      this.provideDataSourceFactoryProvider = DoubleCheck.provider(new SwitchingProvider<DataSource.Factory>(singletonCImpl, 24));
+      this.audioRepositoryImplProvider = DoubleCheck.provider(new SwitchingProvider<AudioRepositoryImpl>(singletonCImpl, 14));
+      this.offlineDownloadManagerProvider = DoubleCheck.provider(new SwitchingProvider<OfflineDownloadManager>(singletonCImpl, 13));
+      this.appVisibilityTrackerProvider = DoubleCheck.provider(new SwitchingProvider<AppVisibilityTracker>(singletonCImpl, 15));
+      this.playlistRepositoryImplProvider = DoubleCheck.provider(new SwitchingProvider<PlaylistRepositoryImpl>(singletonCImpl, 16));
+      this.googleAuthManagerProvider = DoubleCheck.provider(new SwitchingProvider<GoogleAuthManager>(singletonCImpl, 17));
+      this.googleDriveSyncManagerProvider = DoubleCheck.provider(new SwitchingProvider<GoogleDriveSyncManager>(singletonCImpl, 19));
+      this.driveSyncQueueManagerProvider = DoubleCheck.provider(new SwitchingProvider<DriveSyncQueueManager>(singletonCImpl, 18));
+      this.historyRepositoryImplProvider = DoubleCheck.provider(new SwitchingProvider<HistoryRepositoryImpl>(singletonCImpl, 20));
+      this.clipboardLinkStateProvider = DoubleCheck.provider(new SwitchingProvider<ClipboardLinkState>(singletonCImpl, 21));
+      this.queueManagerProvider = DoubleCheck.provider(new SwitchingProvider<QueueManager>(singletonCImpl, 23));
+      this.playbackConnectionManagerProvider = DoubleCheck.provider(new SwitchingProvider<PlaybackConnectionManager>(singletonCImpl, 22));
+      this.sleepTimerManagerProvider = DoubleCheck.provider(new SwitchingProvider<SleepTimerManager>(singletonCImpl, 24));
     }
 
     @SuppressWarnings("unchecked")
     private void initialize2(final ApplicationContextModule applicationContextModuleParam) {
-      this.provideAudioAttributesProvider = DoubleCheck.provider(new SwitchingProvider<AudioAttributes>(singletonCImpl, 25));
-      this.coilBitmapLoaderProvider = DoubleCheck.provider(new SwitchingProvider<CoilBitmapLoader>(singletonCImpl, 26));
+      this.roomBackupStoreProvider = DoubleCheck.provider(new SwitchingProvider<RoomBackupStore>(singletonCImpl, 26));
+      this.backupManagerProvider = DoubleCheck.provider(new SwitchingProvider<BackupManager>(singletonCImpl, 25));
+      this.provideDataSourceFactoryProvider = DoubleCheck.provider(new SwitchingProvider<DataSource.Factory>(singletonCImpl, 27));
+      this.provideAudioAttributesProvider = DoubleCheck.provider(new SwitchingProvider<AudioAttributes>(singletonCImpl, 28));
+      this.coilBitmapLoaderProvider = DoubleCheck.provider(new SwitchingProvider<CoilBitmapLoader>(singletonCImpl, 29));
+      this.shareImportCoordinatorProvider = DoubleCheck.provider(new SwitchingProvider<ShareImportCoordinator>(singletonCImpl, 30));
     }
 
     @Override
@@ -873,6 +946,7 @@ public final class DaggerHaloApplication_HiltComponents_SingletonC {
       HaloApplication_MembersInjector.injectImageLoader(instance, provideImageLoaderProvider.get());
       HaloApplication_MembersInjector.injectWorkerFactory(instance, hiltWorkerFactory());
       HaloApplication_MembersInjector.injectOfflineDownloadManager(instance, offlineDownloadManagerProvider.get());
+      HaloApplication_MembersInjector.injectAppVisibilityTracker(instance, appVisibilityTrackerProvider.get());
       return instance;
     }
 
@@ -914,67 +988,79 @@ public final class DaggerHaloApplication_HiltComponents_SingletonC {
           };
 
           case 6: // com.halo.player.download.AudioDownloadExecutor 
-          return (T) new AudioDownloadExecutor(ApplicationContextModule_ProvideContextFactory.provideContext(singletonCImpl.applicationContextModule), singletonCImpl.provideOkHttpClientProvider.get(), singletonCImpl.youTubeStreamExtractorProvider.get(), singletonCImpl.trackDao());
+          return (T) new AudioDownloadExecutor(ApplicationContextModule_ProvideContextFactory.provideContext(singletonCImpl.applicationContextModule), singletonCImpl.provideOkHttpClientProvider.get(), singletonCImpl.youTubeStreamExtractorProvider.get(), singletonCImpl.tikTokAudioExtractorProvider.get(), singletonCImpl.trackDao());
 
           case 7: // com.halo.player.integration.youtube.YouTubeStreamExtractor 
-          return (T) new YouTubeStreamExtractor(singletonCImpl.okHttpDownloaderProvider.get());
+          return (T) new YouTubeStreamExtractor(singletonCImpl.okHttpDownloaderProvider.get(), singletonCImpl.provideOkHttpClientProvider.get(), singletonCImpl.youTubeAuthHeaderProvider.get());
 
-          case 8: // com.halo.player.core.database.AppDatabase 
+          case 8: // com.halo.player.integration.tiktok.TikTokAudioExtractor 
+          return (T) new TikTokAudioExtractor(singletonCImpl.provideOkHttpClientProvider.get());
+
+          case 9: // com.halo.player.core.database.AppDatabase 
           return (T) DatabaseModule_ProvideAppDatabaseFactory.provideAppDatabase(ApplicationContextModule_ProvideContextFactory.provideContext(singletonCImpl.applicationContextModule));
 
-          case 9: // com.halo.player.download.DownloadSessionTracker 
+          case 10: // com.halo.player.download.DownloadSessionTracker 
           return (T) new DownloadSessionTracker();
 
-          case 10: // com.halo.player.download.DownloadNotificationHelper 
+          case 11: // com.halo.player.download.DownloadNotificationHelper 
           return (T) new DownloadNotificationHelper(ApplicationContextModule_ProvideContextFactory.provideContext(singletonCImpl.applicationContextModule));
 
-          case 11: // com.halo.player.download.DownloadNetworkMonitor 
+          case 12: // com.halo.player.download.DownloadNetworkMonitor 
           return (T) new DownloadNetworkMonitor(ApplicationContextModule_ProvideContextFactory.provideContext(singletonCImpl.applicationContextModule));
 
-          case 12: // com.halo.player.download.OfflineDownloadManager 
+          case 13: // com.halo.player.download.OfflineDownloadManager 
           return (T) new OfflineDownloadManager(ApplicationContextModule_ProvideContextFactory.provideContext(singletonCImpl.applicationContextModule), singletonCImpl.audioRepositoryImplProvider.get(), singletonCImpl.downloadSessionTrackerProvider.get(), singletonCImpl.downloadNotificationHelperProvider.get(), singletonCImpl.audioDownloadExecutorProvider.get(), singletonCImpl.downloadNetworkMonitorProvider.get(), singletonCImpl.haloPreferencesProvider.get());
 
-          case 13: // com.halo.player.data.repository.AudioRepositoryImpl 
+          case 14: // com.halo.player.data.repository.AudioRepositoryImpl 
           return (T) new AudioRepositoryImpl(singletonCImpl.trackDao());
 
-          case 14: // com.halo.player.data.repository.PlaylistRepositoryImpl 
+          case 15: // com.halo.player.overlay.AppVisibilityTracker 
+          return (T) new AppVisibilityTracker();
+
+          case 16: // com.halo.player.data.repository.PlaylistRepositoryImpl 
           return (T) new PlaylistRepositoryImpl(singletonCImpl.playlistDao(), singletonCImpl.trackDao());
 
-          case 15: // com.halo.player.data.repository.HistoryRepositoryImpl 
-          return (T) new HistoryRepositoryImpl(singletonCImpl.historyDao(), singletonCImpl.trackDao());
-
-          case 16: // com.halo.player.integration.youtube.ClipboardLinkState 
-          return (T) new ClipboardLinkState();
-
-          case 17: // com.halo.player.playback.controller.PlaybackConnectionManager 
-          return (T) new PlaybackConnectionManager(ApplicationContextModule_ProvideContextFactory.provideContext(singletonCImpl.applicationContextModule), singletonCImpl.queueManagerProvider.get(), singletonCImpl.playbackStateDao(), singletonCImpl.audioRepositoryImplProvider.get());
-
-          case 18: // com.halo.player.playback.queue.QueueManager 
-          return (T) new QueueManager();
-
-          case 19: // com.halo.player.smart.timer.SleepTimerManager 
-          return (T) new SleepTimerManager(singletonCImpl.playbackConnectionManagerProvider.get(), singletonCImpl.haloPreferencesProvider.get());
-
-          case 20: // com.halo.player.core.backup.BackupManager 
-          return (T) new BackupManager(singletonCImpl.roomBackupStoreProvider.get());
-
-          case 21: // com.halo.player.core.backup.RoomBackupStore 
-          return (T) new RoomBackupStore(singletonCImpl.provideAppDatabaseProvider.get(), singletonCImpl.trackDao(), singletonCImpl.playlistDao(), singletonCImpl.haloPreferencesProvider.get());
-
-          case 22: // com.halo.player.core.backup.cloud.GoogleAuthManager 
+          case 17: // com.halo.player.core.backup.cloud.GoogleAuthManager 
           return (T) new GoogleAuthManager(ApplicationContextModule_ProvideContextFactory.provideContext(singletonCImpl.applicationContextModule), singletonCImpl.haloPreferencesProvider.get());
 
-          case 23: // com.halo.player.core.backup.cloud.GoogleDriveSyncManager 
+          case 18: // com.halo.player.core.backup.cloud.DriveSyncQueueManager 
+          return (T) new DriveSyncQueueManager(singletonCImpl.googleDriveSyncManagerProvider.get(), singletonCImpl.playlistRepositoryImplProvider.get(), singletonCImpl.haloPreferencesProvider.get());
+
+          case 19: // com.halo.player.core.backup.cloud.GoogleDriveSyncManager 
           return (T) new GoogleDriveSyncManager(singletonCImpl.provideOkHttpClientProvider.get(), singletonCImpl.haloPreferencesProvider.get());
 
-          case 24: // androidx.media3.datasource.DataSource.Factory 
-          return (T) PlaybackModule_ProvideDataSourceFactoryFactory.provideDataSourceFactory(ApplicationContextModule_ProvideContextFactory.provideContext(singletonCImpl.applicationContextModule), singletonCImpl.provideOkHttpClientProvider.get(), singletonCImpl.youTubeStreamExtractorProvider.get(), singletonCImpl.haloPreferencesProvider.get());
+          case 20: // com.halo.player.data.repository.HistoryRepositoryImpl 
+          return (T) new HistoryRepositoryImpl(singletonCImpl.historyDao(), singletonCImpl.trackDao());
 
-          case 25: // androidx.media3.common.AudioAttributes 
+          case 21: // com.halo.player.integration.youtube.ClipboardLinkState 
+          return (T) new ClipboardLinkState();
+
+          case 22: // com.halo.player.playback.controller.PlaybackConnectionManager 
+          return (T) new PlaybackConnectionManager(ApplicationContextModule_ProvideContextFactory.provideContext(singletonCImpl.applicationContextModule), singletonCImpl.queueManagerProvider.get(), singletonCImpl.playbackStateDao(), singletonCImpl.audioRepositoryImplProvider.get());
+
+          case 23: // com.halo.player.playback.queue.QueueManager 
+          return (T) new QueueManager();
+
+          case 24: // com.halo.player.smart.timer.SleepTimerManager 
+          return (T) new SleepTimerManager(singletonCImpl.playbackConnectionManagerProvider.get(), singletonCImpl.haloPreferencesProvider.get());
+
+          case 25: // com.halo.player.core.backup.BackupManager 
+          return (T) new BackupManager(singletonCImpl.roomBackupStoreProvider.get());
+
+          case 26: // com.halo.player.core.backup.RoomBackupStore 
+          return (T) new RoomBackupStore(singletonCImpl.provideAppDatabaseProvider.get(), singletonCImpl.trackDao(), singletonCImpl.playlistDao(), singletonCImpl.haloPreferencesProvider.get());
+
+          case 27: // androidx.media3.datasource.DataSource.Factory 
+          return (T) PlaybackModule_ProvideDataSourceFactoryFactory.provideDataSourceFactory(ApplicationContextModule_ProvideContextFactory.provideContext(singletonCImpl.applicationContextModule), singletonCImpl.provideOkHttpClientProvider.get(), singletonCImpl.youTubeStreamExtractorProvider.get(), singletonCImpl.tikTokAudioExtractorProvider.get(), singletonCImpl.haloPreferencesProvider.get());
+
+          case 28: // androidx.media3.common.AudioAttributes 
           return (T) PlaybackModule_ProvideAudioAttributesFactory.provideAudioAttributes();
 
-          case 26: // com.halo.player.playback.service.CoilBitmapLoader 
+          case 29: // com.halo.player.playback.service.CoilBitmapLoader 
           return (T) new CoilBitmapLoader(ApplicationContextModule_ProvideContextFactory.provideContext(singletonCImpl.applicationContextModule), singletonCImpl.provideImageLoaderProvider.get());
+
+          case 30: // com.halo.player.share.ShareImportCoordinator 
+          return (T) new ShareImportCoordinator(singletonCImpl.youTubeStreamExtractorProvider.get(), singletonCImpl.tikTokAudioExtractorProvider.get(), singletonCImpl.importYouTubePlaylistUseCase(), singletonCImpl.playlistRepositoryImplProvider.get(), singletonCImpl.backupManagerProvider.get(), singletonCImpl.googleAuthManagerProvider.get(), singletonCImpl.googleDriveSyncManagerProvider.get(), singletonCImpl.offlineDownloadManagerProvider.get(), singletonCImpl.haloPreferencesProvider.get());
 
           default: throw new AssertionError(id);
         }

@@ -124,7 +124,8 @@ class BackupManager private constructor(
                 }
                 if (backupTrack.isOfflineDownloaded &&
                     !hasLocalOfflineCopy &&
-                    safeSourceType == AudioSourceType.YOUTUBE.name
+                    (safeSourceType == AudioSourceType.YOUTUBE.name ||
+                        safeSourceType == AudioSourceType.TIKTOK.name)
                 ) {
                     pendingOfflineIds.add(trackId)
                 }

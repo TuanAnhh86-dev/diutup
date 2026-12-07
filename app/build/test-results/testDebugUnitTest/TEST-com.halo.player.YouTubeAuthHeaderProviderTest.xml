@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.halo.player.YouTubeAuthHeaderProviderTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-06T13:52:33.645Z" hostname="TUANANHHH" time="0.035">
+<testsuite name="com.halo.player.YouTubeAuthHeaderProviderTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-07T13:39:07.854Z" hostname="TUANANHHH" time="0.021">
   <properties/>
   <testcase name="extractSapisid_prefersSapisidAndFallsBackToSecure3PApiSid" classname="com.halo.player.YouTubeAuthHeaderProviderTest" time="0.003"/>
-  <testcase name="applyAuthHeaders_attachesHeadersOnlyForWebAndTvClients_andBlocksNativeClients" classname="com.halo.player.YouTubeAuthHeaderProviderTest" time="0.024"/>
-  <testcase name="buildSapisidHash_computesExpectedSha1AuthorizationHeader" classname="com.halo.player.YouTubeAuthHeaderProviderTest" time="0.007"/>
+  <testcase name="applyAuthHeaders_attachesHeadersOnlyForWebAndTvClients_andBlocksNativeClients" classname="com.halo.player.YouTubeAuthHeaderProviderTest" time="0.011"/>
+  <testcase name="buildSapisidHash_computesExpectedSha1AuthorizationHeader" classname="com.halo.player.YouTubeAuthHeaderProviderTest" time="0.006"/>
   <testcase name="updateAndClearSession_updatesValidSessionStateSynchronously" classname="com.halo.player.YouTubeAuthHeaderProviderTest" time="0.001"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>

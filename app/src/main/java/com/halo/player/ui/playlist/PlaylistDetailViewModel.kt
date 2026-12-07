@@ -87,6 +87,31 @@ class PlaylistDetailViewModel @Inject constructor(
         }
     }
 
+    fun pauseDownload(trackId: String) {
+        viewModelScope.launch {
+            offlineDownloadManager.pauseDownload(trackId)
+        }
+    }
+
+    fun resumeDownload(track: Track) {
+        viewModelScope.launch {
+            offlineDownloadManager.resumeDownload(track)
+        }
+    }
+
+    fun pauseAllDownloads() {
+        viewModelScope.launch {
+            val playlistTracks = playlistUseCases.getTracksForPlaylist(playlistId)
+                .first()
+                .ifEmpty { tracks.value }
+            playlistTracks.forEach { track ->
+                if (track.downloadStatus == DownloadStatus.QUEUED || track.downloadStatus == DownloadStatus.DOWNLOADING) {
+                    offlineDownloadManager.pauseDownload(track.id)
+                }
+            }
+        }
+    }
+
     fun cancelDownload(trackId: String) {
         viewModelScope.launch {
             offlineDownloadManager.cancelDownload(trackId)

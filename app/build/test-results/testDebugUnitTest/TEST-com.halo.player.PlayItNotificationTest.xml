@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.halo.player.PlayItNotificationTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-12-06T13:52:33.564Z" hostname="TUANANHHH" time="0.0">
+<testsuite name="com.halo.player.PlayItNotificationTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-07T13:39:07.066Z" hostname="TUANANHHH" time="0.024">
   <properties/>
+  <testcase name="buildCustomLayoutSpecs_containsShuffleAndStopCloseAction" classname="com.halo.player.PlayItNotificationTest" time="0.019"/>
+  <testcase name="shouldKeepAliveOnTaskRemoved_onlyKeepsAliveWhilePlayingOrBuffering" classname="com.halo.player.PlayItNotificationTest" time="0.001"/>
   <testcase name="testServiceChannelNotificationIdsAndCustomCommands" classname="com.halo.player.PlayItNotificationTest" time="0.0"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>

@@ -77,6 +77,45 @@ class AudioRepositoryImpl @Inject constructor(
         trackDao.updateDownloadProgress(trackId, progress)
     }
 
+    override suspend fun updateDownloadProgressBytes(
+        trackId: String,
+        status: DownloadStatus,
+        progress: Int,
+        downloadedBytes: Long,
+        totalBytes: Long
+    ) {
+        trackDao.updateDownloadProgressBytes(
+            id = trackId,
+            status = status.name,
+            progress = progress,
+            downloadedBytes = downloadedBytes,
+            totalBytes = totalBytes
+        )
+    }
+
+    override suspend fun markPaused(
+        trackId: String,
+        progress: Int,
+        downloadedBytes: Long,
+        totalBytes: Long
+    ) {
+        trackDao.markPaused(
+            id = trackId,
+            progress = progress,
+            downloadedBytes = downloadedBytes,
+            totalBytes = totalBytes
+        )
+    }
+
+    override suspend fun pauseActiveDownloads() {
+        trackDao.pauseActiveDownloads()
+    }
+
+    override suspend fun getTracksByDownloadStatuses(statuses: List<DownloadStatus>): List<Track> {
+        if (statuses.isEmpty()) return emptyList()
+        return trackDao.getTracksByDownloadStatuses(statuses.map { it.name }).map { it.toDomain() }
+    }
+
     override suspend fun markDownloaded(trackId: String, localFilePath: String, fileSizeBytes: Long) {
         trackDao.markDownloaded(trackId, localFilePath, fileSizeBytes)
     }

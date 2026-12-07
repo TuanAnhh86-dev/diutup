@@ -6,3 +6,9 @@ data class Playlist(
     val createdAt: Long = System.currentTimeMillis(),
     val trackCount: Int = 0
 )
+
+data class MergePlaylistsResult(
+    val addedCount: Int = 0,
+    val skippedDuplicates: Int = 0,
+    val deletedSource: Boolean = false
+)

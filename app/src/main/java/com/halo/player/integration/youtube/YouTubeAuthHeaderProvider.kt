@@ -93,7 +93,24 @@ class YouTubeAuthHeaderProvider internal constructor(
 
     fun extractSapisid(cookie: String): String? = parseSapisid(cookie)
 
+    private fun buildAuthorizationHeader(cookie: String, primarySapisid: String, origin: String): String {
+        val parts = mutableListOf(buildSapisidHash(primarySapisid, origin))
+        val sap1p = extractCookieValue(cookie, "__Secure-1PAPISID")
+        if (!sap1p.isNullOrBlank()) {
+            parts.add(buildHashWithPrefix("SAPISID1PHASH", sap1p, origin))
+        }
+        val sap3p = extractCookieValue(cookie, "__Secure-3PAPISID")
+        if (!sap3p.isNullOrBlank()) {
+            parts.add(buildHashWithPrefix("SAPISID3PHASH", sap3p, origin))
+        }
+        return parts.joinToString(" ")
+    }
+
     fun buildSapisidHash(sapisid: String, origin: String = YOUTUBE_ORIGIN): String {
+        return buildHashWithPrefix("SAPISIDHASH", sapisid, origin)
+    }
+
+    private fun buildHashWithPrefix(prefix: String, sapisid: String, origin: String): String {
         val timestamp = clockSeconds()
         val input = "$timestamp $sapisid $origin"
         val digest = MessageDigest.getInstance("SHA-1")
@@ -104,7 +121,7 @@ class YouTubeAuthHeaderProvider internal constructor(
                 append((byte.toInt() and 0xF).toString(16))
             }
         }
-        return "SAPISIDHASH ${timestamp}_${sha1Hex}"
+        return "$prefix ${timestamp}_${sha1Hex}"
     }
 
     fun shouldHandleHost(host: String?): Boolean {
@@ -135,11 +152,16 @@ class YouTubeAuthHeaderProvider internal constructor(
 
         val sapisid = extractSapisid(cookie)
         if (!sapisid.isNullOrBlank() && cookie.isNotBlank()) {
+            val authOrigin = if (host.equals("music.youtube.com", ignoreCase = true)) {
+                "https://music.youtube.com"
+            } else {
+                YOUTUBE_ORIGIN
+            }
             requestBuilder.header("Cookie", cookie)
-            requestBuilder.header("Origin", YOUTUBE_ORIGIN)
-            requestBuilder.header("X-Origin", YOUTUBE_ORIGIN)
+            requestBuilder.header("Origin", authOrigin)
+            requestBuilder.header("X-Origin", authOrigin)
             requestBuilder.header("X-Goog-AuthUser", "0")
-            requestBuilder.header("Authorization", buildSapisidHash(sapisid, YOUTUBE_ORIGIN))
+            requestBuilder.header("Authorization", buildAuthorizationHeader(cookie, sapisid, authOrigin))
         }
         if (visitorData.isNotBlank()) {
             requestBuilder.header("X-Goog-Visitor-Id", visitorData)
@@ -204,21 +226,22 @@ class YouTubeAuthHeaderProvider internal constructor(
 
         fun parseSapisid(cookie: String): String? {
             if (cookie.isBlank()) return null
-            var fallback3P: String? = null
+            return extractCookieValue(cookie, "SAPISID")
+                ?: extractCookieValue(cookie, "__Secure-3PAPISID")
+                ?: extractCookieValue(cookie, "__Secure-1PAPISID")
+        }
+
+        internal fun extractCookieValue(cookie: String, targetKey: String): String? {
             for (segment in cookie.split(';')) {
                 val eqIndex = segment.indexOf('=')
                 if (eqIndex <= 0) continue
                 val key = segment.substring(0, eqIndex).trim()
                 val value = segment.substring(eqIndex + 1).trim()
-                if (value.isBlank()) continue
-                if (key == "SAPISID") {
+                if (key == targetKey && value.isNotBlank()) {
                     return value
                 }
-                if (key == "__Secure-3PAPISID" && fallback3P == null) {
-                    fallback3P = value
-                }
             }
-            return fallback3P
+            return null
         }
 
         internal fun createForTest(

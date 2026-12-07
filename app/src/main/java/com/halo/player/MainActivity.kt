@@ -5,6 +5,8 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -16,9 +18,17 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.lifecycleScope
+import com.halo.player.core.backup.cloud.DriveAuthOutcome
+import com.halo.player.core.backup.cloud.DriveSyncQueueManager
+import com.halo.player.core.backup.cloud.GoogleAuthManager
+import com.halo.player.core.backup.cloud.SyncQueueResult
+import com.halo.player.core.datastore.HaloPreferences
 import com.halo.player.domain.usecase.ImportYouTubePlaylistUseCase
+import com.halo.player.integration.tiktok.TikTokAudioExtractor
+import com.halo.player.integration.tiktok.TikTokUrlParser
 import com.halo.player.integration.youtube.YouTubeStreamExtractor
 import com.halo.player.integration.youtube.YouTubeUrlParser
+import com.halo.player.overlay.PlayItFloatingBubbleService
 import com.halo.player.ui.home.HomeViewModel
 import com.halo.player.ui.library.LibraryViewModel
 import com.halo.player.ui.navigation.MainAppNavHost
@@ -27,6 +37,7 @@ import com.halo.player.ui.search.SearchViewModel
 import com.halo.player.ui.settings.SettingsViewModel
 import com.halo.player.ui.theme.HaloPlayerTheme
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -38,6 +49,20 @@ class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var importYouTubePlaylistUseCase: ImportYouTubePlaylistUseCase
+
+    @Inject
+    lateinit var tikTokAudioExtractor: TikTokAudioExtractor
+
+    @Inject
+    lateinit var preferences: HaloPreferences
+
+    @Inject
+    lateinit var googleAuthManager: GoogleAuthManager
+
+    @Inject
+    lateinit var driveSyncQueueManager: DriveSyncQueueManager
+
+    private var lastAutoQueueSyncAttemptMs = 0L
 
     private val playbackViewModel: PlaybackViewModel by viewModels()
     private val homeViewModel: HomeViewModel by viewModels()
@@ -59,6 +84,8 @@ class MainActivity : ComponentActivity() {
 
         requestNotificationPermissionIfNeeded()
         handleIncomingIntent(intent)
+        ensureOverlayServiceRunningIfEnabled()
+        syncDriveQueueSilentlyIfDue()
 
         setContent {
             HaloPlayerTheme {
@@ -76,6 +103,17 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        playbackViewModel.resyncWithService()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        playbackViewModel.resyncWithService()
+        syncDriveQueueSilentlyIfDue()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
@@ -88,6 +126,18 @@ class MainActivity : ComponentActivity() {
         if (intent.getBooleanExtra(EXTRA_OPEN_DOWNLOADED_LIBRARY, false)) {
             intent.removeExtra(EXTRA_OPEN_DOWNLOADED_LIBRARY)
             navigateToDownloadedTrigger += 1
+        }
+
+        if (intent.getBooleanExtra(EXTRA_OPEN_NOW_PLAYING, false)) {
+            intent.removeExtra(EXTRA_OPEN_NOW_PLAYING)
+            navigateToNowPlayingTrigger += 1
+        }
+
+        val targetPlaylistId = intent.getLongExtra(EXTRA_OPEN_PLAYLIST_ID, -1L)
+        if (targetPlaylistId > 0L) {
+            intent.removeExtra(EXTRA_OPEN_PLAYLIST_ID)
+            val nextSeq = (navigateToPlaylistTrigger?.first ?: 0) + 1
+            navigateToPlaylistTrigger = nextSeq to targetPlaylistId
         }
 
         try {
@@ -111,6 +161,19 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun processSharedText(text: String) {
+        val tikTokUrl = TikTokUrlParser.extractTikTokUrl(text)
+        if (!tikTokUrl.isNullOrBlank()) {
+            lifecycleScope.launch {
+                try {
+                    val track = tikTokAudioExtractor.resolveTrack(tikTokUrl)
+                    playbackViewModel.playTrack(track)
+                    navigateToNowPlayingTrigger += 1
+                } catch (_: Exception) {
+                }
+            }
+            return
+        }
+
         val videoId = YouTubeUrlParser.extractVideoId(text)
         val isPlaylist = YouTubeUrlParser.isPlaylistUrl(text)
 
@@ -147,6 +210,51 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun ensureOverlayServiceRunningIfEnabled() {
+        lifecycleScope.launch {
+            val enabled = runCatching { preferences.floatingBubbleEnabledFlow.first() }.getOrDefault(false)
+            if (enabled && Settings.canDrawOverlays(this@MainActivity)) {
+                PlayItFloatingBubbleService.start(this@MainActivity)
+            }
+        }
+    }
+
+    private fun syncDriveQueueSilentlyIfDue() {
+        val now = System.currentTimeMillis()
+        if (now - lastAutoQueueSyncAttemptMs < 30_000L) return
+        lastAutoQueueSyncAttemptMs = now
+
+        lifecycleScope.launch {
+            val hasAccount = runCatching { preferences.googleAccountFlow.first() }.getOrNull() != null
+            val autoSyncEnabled = runCatching { preferences.driveQueueAutoSyncFlow.first() }.getOrDefault(true)
+            if (!hasAccount || !autoSyncEnabled) return@launch
+
+            val isFirstQueueSync = runCatching { preferences.lastQueueSyncAtFlow.first() }.getOrDefault(0L) == 0L
+            when (val auth = googleAuthManager.authorizeDriveFullAccess()) {
+                is DriveAuthOutcome.Authorized -> {
+                    when (
+                        val result = driveSyncQueueManager.syncFromDrive(
+                            accessToken = auth.accessToken,
+                            includeSyncedMissingLocally = isFirstQueueSync
+                        )
+                    ) {
+                        is SyncQueueResult.Imported -> {
+                            if (result.addedCount > 0) {
+                                Toast.makeText(
+                                    this@MainActivity,
+                                    "Play It: Đã thêm ${result.addedCount} bài mới từ Google Drive",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                        }
+                        else -> Unit
+                    }
+                }
+                else -> Unit
+            }
+        }
+    }
+
     private fun requestNotificationPermissionIfNeeded() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val hasPermission = ContextCompat.checkSelfPermission(
@@ -162,5 +270,7 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_OPEN_DOWNLOADED_LIBRARY = "extra_open_downloaded_library"
+        const val EXTRA_OPEN_NOW_PLAYING = "extra_open_now_playing"
+        const val EXTRA_OPEN_PLAYLIST_ID = "extra_open_playlist_id"
     }
 }

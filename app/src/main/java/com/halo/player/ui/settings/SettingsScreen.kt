@@ -27,6 +27,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.BubbleChart
@@ -36,13 +37,18 @@ import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.FastForward
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Preview
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Storage
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -56,6 +62,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -86,7 +94,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import coil.compose.AsyncImage
 import com.halo.player.core.backup.cloud.GoogleAccountInfo
 import com.halo.player.domain.model.AudioQuality
+import com.halo.player.domain.model.OverlayDisplayMode
 import com.halo.player.overlay.PlayItFloatingBubbleService
+import com.halo.player.share.ShareImportCoordinator
 import com.halo.player.ui.components.YouTubeLoginDialog
 import com.halo.player.ui.components.clearYouTubeWebViewCookies
 import com.halo.player.ui.player.SpeedSelectionDialog
@@ -117,7 +127,15 @@ fun SettingsScreen(
     val sleepTimerFading by settingsViewModel.sleepTimerFading.collectAsState()
 
     val floatingBubbleEnabled by settingsViewModel.floatingBubbleEnabled.collectAsState()
+    val overlayDisplayMode by settingsViewModel.overlayDisplayMode.collectAsState()
+    val islandTopOffsetDp by settingsViewModel.islandTopOffsetDp.collectAsState()
+    val islandOnlyInBackground by settingsViewModel.islandOnlyInBackground.collectAsState()
     val isBubbleActuallyRunning by PlayItFloatingBubbleService.isRunning.collectAsState()
+    val shareTargetPlaylistId by settingsViewModel.shareTargetPlaylistId.collectAsState()
+    val shareAutoSyncDrive by settingsViewModel.shareAutoSyncDrive.collectAsState()
+    val shareAutoDownload by settingsViewModel.shareAutoDownload.collectAsState()
+    val shareAskPlaylist by settingsViewModel.shareAskPlaylist.collectAsState()
+    val playlists by settingsViewModel.playlists.collectAsState()
     val audioQuality by settingsViewModel.audioDownloadQuality.collectAsState()
     val wifiOnlyDownload by settingsViewModel.wifiOnlyDownload.collectAsState()
     val downloadedCount by settingsViewModel.downloadedCount.collectAsState()
@@ -129,6 +147,9 @@ fun SettingsScreen(
     val isCloudSyncBusy by settingsViewModel.isCloudSyncBusy.collectAsState()
     val restoreResult by settingsViewModel.restoreResult.collectAsState()
     val pendingResolutionIntent by settingsViewModel.pendingResolutionIntent.collectAsState()
+    val driveQueueAutoSync by settingsViewModel.driveQueueAutoSync.collectAsState()
+    val lastQueueSyncAt by settingsViewModel.lastQueueSyncAt.collectAsState()
+    val queueSyncFeedback by settingsViewModel.queueSyncFeedback.collectAsState()
     val isYouTubeLoggedIn by settingsViewModel.isYouTubeLoggedIn.collectAsState()
     var showYouTubeLoginDialog by remember { mutableStateOf(false) }
 
@@ -149,6 +170,8 @@ fun SettingsScreen(
     var pendingOverlayEnable by remember { mutableStateOf(false) }
     var showSpeedDialog by remember { mutableStateOf(false) }
     var showQualityDialog by remember { mutableStateOf(false) }
+    var showOverlayModeDialog by remember { mutableStateOf(false) }
+    var showSharePlaylistDialog by remember { mutableStateOf(false) }
     var showClearDownloadsDialog by remember { mutableStateOf(false) }
     var showCleanupJunkDialog by remember { mutableStateOf(false) }
 
@@ -189,19 +212,20 @@ fun SettingsScreen(
             Spacer(modifier = Modifier.height(20.dp))
         }
 
-        // Section: Tiện ích & Cửa sổ nổi
+        // Section: Đảo Origin & Cửa sổ nổi
         item {
-            SettingsSectionTitle("Tiện ích & Cửa sổ nổi")
+            SettingsSectionTitle("Đảo Origin & Điều khiển nổi")
             Card(
                 colors = CardDefaults.cardColors(containerColor = DarkSurface),
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
+                val isOverlayActive = floatingBubbleEnabled || isBubbleActuallyRunning
                 SettingsSwitchRow(
                     icon = Icons.Rounded.BubbleChart,
-                    title = "Cửa sổ điều khiển nổi",
-                    subtitle = "Hiển thị nút nổi điều khiển phát nhạc nhanh trên mọi ứng dụng",
-                    checked = floatingBubbleEnabled || isBubbleActuallyRunning,
+                    title = "Đảo Origin / Điều khiển nổi",
+                    subtitle = "Hiển thị điều khiển nổi trên màn hình",
+                    checked = isOverlayActive,
                     onCheckedChange = { enabled ->
                         if (enabled) {
                             if (Settings.canDrawOverlays(context)) {
@@ -221,6 +245,124 @@ fun SettingsScreen(
                             PlayItFloatingBubbleService.stop(context)
                         }
                     }
+                )
+                if (isOverlayActive) {
+                    HorizontalDivider(color = DividerColor)
+                    SettingsClickableRow(
+                        icon = Icons.Rounded.Layers,
+                        title = "Kiểu hiển thị",
+                        subtitle = overlayDisplayMode.label,
+                        onClick = { showOverlayModeDialog = true }
+                    )
+                    if (overlayDisplayMode == OverlayDisplayMode.ORIGIN_ISLAND) {
+                        HorizontalDivider(color = DividerColor)
+                        SettingsSwitchRow(
+                            icon = Icons.Rounded.Preview,
+                            title = "Chỉ hiện khi thoát ứng dụng",
+                            subtitle = "Tự ẩn khi đang ở trong Play It",
+                            checked = islandOnlyInBackground,
+                            onCheckedChange = { enabled ->
+                                settingsViewModel.setIslandOnlyInBackground(enabled)
+                            }
+                        )
+                        HorizontalDivider(color = DividerColor)
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 12.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Tune,
+                                    contentDescription = null,
+                                    tint = OfflineGreen,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "Vị trí đỉnh màn hình",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = TextPrimary
+                                    )
+                                    Text(
+                                        text = "Cách mép trên ${islandTopOffsetDp}dp",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = TextSecondary
+                                    )
+                                }
+                                TextButton(onClick = {
+                                    PlayItFloatingBubbleService.start(context)
+                                    settingsViewModel.triggerOverlayPreview()
+                                }) {
+                                    Text("Xem thử", color = OfflineGreen, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                            Slider(
+                                value = islandTopOffsetDp.toFloat(),
+                                onValueChange = { value ->
+                                    PlayItFloatingBubbleService.start(context)
+                                    settingsViewModel.setIslandTopOffsetDp(value.toInt())
+                                },
+                                valueRange = 0f..48f,
+                                colors = SliderDefaults.colors(
+                                    thumbColor = OfflineGreen,
+                                    activeTrackColor = OfflineGreen,
+                                    inactiveTrackColor = DividerColor
+                                )
+                            )
+                        }
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(20.dp))
+        }
+
+        // Section: Chia sẻ nhanh từ YouTube / TikTok
+        item {
+            SettingsSectionTitle("Chia sẻ nhanh")
+            val targetPlaylistName = if (shareTargetPlaylistId > 0L) {
+                playlists.firstOrNull { it.id == shareTargetPlaylistId }?.name
+                    ?: ShareImportCoordinator.DEFAULT_SHARE_PLAYLIST_NAME
+            } else {
+                ShareImportCoordinator.DEFAULT_SHARE_PLAYLIST_NAME
+            }
+            Card(
+                colors = CardDefaults.cardColors(containerColor = DarkSurface),
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                SettingsClickableRow(
+                    icon = Icons.AutoMirrored.Rounded.PlaylistPlay,
+                    title = "Playlist nhận bài khi chia sẻ",
+                    subtitle = targetPlaylistName,
+                    onClick = { showSharePlaylistDialog = true }
+                )
+                HorizontalDivider(color = DividerColor)
+                SettingsSwitchRow(
+                    icon = Icons.Rounded.CloudSync,
+                    title = "Tự đồng bộ lên Google Drive",
+                    subtitle = "Sao lưu playlist sau khi chia sẻ",
+                    checked = shareAutoSyncDrive,
+                    onCheckedChange = { settingsViewModel.setShareAutoSyncDrive(it) }
+                )
+                HorizontalDivider(color = DividerColor)
+                SettingsSwitchRow(
+                    icon = Icons.Rounded.Share,
+                    title = "Hỏi chọn playlist trước khi lưu",
+                    subtitle = "Tắt để lưu ngầm tức thì",
+                    checked = shareAskPlaylist,
+                    onCheckedChange = { settingsViewModel.setShareAskPlaylist(it) }
+                )
+                HorizontalDivider(color = DividerColor)
+                SettingsSwitchRow(
+                    icon = Icons.Rounded.Download,
+                    title = "Tự tải ngoại tuyến khi chia sẻ",
+                    subtitle = "Tự tải nhạc về máy khi chia sẻ",
+                    checked = shareAutoDownload,
+                    onCheckedChange = { settingsViewModel.setShareAutoDownload(it) }
                 )
             }
             Spacer(modifier = Modifier.height(20.dp))
@@ -244,7 +386,7 @@ fun SettingsScreen(
                 SettingsSwitchRow(
                     icon = Icons.Rounded.Wifi,
                     title = "Chỉ tải nhạc khi có Wi-Fi",
-                    subtitle = "Tiết kiệm dung lượng 4G/5G khi tải bài hát hoặc playlist",
+                    subtitle = "Không tải qua 4G/5G",
                     checked = wifiOnlyDownload,
                     onCheckedChange = { settingsViewModel.setWifiOnlyDownload(it) }
                 )
@@ -299,7 +441,7 @@ fun SettingsScreen(
                         }
                     }.joinToString(" • ")
                 } else {
-                    "Bộ nhớ sạch • Không có bài ẩn hay tệp rác"
+                    "Bộ nhớ sạch"
                 }
                 Row(
                     modifier = Modifier
@@ -355,11 +497,17 @@ fun SettingsScreen(
             GoogleAccountUnifiedCard(
                 googleAccount = googleAccount,
                 lastCloudSyncAt = lastCloudSyncAt,
+                lastQueueSyncAt = lastQueueSyncAt,
+                driveQueueAutoSync = driveQueueAutoSync,
+                queueSyncFeedback = queueSyncFeedback,
                 isCloudSyncBusy = isCloudSyncBusy,
                 isYouTubeLoggedIn = isYouTubeLoggedIn,
                 onSignInGoogle = { settingsViewModel.signInWithGoogle(context) },
                 onBackupToDrive = { settingsViewModel.backupToGoogleDrive(context) },
                 onRestoreFromDrive = { settingsViewModel.restoreFromGoogleDrive(context) },
+                onSyncQueueFromDrive = { settingsViewModel.syncQueueFromGoogleDrive(context) },
+                onToggleDriveQueueAutoSync = { settingsViewModel.setDriveQueueAutoSync(it) },
+                onDismissQueueSyncFeedback = { settingsViewModel.dismissQueueSyncFeedback() },
                 onConnectYouTube = { showYouTubeLoginDialog = true },
                 onDisconnectYouTube = {
                     clearYouTubeWebViewCookies()
@@ -406,7 +554,7 @@ fun SettingsScreen(
                 SettingsSwitchRow(
                     icon = Icons.Rounded.Headphones,
                     title = "Tự dừng khi ngắt tai nghe",
-                    subtitle = "Tạm dừng tức thì khi rút tai nghe hoặc ngắt kết nối Bluetooth",
+                    subtitle = "Dừng khi rút tai nghe hoặc ngắt Bluetooth",
                     checked = pauseOnHeadphoneDisconnect,
                     onCheckedChange = { settingsViewModel.setPauseOnHeadphoneDisconnect(it) }
                 )
@@ -414,7 +562,7 @@ fun SettingsScreen(
                 SettingsSwitchRow(
                     icon = Icons.Rounded.Bedtime,
                     title = "Giảm dần âm lượng khi hẹn giờ tắt",
-                    subtitle = "Nhạt dần âm lượng trong 60 giây cuối trước khi dừng phát",
+                    subtitle = "Nhạt dần trong 60 giây cuối",
                     checked = sleepTimerFading,
                     onCheckedChange = { settingsViewModel.setSleepTimerFading(it) }
                 )
@@ -433,7 +581,7 @@ fun SettingsScreen(
                 SettingsClickableRow(
                     icon = Icons.Rounded.Info,
                     title = "Về Play It",
-                    subtitle = "Phiên bản 1.0.0 • Triết lý thiết kế & Chính sách",
+                    subtitle = "Phiên bản 1.0.0",
                     onClick = onNavigateToAbout
                 )
             }
@@ -506,6 +654,143 @@ fun SettingsScreen(
                 showQualityDialog = false
             },
             onDismiss = { showQualityDialog = false }
+        )
+    }
+
+    if (showOverlayModeDialog) {
+        AlertDialog(
+            onDismissRequest = { showOverlayModeDialog = false },
+            title = { Text("Chọn kiểu điều khiển nổi", color = TextPrimary) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OverlayDisplayMode.entries.forEach { mode ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .clickable {
+                                    settingsViewModel.setOverlayDisplayMode(mode)
+                                    PlayItFloatingBubbleService.start(context)
+                                    showOverlayModeDialog = false
+                                }
+                                .padding(horizontal = 8.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(
+                                selected = overlayDisplayMode == mode,
+                                onClick = {
+                                    settingsViewModel.setOverlayDisplayMode(mode)
+                                    PlayItFloatingBubbleService.start(context)
+                                    showOverlayModeDialog = false
+                                },
+                                colors = RadioButtonDefaults.colors(
+                                    selectedColor = OfflineGreen,
+                                    unselectedColor = TextSecondary
+                                )
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = mode.label,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = TextPrimary
+                                )
+                                Text(
+                                    text = mode.description,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = TextSecondary
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showOverlayModeDialog = false }) {
+                    Text("Đóng", color = OfflineGreen)
+                }
+            },
+            containerColor = DarkSurfaceVariant
+        )
+    }
+
+    if (showSharePlaylistDialog) {
+        AlertDialog(
+            onDismissRequest = { showSharePlaylistDialog = false },
+            title = { Text("Playlist nhận link chia sẻ", color = TextPrimary) },
+            text = {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .then(if (playlists.size > 5) Modifier.height(280.dp) else Modifier),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    item {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .clickable {
+                                    settingsViewModel.setShareTargetPlaylistId(-1L)
+                                    showSharePlaylistDialog = false
+                                }
+                                .padding(horizontal = 8.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(
+                                selected = shareTargetPlaylistId <= 0L,
+                                onClick = {
+                                    settingsViewModel.setShareTargetPlaylistId(-1L)
+                                    showSharePlaylistDialog = false
+                                },
+                                colors = RadioButtonDefaults.colors(selectedColor = OfflineGreen)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = ShareImportCoordinator.DEFAULT_SHARE_PLAYLIST_NAME,
+                                color = TextPrimary
+                            )
+                        }
+                    }
+                    playlists.forEach { playlist ->
+                        item(key = playlist.id) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .clickable {
+                                        settingsViewModel.setShareTargetPlaylistId(playlist.id)
+                                        showSharePlaylistDialog = false
+                                    }
+                                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                RadioButton(
+                                    selected = shareTargetPlaylistId == playlist.id,
+                                    onClick = {
+                                        settingsViewModel.setShareTargetPlaylistId(playlist.id)
+                                        showSharePlaylistDialog = false
+                                    },
+                                    colors = RadioButtonDefaults.colors(selectedColor = OfflineGreen)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = "${playlist.name} (${playlist.trackCount} bài)",
+                                    color = TextPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showSharePlaylistDialog = false }) {
+                    Text("Đóng", color = OfflineGreen)
+                }
+            },
+            containerColor = DarkSurfaceVariant
         )
     }
 
@@ -599,9 +884,9 @@ private fun AudioQualitySelectionDialog(
                 AudioQuality.entries.forEach { quality ->
                     val selected = quality == currentQuality
                     val description = when (quality) {
-                        AudioQuality.ULTRA_LIGHT -> "~1.2–1.8 MB/bài • Khuyên dùng cho tải siêu nhanh & tiết kiệm bộ nhớ"
-                        AudioQuality.MEDIUM_128K -> "Cân bằng dung lượng & độ chi tiết âm thanh"
-                        AudioQuality.HIGH_BEST -> "Chất lượng tối đa từ YouTube Audio"
+                        AudioQuality.ULTRA_LIGHT -> "~1.2–1.8 MB/bài • Tải nhanh nhất"
+                        AudioQuality.MEDIUM_128K -> "Cân bằng dung lượng & chất lượng"
+                        AudioQuality.HIGH_BEST -> "Chất lượng tối đa"
                     }
                     Row(
                         modifier = Modifier
@@ -671,11 +956,17 @@ private fun AudioQualitySelectionDialog(
 private fun GoogleAccountUnifiedCard(
     googleAccount: GoogleAccountInfo?,
     lastCloudSyncAt: Long,
+    lastQueueSyncAt: Long,
+    driveQueueAutoSync: Boolean,
+    queueSyncFeedback: String?,
     isCloudSyncBusy: Boolean,
     isYouTubeLoggedIn: Boolean,
     onSignInGoogle: () -> Unit,
     onBackupToDrive: () -> Unit,
     onRestoreFromDrive: () -> Unit,
+    onSyncQueueFromDrive: () -> Unit,
+    onToggleDriveQueueAutoSync: (Boolean) -> Unit,
+    onDismissQueueSyncFeedback: () -> Unit,
     onConnectYouTube: () -> Unit,
     onDisconnectYouTube: () -> Unit,
     onSignOutAll: () -> Unit
@@ -712,7 +1003,7 @@ private fun GoogleAccountUnifiedCard(
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = "Sao lưu Playlist lên Google Drive riêng và kích hoạt phiên YouTube dùng chung một tài khoản.",
+                            text = "Sao lưu Drive và đồng bộ YouTube.",
                             style = MaterialTheme.typography.bodySmall,
                             color = TextSecondary,
                             lineHeight = 16.sp
@@ -994,6 +1285,78 @@ private fun GoogleAccountUnifiedCard(
                         )
                     }
                 }
+
+                HorizontalDivider(color = DividerColor)
+
+                val queueSyncSuffix = if (lastQueueSyncAt > 0L) {
+                    val formatted = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
+                        .format(Date(lastQueueSyncAt))
+                    "Đồng bộ hàng đợi: $formatted"
+                } else {
+                    "Chưa đồng bộ hàng đợi"
+                }
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onToggleDriveQueueAutoSync(!driveQueueAutoSync) }
+                        .padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Tự đồng bộ hàng đợi khi mở app",
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = TextPrimary
+                        )
+                        Text(
+                            text = "Thêm bài từ Drive vào playlist",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextSecondary
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Switch(
+                        checked = driveQueueAutoSync,
+                        onCheckedChange = onToggleDriveQueueAutoSync,
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Color.Black,
+                            checkedTrackColor = OfflineGreen,
+                            uncheckedThumbColor = TextSecondary,
+                            uncheckedTrackColor = DividerColor
+                        )
+                    )
+                }
+
+                OutlinedButton(
+                    onClick = onSyncQueueFromDrive,
+                    enabled = actionsEnabled,
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.CloudSync,
+                        contentDescription = null,
+                        tint = OfflineGreen,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "Đồng bộ hàng đợi",
+                        color = TextPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                Text(
+                    text = queueSyncFeedback ?: queueSyncSuffix,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (queueSyncFeedback != null) OfflineGreen else TextSecondary,
+                    modifier = Modifier.clickable(enabled = queueSyncFeedback != null) {
+                        onDismissQueueSyncFeedback()
+                    }
+                )
             }
         }
     }

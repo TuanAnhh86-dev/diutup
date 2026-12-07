@@ -5,6 +5,7 @@ import com.halo.player.domain.repository.AudioRepository;
 import com.halo.player.domain.repository.HistoryRepository;
 import com.halo.player.domain.usecase.ImportYouTubePlaylistUseCase;
 import com.halo.player.download.OfflineDownloadManager;
+import com.halo.player.integration.tiktok.TikTokAudioExtractor;
 import com.halo.player.integration.youtube.ClipboardLinkState;
 import com.halo.player.integration.youtube.YouTubeStreamExtractor;
 import dagger.internal.DaggerGenerated;
@@ -37,6 +38,8 @@ public final class HomeViewModel_Factory implements Factory<HomeViewModel> {
 
   private final Provider<YouTubeStreamExtractor> youTubeStreamExtractorProvider;
 
+  private final Provider<TikTokAudioExtractor> tikTokAudioExtractorProvider;
+
   private final Provider<OfflineDownloadManager> offlineDownloadManagerProvider;
 
   private final Provider<ImportYouTubePlaylistUseCase> importYouTubePlaylistUseCaseProvider;
@@ -48,6 +51,7 @@ public final class HomeViewModel_Factory implements Factory<HomeViewModel> {
   public HomeViewModel_Factory(Provider<AudioRepository> audioRepositoryProvider,
       Provider<HistoryRepository> historyRepositoryProvider,
       Provider<YouTubeStreamExtractor> youTubeStreamExtractorProvider,
+      Provider<TikTokAudioExtractor> tikTokAudioExtractorProvider,
       Provider<OfflineDownloadManager> offlineDownloadManagerProvider,
       Provider<ImportYouTubePlaylistUseCase> importYouTubePlaylistUseCaseProvider,
       Provider<HaloPreferences> preferencesProvider,
@@ -55,6 +59,7 @@ public final class HomeViewModel_Factory implements Factory<HomeViewModel> {
     this.audioRepositoryProvider = audioRepositoryProvider;
     this.historyRepositoryProvider = historyRepositoryProvider;
     this.youTubeStreamExtractorProvider = youTubeStreamExtractorProvider;
+    this.tikTokAudioExtractorProvider = tikTokAudioExtractorProvider;
     this.offlineDownloadManagerProvider = offlineDownloadManagerProvider;
     this.importYouTubePlaylistUseCaseProvider = importYouTubePlaylistUseCaseProvider;
     this.preferencesProvider = preferencesProvider;
@@ -63,24 +68,25 @@ public final class HomeViewModel_Factory implements Factory<HomeViewModel> {
 
   @Override
   public HomeViewModel get() {
-    return newInstance(audioRepositoryProvider.get(), historyRepositoryProvider.get(), youTubeStreamExtractorProvider.get(), offlineDownloadManagerProvider.get(), importYouTubePlaylistUseCaseProvider.get(), preferencesProvider.get(), clipboardLinkStateProvider.get());
+    return newInstance(audioRepositoryProvider.get(), historyRepositoryProvider.get(), youTubeStreamExtractorProvider.get(), tikTokAudioExtractorProvider.get(), offlineDownloadManagerProvider.get(), importYouTubePlaylistUseCaseProvider.get(), preferencesProvider.get(), clipboardLinkStateProvider.get());
   }
 
   public static HomeViewModel_Factory create(Provider<AudioRepository> audioRepositoryProvider,
       Provider<HistoryRepository> historyRepositoryProvider,
       Provider<YouTubeStreamExtractor> youTubeStreamExtractorProvider,
+      Provider<TikTokAudioExtractor> tikTokAudioExtractorProvider,
       Provider<OfflineDownloadManager> offlineDownloadManagerProvider,
       Provider<ImportYouTubePlaylistUseCase> importYouTubePlaylistUseCaseProvider,
       Provider<HaloPreferences> preferencesProvider,
       Provider<ClipboardLinkState> clipboardLinkStateProvider) {
-    return new HomeViewModel_Factory(audioRepositoryProvider, historyRepositoryProvider, youTubeStreamExtractorProvider, offlineDownloadManagerProvider, importYouTubePlaylistUseCaseProvider, preferencesProvider, clipboardLinkStateProvider);
+    return new HomeViewModel_Factory(audioRepositoryProvider, historyRepositoryProvider, youTubeStreamExtractorProvider, tikTokAudioExtractorProvider, offlineDownloadManagerProvider, importYouTubePlaylistUseCaseProvider, preferencesProvider, clipboardLinkStateProvider);
   }
 
   public static HomeViewModel newInstance(AudioRepository audioRepository,
       HistoryRepository historyRepository, YouTubeStreamExtractor youTubeStreamExtractor,
-      OfflineDownloadManager offlineDownloadManager,
+      TikTokAudioExtractor tikTokAudioExtractor, OfflineDownloadManager offlineDownloadManager,
       ImportYouTubePlaylistUseCase importYouTubePlaylistUseCase, HaloPreferences preferences,
       ClipboardLinkState clipboardLinkState) {
-    return new HomeViewModel(audioRepository, historyRepository, youTubeStreamExtractor, offlineDownloadManager, importYouTubePlaylistUseCase, preferences, clipboardLinkState);
+    return new HomeViewModel(audioRepository, historyRepository, youTubeStreamExtractor, tikTokAudioExtractor, offlineDownloadManager, importYouTubePlaylistUseCase, preferences, clipboardLinkState);
   }
 }

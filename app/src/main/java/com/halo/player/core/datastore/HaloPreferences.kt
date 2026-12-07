@@ -13,6 +13,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import com.halo.player.core.backup.BackupSettings
 import com.halo.player.core.backup.cloud.GoogleAccountInfo
 import com.halo.player.domain.model.AudioQuality
+import com.halo.player.domain.model.OverlayDisplayMode
 import com.halo.player.integration.youtube.YouTubeAuthHeaderProvider
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
@@ -34,6 +35,9 @@ class HaloPreferences @Inject constructor(
         val KEY_PAUSE_ON_HEADPHONE_DISCONNECT = booleanPreferencesKey("pause_on_headphone_disconnect")
         val KEY_SLEEP_TIMER_FADING = booleanPreferencesKey("sleep_timer_fading")
         val KEY_FLOATING_BUBBLE_ENABLED = booleanPreferencesKey("floating_bubble_enabled")
+        val KEY_OVERLAY_DISPLAY_MODE = stringPreferencesKey("overlay_display_mode")
+        val KEY_ISLAND_TOP_OFFSET_DP = intPreferencesKey("island_top_offset_dp")
+        val KEY_ISLAND_ONLY_IN_BACKGROUND = booleanPreferencesKey("island_only_in_background")
         val KEY_AUDIO_DOWNLOAD_QUALITY = stringPreferencesKey("audio_download_quality")
         val KEY_WIFI_ONLY_DOWNLOAD = booleanPreferencesKey("wifi_only_download")
         val KEY_GOOGLE_ACCOUNT_EMAIL = stringPreferencesKey("google_account_email")
@@ -42,6 +46,12 @@ class HaloPreferences @Inject constructor(
         val KEY_LAST_CLOUD_SYNC_AT = longPreferencesKey("last_cloud_sync_at")
         val KEY_YOUTUBE_COOKIE = stringPreferencesKey("youtube_cookie")
         val KEY_YOUTUBE_VISITOR_DATA = stringPreferencesKey("youtube_visitor_data")
+        val KEY_SHARE_TARGET_PLAYLIST_ID = longPreferencesKey("share_target_playlist_id")
+        val KEY_SHARE_AUTO_SYNC_DRIVE = booleanPreferencesKey("share_auto_sync_drive")
+        val KEY_SHARE_AUTO_DOWNLOAD = booleanPreferencesKey("share_auto_download")
+        val KEY_SHARE_ASK_PLAYLIST = booleanPreferencesKey("share_ask_playlist")
+        val KEY_DRIVE_QUEUE_AUTO_SYNC = booleanPreferencesKey("drive_queue_auto_sync")
+        val KEY_LAST_QUEUE_SYNC_AT = longPreferencesKey("last_queue_sync_at")
     }
 
     val seekIntervalFlow: Flow<Int> = context.dataStore.data.map { preferences ->
@@ -62,6 +72,45 @@ class HaloPreferences @Inject constructor(
 
     val floatingBubbleEnabledFlow: Flow<Boolean> = context.dataStore.data.map { preferences ->
         preferences[KEY_FLOATING_BUBBLE_ENABLED] ?: false
+    }
+
+    val overlayDisplayModeFlow: Flow<OverlayDisplayMode> = context.dataStore.data.map { preferences ->
+        val raw = preferences[KEY_OVERLAY_DISPLAY_MODE]
+        runCatching {
+            if (raw.isNullOrBlank()) OverlayDisplayMode.ORIGIN_ISLAND else OverlayDisplayMode.valueOf(raw)
+        }.getOrDefault(OverlayDisplayMode.ORIGIN_ISLAND)
+    }
+
+    val islandTopOffsetDpFlow: Flow<Int> = context.dataStore.data.map { preferences ->
+        (preferences[KEY_ISLAND_TOP_OFFSET_DP] ?: 6).coerceIn(0, 48)
+    }
+
+    val islandOnlyInBackgroundFlow: Flow<Boolean> = context.dataStore.data.map { preferences ->
+        preferences[KEY_ISLAND_ONLY_IN_BACKGROUND] ?: true
+    }
+
+    val shareTargetPlaylistIdFlow: Flow<Long> = context.dataStore.data.map { preferences ->
+        preferences[KEY_SHARE_TARGET_PLAYLIST_ID] ?: -1L
+    }
+
+    val shareAutoSyncDriveFlow: Flow<Boolean> = context.dataStore.data.map { preferences ->
+        preferences[KEY_SHARE_AUTO_SYNC_DRIVE] ?: true
+    }
+
+    val shareAutoDownloadFlow: Flow<Boolean> = context.dataStore.data.map { preferences ->
+        preferences[KEY_SHARE_AUTO_DOWNLOAD] ?: false
+    }
+
+    val shareAskPlaylistFlow: Flow<Boolean> = context.dataStore.data.map { preferences ->
+        preferences[KEY_SHARE_ASK_PLAYLIST] ?: false
+    }
+
+    val driveQueueAutoSyncFlow: Flow<Boolean> = context.dataStore.data.map { preferences ->
+        preferences[KEY_DRIVE_QUEUE_AUTO_SYNC] ?: true
+    }
+
+    val lastQueueSyncAtFlow: Flow<Long> = context.dataStore.data.map { preferences ->
+        preferences[KEY_LAST_QUEUE_SYNC_AT] ?: 0L
     }
 
     val audioDownloadQualityFlow: Flow<AudioQuality> = context.dataStore.data.map { preferences ->
@@ -130,6 +179,64 @@ class HaloPreferences @Inject constructor(
     suspend fun setFloatingBubbleEnabled(enabled: Boolean) {
         context.dataStore.edit { preferences ->
             preferences[KEY_FLOATING_BUBBLE_ENABLED] = enabled
+        }
+    }
+
+    suspend fun setOverlayDisplayMode(mode: OverlayDisplayMode) {
+        context.dataStore.edit { preferences ->
+            preferences[KEY_OVERLAY_DISPLAY_MODE] = mode.name
+        }
+    }
+
+    suspend fun setIslandTopOffsetDp(offsetDp: Int) {
+        context.dataStore.edit { preferences ->
+            preferences[KEY_ISLAND_TOP_OFFSET_DP] = offsetDp.coerceIn(0, 48)
+        }
+    }
+
+    suspend fun setIslandOnlyInBackground(onlyInBackground: Boolean) {
+        context.dataStore.edit { preferences ->
+            preferences[KEY_ISLAND_ONLY_IN_BACKGROUND] = onlyInBackground
+        }
+    }
+
+    suspend fun setShareTargetPlaylistId(playlistId: Long) {
+        context.dataStore.edit { preferences ->
+            preferences[KEY_SHARE_TARGET_PLAYLIST_ID] = playlistId
+        }
+    }
+
+    suspend fun setShareAutoSyncDrive(enabled: Boolean) {
+        context.dataStore.edit { preferences ->
+            preferences[KEY_SHARE_AUTO_SYNC_DRIVE] = enabled
+        }
+    }
+
+    suspend fun setShareAutoDownload(enabled: Boolean) {
+        context.dataStore.edit { preferences ->
+            preferences[KEY_SHARE_AUTO_DOWNLOAD] = enabled
+        }
+    }
+
+    suspend fun setShareAskPlaylist(ask: Boolean) {
+        context.dataStore.edit { preferences ->
+            preferences[KEY_SHARE_ASK_PLAYLIST] = ask
+        }
+    }
+
+    suspend fun setDriveQueueAutoSync(enabled: Boolean) {
+        context.dataStore.edit { preferences ->
+            preferences[KEY_DRIVE_QUEUE_AUTO_SYNC] = enabled
+        }
+    }
+
+    suspend fun setLastQueueSyncAt(timestampMs: Long) {
+        context.dataStore.edit { preferences ->
+            if (timestampMs <= 0L) {
+                preferences.remove(KEY_LAST_QUEUE_SYNC_AT)
+            } else {
+                preferences[KEY_LAST_QUEUE_SYNC_AT] = timestampMs
+            }
         }
     }
 

@@ -1,5 +1,6 @@
 package com.halo.player.domain.usecase
 
+import com.halo.player.domain.model.MergePlaylistsResult
 import com.halo.player.domain.model.Playlist
 import com.halo.player.domain.model.Track
 import com.halo.player.domain.repository.PlaylistRepository
@@ -13,6 +14,12 @@ class PlaylistUseCases @Inject constructor(
 
     fun getPlaylistById(playlistId: Long): Flow<Playlist?> =
         playlistRepository.getPlaylistById(playlistId)
+
+    suspend fun getPlaylistByIdSync(playlistId: Long): Playlist? =
+        playlistRepository.getPlaylistByIdSync(playlistId)
+
+    suspend fun getOrCreatePlaylistByName(name: String): Playlist? =
+        playlistRepository.getOrCreatePlaylistByName(name)
 
     suspend fun createPlaylist(name: String): Long = playlistRepository.createPlaylist(name)
 
@@ -29,6 +36,13 @@ class PlaylistUseCases @Inject constructor(
 
     suspend fun reorderPlaylistTracks(playlistId: Long, orderedTrackIds: List<String>) =
         playlistRepository.reorderPlaylistTracks(playlistId, orderedTrackIds)
+
+    suspend fun mergePlaylists(
+        sourcePlaylistId: Long,
+        targetPlaylistId: Long,
+        deleteSource: Boolean = true
+    ): MergePlaylistsResult =
+        playlistRepository.mergePlaylists(sourcePlaylistId, targetPlaylistId, deleteSource)
 
     fun getTracksForPlaylist(playlistId: Long): Flow<List<Track>> =
         playlistRepository.getTracksForPlaylist(playlistId)

@@ -59,6 +59,7 @@ import coil.compose.AsyncImage
 import com.halo.player.domain.model.DownloadStatus
 import com.halo.player.domain.model.Track
 import com.halo.player.domain.model.YouTubeItem
+import com.halo.player.integration.tiktok.TikTokUrlParser
 import com.halo.player.integration.youtube.YouTubeUrlParser
 import com.halo.player.ui.components.DownloadActionIcon
 import com.halo.player.ui.components.TrackItem
@@ -70,6 +71,7 @@ import com.halo.player.ui.theme.DarkBackground
 import com.halo.player.ui.theme.DarkSurface
 import com.halo.player.ui.theme.DarkSurfaceVariant
 import com.halo.player.ui.theme.DividerColor
+import com.halo.player.ui.theme.ErrorColor
 import com.halo.player.ui.theme.OfflineGreen
 import com.halo.player.ui.theme.TextPrimary
 import com.halo.player.ui.theme.TextSecondary
@@ -87,6 +89,7 @@ fun SearchScreen(
     val youtubeItems by searchViewModel.youtubeItems.collectAsState()
     val isSearchingYouTube by searchViewModel.isSearchingYouTube.collectAsState()
     val trackStatesById by searchViewModel.trackStatesById.collectAsState()
+    val urlResolveError by searchViewModel.urlResolveError.collectAsState()
 
     var directUrlInput by remember { mutableStateOf("") }
     var isResolving by remember { mutableStateOf(false) }
@@ -116,7 +119,7 @@ fun SearchScreen(
                     textStyle = MaterialTheme.typography.bodyLarge.copy(color = TextPrimary),
                     placeholder = {
                         Text(
-                            text = "Tìm bài hát YouTube hoặc trên máy...",
+                            text = "Tìm bài hát YouTube, dán link TikTok hoặc nhạc trên máy...",
                             color = TextSecondary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -142,7 +145,38 @@ fun SearchScreen(
                     },
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = {
-                        searchViewModel.searchYouTube(searchQuery)
+                        val trimmedQuery = searchQuery.trim()
+                        if (TikTokUrlParser.isTikTokUrl(trimmedQuery)) {
+                            isResolving = true
+                            searchViewModel.resolveTikTokInput(trimmedQuery) { track ->
+                                isResolving = false
+                                if (track != null) {
+                                    searchViewModel.updateQuery("")
+                                    playbackViewModel.playTrack(track)
+                                    onNavigateToPlayer()
+                                }
+                            }
+                        } else if (YouTubeUrlParser.isYouTubeUrl(trimmedQuery)) {
+                            isResolving = true
+                            searchViewModel.resolveYouTubeInput(
+                                urlOrId = trimmedQuery,
+                                onTrackResolved = { track ->
+                                    isResolving = false
+                                    if (track != null) {
+                                        searchViewModel.updateQuery("")
+                                        playbackViewModel.playTrack(track)
+                                        onNavigateToPlayer()
+                                    }
+                                },
+                                onPlaylistImported = { playlistId, _, _ ->
+                                    isResolving = false
+                                    searchViewModel.updateQuery("")
+                                    onOpenPlaylist(playlistId)
+                                }
+                            )
+                        } else {
+                            searchViewModel.searchYouTube(trimmedQuery)
+                        }
                     }),
                     singleLine = true,
                     maxLines = 1,
@@ -182,7 +216,7 @@ fun SearchScreen(
                         Icon(Icons.Rounded.AddLink, contentDescription = null, tint = OfflineGreen)
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Phát từ link YouTube / URL Audio",
+                            text = "Phát từ link YouTube / TikTok / Audio",
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
                             color = TextPrimary
                         )
@@ -190,14 +224,17 @@ fun SearchScreen(
                     Spacer(modifier = Modifier.height(10.dp))
                     OutlinedTextField(
                         value = directUrlInput,
-                        onValueChange = { directUrlInput = it },
+                        onValueChange = {
+                            directUrlInput = it
+                            if (urlResolveError != null) searchViewModel.clearUrlResolveError()
+                        },
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 52.dp),
                         textStyle = MaterialTheme.typography.bodyLarge.copy(color = TextPrimary),
                         placeholder = {
                             Text(
-                                text = "https://youtu.be/... hoặc link playlist/mp3",
+                                text = "https://youtu.be/..., vt.tiktok.com/... hoặc mp3",
                                 color = TextSecondary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -216,33 +253,56 @@ fun SearchScreen(
                             unfocusedTextColor = TextPrimary
                         )
                     )
+                    urlResolveError?.takeIf { it.isNotBlank() }?.let { errMsg ->
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = errMsg,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ErrorColor
+                        )
+                    }
                     Spacer(modifier = Modifier.height(10.dp))
                     Button(
                         onClick = {
-                            if (directUrlInput.isNotBlank()) {
-                                if (YouTubeUrlParser.isYouTubeUrl(directUrlInput)) {
-                                    isResolving = true
-                                    searchViewModel.resolveYouTubeInput(
-                                        urlOrId = directUrlInput,
-                                        onTrackResolved = { track ->
+                            val trimmedUrl = directUrlInput.trim()
+                            if (trimmedUrl.isNotBlank()) {
+                                when {
+                                    TikTokUrlParser.isTikTokUrl(trimmedUrl) -> {
+                                        isResolving = true
+                                        searchViewModel.resolveTikTokInput(trimmedUrl) { track ->
                                             isResolving = false
                                             if (track != null) {
                                                 directUrlInput = ""
                                                 playbackViewModel.playTrack(track)
                                                 onNavigateToPlayer()
                                             }
-                                        },
-                                        onPlaylistImported = { playlistId, _, _ ->
-                                            isResolving = false
-                                            directUrlInput = ""
-                                            onOpenPlaylist(playlistId)
                                         }
-                                    )
-                                } else {
-                                    searchViewModel.addDirectAudioUrl(directUrlInput) { newTrack ->
-                                        directUrlInput = ""
-                                        playbackViewModel.playTrack(newTrack)
-                                        onNavigateToPlayer()
+                                    }
+                                    YouTubeUrlParser.isYouTubeUrl(trimmedUrl) -> {
+                                        isResolving = true
+                                        searchViewModel.resolveYouTubeInput(
+                                            urlOrId = trimmedUrl,
+                                            onTrackResolved = { track ->
+                                                isResolving = false
+                                                if (track != null) {
+                                                    directUrlInput = ""
+                                                    playbackViewModel.playTrack(track)
+                                                    onNavigateToPlayer()
+                                                }
+                                            },
+                                            onPlaylistImported = { playlistId, _, _ ->
+                                                isResolving = false
+                                                directUrlInput = ""
+                                                onOpenPlaylist(playlistId)
+                                            }
+                                        )
+                                    }
+                                    else -> {
+                                        searchViewModel.addDirectAudioUrl(trimmedUrl) { newTrack ->
+                                            directUrlInput = ""
+                                            playbackViewModel.playTrack(newTrack)
+                                            onNavigateToPlayer()
+                                        }
                                     }
                                 }
                             }
@@ -288,7 +348,9 @@ fun SearchScreen(
                     onDownloadClick = {
                         when (track.downloadStatus) {
                             DownloadStatus.QUEUED, DownloadStatus.DOWNLOADING ->
-                                searchViewModel.cancelDownload(track.id)
+                                searchViewModel.pauseDownload(track.id)
+                            DownloadStatus.PAUSED ->
+                                searchViewModel.resumeDownload(track)
                             DownloadStatus.DOWNLOADED -> Unit
                             else -> searchViewModel.downloadTrack(track)
                         }
@@ -301,6 +363,8 @@ fun SearchScreen(
                             track = track,
                             onDismiss = { showSavedMenu = false },
                             onAddToPlaylist = { onAddToPlaylist(track) },
+                            onDownload = { searchViewModel.resumeDownload(track) },
+                            onCancelPartialDownload = { searchViewModel.cancelDownload(track.id) },
                             onDeleteDownload = { searchViewModel.deleteDownloadedTrack(track.id) }
                         )
                     }
@@ -385,7 +449,9 @@ fun SearchScreen(
                     onClick = {
                         when (savedState?.downloadStatus) {
                             DownloadStatus.QUEUED, DownloadStatus.DOWNLOADING ->
-                                searchViewModel.cancelDownload(ytItem.videoId)
+                                searchViewModel.pauseDownload(ytItem.videoId)
+                            DownloadStatus.PAUSED ->
+                                searchViewModel.resumeDownload(trackForAction)
                             DownloadStatus.DOWNLOADED -> Unit
                             else -> searchViewModel.downloadYouTubeItem(ytItem)
                         }
@@ -395,6 +461,14 @@ fun SearchScreen(
                 TrackOptionsMenuButton(
                     track = trackForAction,
                     onAddToPlaylist = { onAddToPlaylist(trackForAction) },
+                    onDownload = if (!trackForAction.hasOfflineCopy) {
+                        { searchViewModel.resumeDownload(trackForAction) }
+                    } else {
+                        null
+                    },
+                    onCancelPartialDownload = {
+                        searchViewModel.cancelDownload(trackForAction.id)
+                    },
                     onDeleteDownload = if (trackForAction.hasOfflineCopy) {
                         { searchViewModel.deleteDownloadedTrack(trackForAction.id) }
                     } else {

@@ -26,5 +26,6 @@ interface PlaybackRepository {
     fun movePlaylistTrackInQueue(movedTrackId: String, orderedPlaylistTrackIds: List<String>) {}
     fun removeTrackFromQueue(trackId: String) {}
     fun retryCurrentTrack() {}
+    fun resyncSessionState() {}
     fun stop()
 }

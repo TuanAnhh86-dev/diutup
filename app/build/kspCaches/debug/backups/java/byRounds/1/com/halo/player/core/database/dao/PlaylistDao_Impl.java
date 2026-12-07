@@ -16,6 +16,7 @@ import androidx.sqlite.db.SupportSQLiteStatement;
 import com.halo.player.core.database.entity.PlaylistEntity;
 import com.halo.player.core.database.entity.PlaylistTrackCrossRef;
 import com.halo.player.core.database.entity.TrackEntity;
+import com.halo.player.domain.model.MergePlaylistsResult;
 import java.lang.Class;
 import java.lang.Exception;
 import java.lang.Integer;
@@ -148,6 +149,12 @@ public final class PlaylistDao_Impl implements PlaylistDao {
   public Object reorderPlaylistTracks(final long playlistId, final List<String> orderedTrackIds,
       final Continuation<? super Unit> $completion) {
     return RoomDatabaseKt.withTransaction(__db, (__cont) -> PlaylistDao.DefaultImpls.reorderPlaylistTracks(PlaylistDao_Impl.this, playlistId, orderedTrackIds, __cont), $completion);
+  }
+
+  @Override
+  public Object mergePlaylists(final long sourcePlaylistId, final long targetPlaylistId,
+      final boolean deleteSource, final Continuation<? super MergePlaylistsResult> $completion) {
+    return RoomDatabaseKt.withTransaction(__db, (__cont) -> PlaylistDao.DefaultImpls.mergePlaylists(PlaylistDao_Impl.this, sourcePlaylistId, targetPlaylistId, deleteSource, __cont), $completion);
   }
 
   @Override
@@ -403,6 +410,8 @@ public final class PlaylistDao_Impl implements PlaylistDao {
           final int _cursorIndexOfDownloadStatus = CursorUtil.getColumnIndexOrThrow(_cursor, "downloadStatus");
           final int _cursorIndexOfDownloadProgress = CursorUtil.getColumnIndexOrThrow(_cursor, "downloadProgress");
           final int _cursorIndexOfFileSizeBytes = CursorUtil.getColumnIndexOrThrow(_cursor, "fileSizeBytes");
+          final int _cursorIndexOfDownloadedBytes = CursorUtil.getColumnIndexOrThrow(_cursor, "downloadedBytes");
+          final int _cursorIndexOfTotalBytes = CursorUtil.getColumnIndexOrThrow(_cursor, "totalBytes");
           final List<TrackEntity> _result = new ArrayList<TrackEntity>(_cursor.getCount());
           while (_cursor.moveToNext()) {
             final TrackEntity _item;
@@ -444,7 +453,11 @@ public final class PlaylistDao_Impl implements PlaylistDao {
             _tmpDownloadProgress = _cursor.getInt(_cursorIndexOfDownloadProgress);
             final long _tmpFileSizeBytes;
             _tmpFileSizeBytes = _cursor.getLong(_cursorIndexOfFileSizeBytes);
-            _item = new TrackEntity(_tmpId,_tmpTitle,_tmpArtist,_tmpAlbum,_tmpDurationMs,_tmpMediaUri,_tmpArtworkUri,_tmpSourceType,_tmpDateAdded,_tmpIsFavorite,_tmpLocalFilePath,_tmpDownloadStatus,_tmpDownloadProgress,_tmpFileSizeBytes);
+            final long _tmpDownloadedBytes;
+            _tmpDownloadedBytes = _cursor.getLong(_cursorIndexOfDownloadedBytes);
+            final long _tmpTotalBytes;
+            _tmpTotalBytes = _cursor.getLong(_cursorIndexOfTotalBytes);
+            _item = new TrackEntity(_tmpId,_tmpTitle,_tmpArtist,_tmpAlbum,_tmpDurationMs,_tmpMediaUri,_tmpArtworkUri,_tmpSourceType,_tmpDateAdded,_tmpIsFavorite,_tmpLocalFilePath,_tmpDownloadStatus,_tmpDownloadProgress,_tmpFileSizeBytes,_tmpDownloadedBytes,_tmpTotalBytes);
             _result.add(_item);
           }
           return _result;
@@ -535,6 +548,44 @@ public final class PlaylistDao_Impl implements PlaylistDao {
     final RoomSQLiteQuery _statement = RoomSQLiteQuery.acquire(_sql, 1);
     int _argIndex = 1;
     _statement.bindString(_argIndex, name);
+    final CancellationSignal _cancellationSignal = DBUtil.createCancellationSignal();
+    return CoroutinesRoom.execute(__db, false, _cancellationSignal, new Callable<PlaylistEntity>() {
+      @Override
+      @Nullable
+      public PlaylistEntity call() throws Exception {
+        final Cursor _cursor = DBUtil.query(__db, _statement, false, null);
+        try {
+          final int _cursorIndexOfId = CursorUtil.getColumnIndexOrThrow(_cursor, "id");
+          final int _cursorIndexOfName = CursorUtil.getColumnIndexOrThrow(_cursor, "name");
+          final int _cursorIndexOfCreatedAt = CursorUtil.getColumnIndexOrThrow(_cursor, "createdAt");
+          final PlaylistEntity _result;
+          if (_cursor.moveToFirst()) {
+            final long _tmpId;
+            _tmpId = _cursor.getLong(_cursorIndexOfId);
+            final String _tmpName;
+            _tmpName = _cursor.getString(_cursorIndexOfName);
+            final long _tmpCreatedAt;
+            _tmpCreatedAt = _cursor.getLong(_cursorIndexOfCreatedAt);
+            _result = new PlaylistEntity(_tmpId,_tmpName,_tmpCreatedAt);
+          } else {
+            _result = null;
+          }
+          return _result;
+        } finally {
+          _cursor.close();
+          _statement.release();
+        }
+      }
+    }, $completion);
+  }
+
+  @Override
+  public Object getPlaylistByIdSync(final long playlistId,
+      final Continuation<? super PlaylistEntity> $completion) {
+    final String _sql = "SELECT * FROM playlists WHERE id = ? LIMIT 1";
+    final RoomSQLiteQuery _statement = RoomSQLiteQuery.acquire(_sql, 1);
+    int _argIndex = 1;
+    _statement.bindLong(_argIndex, playlistId);
     final CancellationSignal _cancellationSignal = DBUtil.createCancellationSignal();
     return CoroutinesRoom.execute(__db, false, _cancellationSignal, new Callable<PlaylistEntity>() {
       @Override

@@ -19,5 +19,7 @@ data class TrackEntity(
     val localFilePath: String? = null,
     val downloadStatus: String = "NONE",
     val downloadProgress: Int = 0,
-    val fileSizeBytes: Long = 0L
+    val fileSizeBytes: Long = 0L,
+    val downloadedBytes: Long = 0L,
+    val totalBytes: Long = 0L
 )

@@ -18,6 +18,20 @@ interface AudioRepository {
     fun observeTrackById(trackId: String): Flow<Track?>
     suspend fun updateDownloadStatus(trackId: String, status: DownloadStatus, progress: Int)
     suspend fun updateDownloadProgress(trackId: String, progress: Int)
+    suspend fun updateDownloadProgressBytes(
+        trackId: String,
+        status: DownloadStatus,
+        progress: Int,
+        downloadedBytes: Long,
+        totalBytes: Long
+    ) {
+        updateDownloadStatus(trackId, status, progress)
+    }
+    suspend fun markPaused(trackId: String, progress: Int, downloadedBytes: Long, totalBytes: Long) {
+        updateDownloadStatus(trackId, DownloadStatus.PAUSED, progress)
+    }
+    suspend fun pauseActiveDownloads() {}
+    suspend fun getTracksByDownloadStatuses(statuses: List<DownloadStatus>): List<Track> = emptyList()
     suspend fun markDownloaded(trackId: String, localFilePath: String, fileSizeBytes: Long)
     suspend fun clearDownload(trackId: String)
     suspend fun clearAllDownloads()

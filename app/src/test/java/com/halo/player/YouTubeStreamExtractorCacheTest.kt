@@ -195,4 +195,26 @@ class YouTubeStreamExtractorCacheTest {
         assertEquals(2, fetchCount.get())
         assertEquals("https://cdn.example/retryVid001/m4a-128", secondAttempt.streamUrl)
     }
+
+    @Test
+    fun resolveStream_invokesFallbackWhenPrimaryThrowsAndOrdersAuthClientsFirst() = runTest {
+        val extractor = YouTubeStreamExtractor(
+            downloader = OkHttpDownloader(OkHttpClient()),
+            videoFetcher = { throw YouTubeBlockedException("VISIONOS bot blocked") },
+            fallbackVideoFetcher = { videoId, err ->
+                assertTrue(err is YouTubeBlockedException)
+                sampleEntry(videoId, 9_000L)
+            }
+        )
+
+        val resolved = extractor.resolveStream("fallbackVd1")
+        assertEquals("https://cdn.example/fallbackVd1/m4a-128", resolved.streamUrl)
+
+        val authSpecs = YouTubeStreamExtractor.buildFallbackClientSpecs(hasAuth = true)
+        assertTrue(authSpecs.first().authenticated)
+        assertEquals(listOf("WEB", "WEB_REMIX", "MWEB", "ANDROID_VR", "IOS"), authSpecs.map { it.clientName })
+
+        val anonSpecs = YouTubeStreamExtractor.buildFallbackClientSpecs(hasAuth = false)
+        assertEquals(listOf("ANDROID_VR", "IOS", "WEB_REMIX"), anonSpecs.map { it.clientName })
+    }
 }

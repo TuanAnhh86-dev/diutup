@@ -95,10 +95,14 @@ fun MainAppNavHost(
         }
     }
 
-    LaunchedEffect(navigateToNowPlayingTrigger) {
-        if (navigateToNowPlayingTrigger > 0 && currentRoute != Screen.NowPlaying.route) {
-            navController.navigate(Screen.NowPlaying.route) {
-                launchSingleTop = true
+    var lastHandledNowPlayingTrigger by remember { mutableIntStateOf(0) }
+    LaunchedEffect(navigateToNowPlayingTrigger, currentRoute) {
+        if (navigateToNowPlayingTrigger > lastHandledNowPlayingTrigger && currentRoute != null) {
+            lastHandledNowPlayingTrigger = navigateToNowPlayingTrigger
+            if (currentRoute != Screen.NowPlaying.route) {
+                navController.navigate(Screen.NowPlaying.route) {
+                    launchSingleTop = true
+                }
             }
         }
     }
@@ -165,8 +169,7 @@ fun MainAppNavHost(
                             playbackStateFlow = playbackViewModel.playbackState,
                             dismissNonce = miniPlayerDismissNonce,
                             onDismiss = { playbackViewModel.stop() },
-                            isFavoriteOverride = liveTrack?.isFavorite,
-                            onToggleFavorite = { playbackViewModel.toggleFavoriteCurrentTrack() },
+                            onPrevious = { playbackViewModel.playPrevious() },
                             onPlayPause = { playbackViewModel.togglePlayPause() },
                             onNext = { playbackViewModel.playNext() },
                             onClick = { navController.navigate(Screen.NowPlaying.route) }

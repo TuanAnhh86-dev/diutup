@@ -48,7 +48,10 @@ class GoogleAuthManager @Inject constructor(
      */
     suspend fun signInAndAuthorizeDrive(activityContext: Context): DriveAuthOutcome {
         val uiContext = activityContext.findActivity() ?: activityContext
-        return authorizeDriveAppData(uiContext)
+        return authorizeDriveScopes(
+            uiContext = uiContext,
+            scopes = listOf(Scope(DRIVE_APPDATA_SCOPE), Scope(DRIVE_FULL_SCOPE))
+        )
     }
 
     /**
@@ -56,9 +59,31 @@ class GoogleAuthManager @Inject constructor(
      * Returns immediately with no UI if the user already granted permission.
      */
     suspend fun authorizeDriveAppData(uiContext: Context = appContext): DriveAuthOutcome {
+        return authorizeDriveScopes(
+            uiContext = uiContext,
+            scopes = listOf(Scope(DRIVE_APPDATA_SCOPE))
+        )
+    }
+
+    /**
+     * Obtains an OAuth2 access token covering both AppData backup and My Drive
+     * (`https://www.googleapis.com/auth/drive`) so Play It can read and update
+     * `playit_sync_queue.json` created by external tools / Edge Extension.
+     */
+    suspend fun authorizeDriveFullAccess(uiContext: Context = appContext): DriveAuthOutcome {
+        return authorizeDriveScopes(
+            uiContext = uiContext,
+            scopes = listOf(Scope(DRIVE_APPDATA_SCOPE), Scope(DRIVE_FULL_SCOPE))
+        )
+    }
+
+    private suspend fun authorizeDriveScopes(
+        uiContext: Context,
+        scopes: List<Scope>
+    ): DriveAuthOutcome {
         val client = Identity.getAuthorizationClient(uiContext)
         val authRequest = AuthorizationRequest.Builder()
-            .setRequestedScopes(listOf(Scope(DRIVE_APPDATA_SCOPE)))
+            .setRequestedScopes(scopes)
             .build()
 
         return suspendCancellableCoroutine { continuation ->
@@ -182,6 +207,7 @@ class GoogleAuthManager @Inject constructor(
 
     companion object {
         const val DRIVE_APPDATA_SCOPE = "https://www.googleapis.com/auth/drive.appdata"
+        const val DRIVE_FULL_SCOPE = "https://www.googleapis.com/auth/drive"
         private const val PLACEHOLDER_ACCOUNT_EMAIL = "Đã liên kết Google Drive"
     }
 }

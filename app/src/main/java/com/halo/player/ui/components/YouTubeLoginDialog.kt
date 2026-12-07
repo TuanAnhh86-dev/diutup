@@ -162,7 +162,8 @@ fun YouTubeLoginDialog(
                                 runCatching { cookieManager.flush() }
                                 val desktopCookies = cookieManager.getCookie("https://www.youtube.com").orEmpty()
                                 val mobileCookies = cookieManager.getCookie("https://m.youtube.com").orEmpty()
-                                val merged = mergeCookieStrings(desktopCookies, mobileCookies)
+                                val musicCookies = cookieManager.getCookie("https://music.youtube.com").orEmpty()
+                                val merged = mergeCookieStrings(desktopCookies, mobileCookies, musicCookies)
                                 val sapisid = YouTubeAuthHeaderProvider.parseSapisid(merged)
                                 if (!sapisid.isNullOrBlank()) {
                                     completed = true
@@ -215,9 +216,9 @@ fun clearYouTubeWebViewCookies() {
     }
 }
 
-private fun mergeCookieStrings(first: String, second: String): String {
+private fun mergeCookieStrings(vararg cookieStrings: String): String {
     val map = linkedMapOf<String, String>()
-    listOf(first, second).forEach { raw ->
+    cookieStrings.forEach { raw ->
         raw.split(';').forEach { segment ->
             val eqIndex = segment.indexOf('=')
             if (eqIndex > 0) {

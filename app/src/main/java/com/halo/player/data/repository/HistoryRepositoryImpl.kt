@@ -26,11 +26,9 @@ class HistoryRepositoryImpl @Inject constructor(
 
     override suspend fun recordHistory(track: Track) {
         trackDao.upsertTrackPreservingUserState(track.toEntity())
-        historyDao.insertHistory(
-            HistoryEntity(
-                trackId = track.id,
-                playedAt = System.currentTimeMillis()
-            )
+        historyDao.upsertHistoryEntry(
+            trackId = track.id,
+            playedAt = System.currentTimeMillis()
         )
     }
 

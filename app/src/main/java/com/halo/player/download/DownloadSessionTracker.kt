@@ -229,6 +229,29 @@ class DownloadSessionTracker @Inject constructor() {
         finalizeIfSessionDoneLocked()
     }
 
+    fun pauseTrack(trackId: String): Boolean = synchronized(lock) {
+        val removedActive = activeIds.remove(trackId)
+        val removedQueued = queuedIds.remove(trackId)
+        orderedSessionIds.remove(trackId)
+        tracksById.remove(trackId)
+        progressById.remove(trackId)
+        completedById.remove(trackId)
+        failedById.remove(trackId)
+        if (!activeIds.isNotEmpty() && !queuedIds.isNotEmpty()) {
+            // Do not emit session-completed notification when paused before completion
+            if (completedById.isEmpty() && failedById.isEmpty()) {
+                resetSessionStateLocked()
+            }
+        }
+        removedActive || removedQueued
+    }
+
+    fun pauseAllSession(): List<String> = synchronized(lock) {
+        val paused = (activeIds.toList() + queuedIds.toList()).distinct()
+        resetSessionStateLocked()
+        paused
+    }
+
     fun cancelTrack(trackId: String): FinishedDownloadSession? = synchronized(lock) {
         activeIds.remove(trackId)
         queuedIds.remove(trackId)

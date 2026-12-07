@@ -7,14 +7,17 @@ import com.halo.player.di.NetworkModule;
 import com.halo.player.di.PlaybackModule;
 import com.halo.player.di.RepositoryModule;
 import com.halo.player.download.AudioDownloadWorker_HiltModule;
+import com.halo.player.download.OfflineDownloadForegroundService_GeneratedInjector;
 import com.halo.player.overlay.PlayItFloatingBubbleService_GeneratedInjector;
 import com.halo.player.playback.service.HaloPlaybackService_GeneratedInjector;
+import com.halo.player.share.ShareImportService_GeneratedInjector;
 import com.halo.player.ui.home.HomeViewModel_HiltModules;
 import com.halo.player.ui.library.LibraryViewModel_HiltModules;
 import com.halo.player.ui.player.PlaybackViewModel_HiltModules;
 import com.halo.player.ui.playlist.PlaylistDetailViewModel_HiltModules;
 import com.halo.player.ui.search.SearchViewModel_HiltModules;
 import com.halo.player.ui.settings.SettingsViewModel_HiltModules;
+import com.halo.player.ui.share.ShareReceiverActivity_GeneratedInjector;
 import dagger.Binds;
 import dagger.Component;
 import dagger.Module;
@@ -163,8 +166,10 @@ public final class HaloApplication_HiltComponents {
 
   @Subcomponent
   @ServiceScoped
-  public abstract static class ServiceC implements PlayItFloatingBubbleService_GeneratedInjector,
+  public abstract static class ServiceC implements OfflineDownloadForegroundService_GeneratedInjector,
+      PlayItFloatingBubbleService_GeneratedInjector,
       HaloPlaybackService_GeneratedInjector,
+      ShareImportService_GeneratedInjector,
       ServiceComponent,
       GeneratedComponent {
     @Subcomponent.Builder
@@ -206,6 +211,7 @@ public final class HaloApplication_HiltComponents {
   )
   @ActivityScoped
   public abstract static class ActivityC implements MainActivity_GeneratedInjector,
+      ShareReceiverActivity_GeneratedInjector,
       ActivityComponent,
       DefaultViewModelFactories.ActivityEntryPoint,
       HiltWrapper_HiltViewModelFactory_ActivityCreatorEntryPoint,

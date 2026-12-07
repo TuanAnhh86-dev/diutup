@@ -91,6 +91,7 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.halo.player.domain.model.DownloadStatus
 import com.halo.player.domain.model.Track
+import com.halo.player.integration.tiktok.TikTokUrlParser
 import com.halo.player.integration.youtube.YouTubeUrlParser
 import com.halo.player.ui.components.DownloadActionIcon
 import com.halo.player.ui.components.TrackItem
@@ -102,6 +103,7 @@ import com.halo.player.ui.theme.DarkBackground
 import com.halo.player.ui.theme.DarkSurface
 import com.halo.player.ui.theme.DarkSurfaceVariant
 import com.halo.player.ui.theme.DividerColor
+import com.halo.player.ui.theme.ErrorColor
 import com.halo.player.ui.theme.OfflineGreen
 import com.halo.player.ui.theme.TextPrimary
 import com.halo.player.ui.theme.TextSecondary
@@ -130,6 +132,7 @@ fun HomeScreen(
     val isRefreshing by homeViewModel.isRefreshing.collectAsState()
     val youtubeResults by homeViewModel.youtubeSearchResults.collectAsState()
     val isSearchingYouTube by homeViewModel.isSearchingYouTube.collectAsState()
+    val inputErrorMessage by homeViewModel.inputErrorMessage.collectAsState()
 
     var youtubeInput by remember { mutableStateOf("") }
     val detectedClipboardUrl by homeViewModel.detectedClipboardUrl.collectAsState()
@@ -264,10 +267,11 @@ fun HomeScreen(
             }
         }
 
-        // --- 1.5 CLIPBOARD YOUTUBE AUTO-DETECT BANNER ---
+        // --- 1.5 CLIPBOARD YOUTUBE / TIKTOK AUTO-DETECT BANNER ---
         val clipboardUrl = detectedClipboardUrl
         if (!clipboardUrl.isNullOrBlank()) {
-            val isPlaylistClip = YouTubeUrlParser.isPlaylistUrl(clipboardUrl)
+            val isTikTokClip = TikTokUrlParser.isTikTokUrl(clipboardUrl)
+            val isPlaylistClip = !isTikTokClip && YouTubeUrlParser.isPlaylistUrl(clipboardUrl)
             Card(
                 shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = DarkSurface),
@@ -291,10 +295,10 @@ fun HomeScreen(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = if (isPlaylistClip) {
-                                "Phát hiện Playlist YouTube trong clipboard"
-                            } else {
-                                "Phát hiện liên kết YouTube trong clipboard"
+                            text = when {
+                                isTikTokClip -> "Phát hiện liên kết TikTok trong clipboard"
+                                isPlaylistClip -> "Phát hiện Playlist YouTube trong clipboard"
+                                else -> "Phát hiện liên kết YouTube trong clipboard"
                             },
                             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                             color = OfflineGreen,
@@ -375,25 +379,30 @@ fun HomeScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
-                    text = "Nghe & tải nhạc YouTube",
+                    text = "Nghe & tải nhạc YouTube / TikTok",
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                     color = TextPrimary
                 )
                 Text(
-                    text = "Tìm bài hát hoặc dán link YouTube (hoặc bấm Chia sẻ từ app YouTube -> Play It) để phát nền & lưu nghe ngoại tuyến.",
+                    text = "Tìm bài hát hoặc dán link YouTube, TikTok (tiktok.com, vt.tiktok.com) để phát nền & lưu nghe ngoại tuyến.",
                     style = MaterialTheme.typography.bodySmall,
                     color = TextSecondary,
                     lineHeight = 18.sp
                 )
 
-                val isUrl = remember(youtubeInput) { YouTubeUrlParser.isYouTubeUrl(youtubeInput) }
+                val isUrl = remember(youtubeInput) {
+                    YouTubeUrlParser.isYouTubeUrl(youtubeInput) || TikTokUrlParser.isTikTokUrl(youtubeInput)
+                }
 
                 OutlinedTextField(
                     value = youtubeInput,
-                    onValueChange = { youtubeInput = it },
+                    onValueChange = {
+                        youtubeInput = it
+                        if (inputErrorMessage != null) homeViewModel.clearInputError()
+                    },
                     placeholder = {
                         Text(
-                            text = "Tên bài hát hoặc dán link YouTube...",
+                            text = "Tên bài hát, link YouTube hoặc TikTok...",
                             color = TextSecondary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -477,6 +486,15 @@ fun HomeScreen(
                     }
                 }
 
+                inputErrorMessage?.takeIf { it.isNotBlank() }?.let { errMsg ->
+                    Text(
+                        text = errMsg,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ErrorColor,
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
+                }
+
                 if (youtubeResults.isNotEmpty()) {
                     HorizontalDivider(color = DarkSurfaceVariant, thickness = 1.dp)
                     Text(
@@ -547,7 +565,10 @@ fun HomeScreen(
                                     onClick = {
                                         when (savedState?.downloadStatus) {
                                             DownloadStatus.QUEUED, DownloadStatus.DOWNLOADING -> {
-                                                homeViewModel.cancelDownload(item.videoId)
+                                                homeViewModel.pauseDownload(item.videoId)
+                                            }
+                                            DownloadStatus.PAUSED -> {
+                                                homeViewModel.resumeDownload(actionTrack)
                                             }
                                             DownloadStatus.DOWNLOADED -> Unit
                                             else -> homeViewModel.downloadYouTubeItem(item)
@@ -557,6 +578,14 @@ fun HomeScreen(
                                 TrackOptionsMenuButton(
                                     track = actionTrack,
                                     onAddToPlaylist = { onAddToPlaylist(actionTrack) },
+                                    onDownload = if (!actionTrack.hasOfflineCopy) {
+                                        { homeViewModel.resumeDownload(actionTrack) }
+                                    } else {
+                                        null
+                                    },
+                                    onCancelPartialDownload = {
+                                        homeViewModel.cancelDownload(actionTrack.id)
+                                    },
                                     onDeleteDownload = if (actionTrack.hasOfflineCopy) {
                                         { homeViewModel.deleteDownloadedTrack(actionTrack.id) }
                                     } else {
@@ -702,7 +731,10 @@ fun HomeScreen(
                         onDownloadClick = {
                             when (track.downloadStatus) {
                                 DownloadStatus.QUEUED, DownloadStatus.DOWNLOADING -> {
-                                    homeViewModel.cancelDownload(track.id)
+                                    homeViewModel.pauseDownload(track.id)
+                                }
+                                DownloadStatus.PAUSED -> {
+                                    homeViewModel.resumeDownload(track)
                                 }
                                 DownloadStatus.DOWNLOADED -> Unit
                                 else -> homeViewModel.downloadTrack(track)
@@ -716,6 +748,8 @@ fun HomeScreen(
                                 track = track,
                                 onDismiss = { showHistoryMenu = false },
                                 onAddToPlaylist = { onAddToPlaylist(track) },
+                                onDownload = { homeViewModel.resumeDownload(track) },
+                                onCancelPartialDownload = { homeViewModel.cancelDownload(track.id) },
                                 onDeleteDownload = { homeViewModel.deleteDownloadedTrack(track.id) }
                             )
                         }

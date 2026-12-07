@@ -6,6 +6,7 @@ import androidx.media3.datasource.DataSource;
 import com.halo.player.core.database.dao.PlaybackStateDao;
 import com.halo.player.core.datastore.HaloPreferences;
 import com.halo.player.domain.repository.AudioRepository;
+import com.halo.player.integration.tiktok.TikTokAudioExtractor;
 import com.halo.player.integration.youtube.YouTubeStreamExtractor;
 import com.halo.player.playback.queue.QueueManager;
 import dagger.internal.DaggerGenerated;
@@ -42,6 +43,8 @@ public final class PlayerManager_Factory implements Factory<PlayerManager> {
 
   private final Provider<YouTubeStreamExtractor> youTubeStreamExtractorProvider;
 
+  private final Provider<TikTokAudioExtractor> tikTokAudioExtractorProvider;
+
   private final Provider<AudioRepository> audioRepositoryProvider;
 
   private final Provider<PlaybackStateDao> playbackStateDaoProvider;
@@ -53,6 +56,7 @@ public final class PlayerManager_Factory implements Factory<PlayerManager> {
       Provider<DataSource.Factory> dataSourceFactoryProvider,
       Provider<AudioAttributes> audioAttributesProvider,
       Provider<YouTubeStreamExtractor> youTubeStreamExtractorProvider,
+      Provider<TikTokAudioExtractor> tikTokAudioExtractorProvider,
       Provider<AudioRepository> audioRepositoryProvider,
       Provider<PlaybackStateDao> playbackStateDaoProvider,
       Provider<HaloPreferences> preferencesProvider) {
@@ -61,6 +65,7 @@ public final class PlayerManager_Factory implements Factory<PlayerManager> {
     this.dataSourceFactoryProvider = dataSourceFactoryProvider;
     this.audioAttributesProvider = audioAttributesProvider;
     this.youTubeStreamExtractorProvider = youTubeStreamExtractorProvider;
+    this.tikTokAudioExtractorProvider = tikTokAudioExtractorProvider;
     this.audioRepositoryProvider = audioRepositoryProvider;
     this.playbackStateDaoProvider = playbackStateDaoProvider;
     this.preferencesProvider = preferencesProvider;
@@ -68,7 +73,7 @@ public final class PlayerManager_Factory implements Factory<PlayerManager> {
 
   @Override
   public PlayerManager get() {
-    return newInstance(contextProvider.get(), queueManagerProvider.get(), dataSourceFactoryProvider.get(), audioAttributesProvider.get(), youTubeStreamExtractorProvider.get(), audioRepositoryProvider.get(), playbackStateDaoProvider.get(), preferencesProvider.get());
+    return newInstance(contextProvider.get(), queueManagerProvider.get(), dataSourceFactoryProvider.get(), audioAttributesProvider.get(), youTubeStreamExtractorProvider.get(), tikTokAudioExtractorProvider.get(), audioRepositoryProvider.get(), playbackStateDaoProvider.get(), preferencesProvider.get());
   }
 
   public static PlayerManager_Factory create(Provider<Context> contextProvider,
@@ -76,16 +81,18 @@ public final class PlayerManager_Factory implements Factory<PlayerManager> {
       Provider<DataSource.Factory> dataSourceFactoryProvider,
       Provider<AudioAttributes> audioAttributesProvider,
       Provider<YouTubeStreamExtractor> youTubeStreamExtractorProvider,
+      Provider<TikTokAudioExtractor> tikTokAudioExtractorProvider,
       Provider<AudioRepository> audioRepositoryProvider,
       Provider<PlaybackStateDao> playbackStateDaoProvider,
       Provider<HaloPreferences> preferencesProvider) {
-    return new PlayerManager_Factory(contextProvider, queueManagerProvider, dataSourceFactoryProvider, audioAttributesProvider, youTubeStreamExtractorProvider, audioRepositoryProvider, playbackStateDaoProvider, preferencesProvider);
+    return new PlayerManager_Factory(contextProvider, queueManagerProvider, dataSourceFactoryProvider, audioAttributesProvider, youTubeStreamExtractorProvider, tikTokAudioExtractorProvider, audioRepositoryProvider, playbackStateDaoProvider, preferencesProvider);
   }
 
   public static PlayerManager newInstance(Context context, QueueManager queueManager,
       DataSource.Factory dataSourceFactory, AudioAttributes audioAttributes,
-      YouTubeStreamExtractor youTubeStreamExtractor, AudioRepository audioRepository,
-      PlaybackStateDao playbackStateDao, HaloPreferences preferences) {
-    return new PlayerManager(context, queueManager, dataSourceFactory, audioAttributes, youTubeStreamExtractor, audioRepository, playbackStateDao, preferences);
+      YouTubeStreamExtractor youTubeStreamExtractor, TikTokAudioExtractor tikTokAudioExtractor,
+      AudioRepository audioRepository, PlaybackStateDao playbackStateDao,
+      HaloPreferences preferences) {
+    return new PlayerManager(context, queueManager, dataSourceFactory, audioAttributes, youTubeStreamExtractor, tikTokAudioExtractor, audioRepository, playbackStateDao, preferences);
   }
 }

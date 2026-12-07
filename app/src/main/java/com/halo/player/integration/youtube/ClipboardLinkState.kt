@@ -1,5 +1,6 @@
 package com.halo.player.integration.youtube
 
+import com.halo.player.integration.tiktok.TikTokUrlParser
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -57,16 +58,24 @@ class ClipboardLinkState @Inject constructor() {
         val trimmed = rawText?.trim().orEmpty()
         if (trimmed.isEmpty()) return null
 
-        val urlCandidate = URL_TOKEN_REGEX.find(trimmed)?.value ?: trimmed
+        val urlCandidate = (URL_TOKEN_REGEX.find(trimmed)?.value ?: trimmed)
+            .trimEnd('.', ',', '!', '?', ';', ':', ')', ']')
         if (!urlCandidate.startsWith("http://", ignoreCase = true) &&
             !urlCandidate.startsWith("https://", ignoreCase = true)
         ) {
             return null
         }
-        return if (YouTubeUrlParser.isYouTubeUrl(urlCandidate)) urlCandidate else null
+        return when {
+            YouTubeUrlParser.isYouTubeUrl(urlCandidate) -> urlCandidate
+            TikTokUrlParser.isTikTokUrl(urlCandidate) -> urlCandidate
+            else -> null
+        }
     }
 
     private fun canonicalKeyFor(url: String): String {
+        if (TikTokUrlParser.isTikTokUrl(url)) {
+            return "tt:${TikTokUrlParser.buildTrackId(TikTokUrlParser.canonicalizeUrl(url))}"
+        }
         val playlistId = YouTubeUrlParser.extractPlaylistId(url)
         val videoId = YouTubeUrlParser.extractVideoId(url)
         return listOfNotNull(videoId?.let { "v:$it" }, playlistId?.let { "p:$it" })

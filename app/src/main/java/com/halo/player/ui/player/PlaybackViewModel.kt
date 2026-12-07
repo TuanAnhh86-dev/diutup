@@ -76,7 +76,9 @@ class PlaybackViewModel @Inject constructor(
                             localFilePath = saved.localFilePath,
                             downloadStatus = saved.downloadStatus,
                             downloadProgress = saved.downloadProgress,
-                            fileSizeBytes = saved.fileSizeBytes
+                            fileSizeBytes = saved.fileSizeBytes,
+                            downloadedBytes = saved.downloadedBytes,
+                            totalBytes = saved.totalBytes
                         )
                     } else {
                         track
@@ -138,6 +140,10 @@ class PlaybackViewModel @Inject constructor(
         playbackRepository.retryCurrentTrack()
     }
 
+    fun resyncWithService() {
+        playbackRepository.resyncSessionState()
+    }
+
     fun onYouTubeLoginSuccess(cookie: String) {
         if (cookie.isBlank()) return
         youTubeStreamExtractor.invalidateAllCache()
@@ -177,11 +183,25 @@ class PlaybackViewModel @Inject constructor(
         viewModelScope.launch {
             when (track.downloadStatus) {
                 DownloadStatus.QUEUED, DownloadStatus.DOWNLOADING ->
-                    offlineDownloadManager.cancelDownload(track.id)
+                    offlineDownloadManager.pauseDownload(track.id)
                 DownloadStatus.DOWNLOADED -> Unit
+                DownloadStatus.PAUSED ->
+                    offlineDownloadManager.resumeDownload(track)
                 else ->
                     offlineDownloadManager.downloadTrack(track)
             }
+        }
+    }
+
+    fun pauseDownload(trackId: String) {
+        viewModelScope.launch {
+            offlineDownloadManager.pauseDownload(trackId)
+        }
+    }
+
+    fun cancelDownload(trackId: String) {
+        viewModelScope.launch {
+            offlineDownloadManager.cancelDownload(trackId)
         }
     }
 

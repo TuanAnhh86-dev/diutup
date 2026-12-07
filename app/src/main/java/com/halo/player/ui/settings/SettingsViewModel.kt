@@ -8,20 +8,26 @@ import androidx.lifecycle.viewModelScope
 import com.halo.player.core.backup.BackupManager
 import com.halo.player.core.backup.RestoreResult
 import com.halo.player.core.backup.cloud.DriveAuthOutcome
+import com.halo.player.core.backup.cloud.DriveSyncQueueManager
 import com.halo.player.core.backup.cloud.DriveUnauthorizedException
 import com.halo.player.core.backup.cloud.GoogleAccountInfo
 import com.halo.player.core.backup.cloud.GoogleAuthManager
 import com.halo.player.core.backup.cloud.GoogleDriveSyncManager
+import com.halo.player.core.backup.cloud.SyncQueueResult
 import com.halo.player.core.datastore.HaloPreferences
 import com.halo.player.domain.model.AudioQuality
 import com.halo.player.domain.model.AudioSourceType
 import com.halo.player.domain.model.DownloadStatus
+import com.halo.player.domain.model.OverlayDisplayMode
+import com.halo.player.domain.model.Playlist
 import com.halo.player.domain.repository.AudioRepository
 import com.halo.player.domain.repository.PlaybackRepository
+import com.halo.player.domain.repository.PlaylistRepository
 import com.halo.player.download.JunkCleanupSummary
 import com.halo.player.download.OfflineDownloadManager
 import com.halo.player.integration.youtube.YouTubeAuthHeaderProvider
 import com.halo.player.integration.youtube.YouTubeStreamExtractor
+import com.halo.player.overlay.AppVisibilityTracker
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -37,7 +43,8 @@ private enum class PendingCloudAction {
     NONE,
     SIGN_IN_ONLY,
     UPLOAD_TO_DRIVE,
-    RESTORE_FROM_DRIVE
+    RESTORE_FROM_DRIVE,
+    SYNC_QUEUE
 }
 
 @HiltViewModel
@@ -45,12 +52,15 @@ class SettingsViewModel @Inject constructor(
     private val preferences: HaloPreferences,
     private val offlineDownloadManager: OfflineDownloadManager,
     private val audioRepository: AudioRepository,
+    private val playlistRepository: PlaylistRepository,
     private val playbackRepository: PlaybackRepository,
     private val backupManager: BackupManager,
     private val googleAuthManager: GoogleAuthManager,
     private val googleDriveSyncManager: GoogleDriveSyncManager,
+    private val driveSyncQueueManager: DriveSyncQueueManager,
     private val youTubeAuthHeaderProvider: YouTubeAuthHeaderProvider,
-    private val youTubeStreamExtractor: YouTubeStreamExtractor
+    private val youTubeStreamExtractor: YouTubeStreamExtractor,
+    private val appVisibilityTracker: AppVisibilityTracker
 ) : ViewModel() {
 
     val seekInterval: StateFlow<Int> = preferences.seekIntervalFlow
@@ -67,6 +77,49 @@ class SettingsViewModel @Inject constructor(
 
     val floatingBubbleEnabled: StateFlow<Boolean> = preferences.floatingBubbleEnabledFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    val overlayDisplayMode: StateFlow<OverlayDisplayMode> = preferences.overlayDisplayModeFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), OverlayDisplayMode.ORIGIN_ISLAND)
+
+    val islandTopOffsetDp: StateFlow<Int> = preferences.islandTopOffsetDpFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 6)
+
+    val islandOnlyInBackground: StateFlow<Boolean> = preferences.islandOnlyInBackgroundFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
+
+    val shareTargetPlaylistId: StateFlow<Long> = preferences.shareTargetPlaylistIdFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), -1L)
+
+    val shareAutoSyncDrive: StateFlow<Boolean> = preferences.shareAutoSyncDriveFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
+
+    val shareAutoDownload: StateFlow<Boolean> = preferences.shareAutoDownloadFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    val shareAskPlaylist: StateFlow<Boolean> = preferences.shareAskPlaylistFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    val playlists: StateFlow<List<Playlist>> = playlistRepository.getPlaylists()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val driveQueueAutoSync: StateFlow<Boolean> = preferences.driveQueueAutoSyncFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
+
+    val lastQueueSyncAt: StateFlow<Long> = preferences.lastQueueSyncAtFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0L)
+
+    private val _queueSyncFeedback = MutableStateFlow<String?>(null)
+    val queueSyncFeedback: StateFlow<String?> = _queueSyncFeedback.asStateFlow()
+
+    fun dismissQueueSyncFeedback() {
+        _queueSyncFeedback.value = null
+    }
+
+    fun setDriveQueueAutoSync(enabled: Boolean) {
+        viewModelScope.launch {
+            preferences.setDriveQueueAutoSync(enabled)
+        }
+    }
 
     val audioDownloadQuality: StateFlow<AudioQuality> = preferences.audioDownloadQualityFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AudioQuality.MEDIUM_128K)
@@ -145,6 +198,58 @@ class SettingsViewModel @Inject constructor(
     fun setFloatingBubbleEnabled(enabled: Boolean) {
         viewModelScope.launch {
             preferences.setFloatingBubbleEnabled(enabled)
+            if (enabled) {
+                appVisibilityTracker.triggerTemporaryPreview()
+            }
+        }
+    }
+
+    fun setOverlayDisplayMode(mode: OverlayDisplayMode) {
+        viewModelScope.launch {
+            preferences.setOverlayDisplayMode(mode)
+            appVisibilityTracker.triggerTemporaryPreview()
+        }
+    }
+
+    fun setIslandTopOffsetDp(offsetDp: Int) {
+        appVisibilityTracker.triggerTemporaryPreview()
+        viewModelScope.launch {
+            preferences.setIslandTopOffsetDp(offsetDp)
+        }
+    }
+
+    fun setIslandOnlyInBackground(onlyInBackground: Boolean) {
+        viewModelScope.launch {
+            preferences.setIslandOnlyInBackground(onlyInBackground)
+            appVisibilityTracker.triggerTemporaryPreview()
+        }
+    }
+
+    fun triggerOverlayPreview() {
+        appVisibilityTracker.triggerTemporaryPreview()
+    }
+
+    fun setShareTargetPlaylistId(playlistId: Long) {
+        viewModelScope.launch {
+            preferences.setShareTargetPlaylistId(playlistId)
+        }
+    }
+
+    fun setShareAutoSyncDrive(enabled: Boolean) {
+        viewModelScope.launch {
+            preferences.setShareAutoSyncDrive(enabled)
+        }
+    }
+
+    fun setShareAutoDownload(enabled: Boolean) {
+        viewModelScope.launch {
+            preferences.setShareAutoDownload(enabled)
+        }
+    }
+
+    fun setShareAskPlaylist(ask: Boolean) {
+        viewModelScope.launch {
+            preferences.setShareAskPlaylist(ask)
         }
     }
 
@@ -262,6 +367,10 @@ class SettingsViewModel @Inject constructor(
         launchCloudAction(activityContext, PendingCloudAction.RESTORE_FROM_DRIVE)
     }
 
+    fun syncQueueFromGoogleDrive(activityContext: Context) {
+        launchCloudAction(activityContext, PendingCloudAction.SYNC_QUEUE)
+    }
+
     fun onAuthorizationIntentResult(resultCode: Int, data: Intent?) {
         viewModelScope.launch {
             when (val outcome = googleAuthManager.handleAuthorizationIntentResult(resultCode, data)) {
@@ -304,7 +413,12 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             pendingCloudAction = action
             _isCloudSyncBusy.value = true
-            when (val outcome = googleAuthManager.authorizeDriveAppData(activityContext)) {
+            val outcome = if (action == PendingCloudAction.SYNC_QUEUE) {
+                googleAuthManager.authorizeDriveFullAccess(activityContext)
+            } else {
+                googleAuthManager.authorizeDriveAppData(activityContext)
+            }
+            when (outcome) {
                 is DriveAuthOutcome.Authorized -> {
                     completeAuthorizedFlow(outcome.accessToken, outcome.account)
                 }
@@ -316,6 +430,9 @@ class SettingsViewModel @Inject constructor(
                     _isCloudSyncBusy.value = false
                 }
                 is DriveAuthOutcome.Error -> {
+                    if (action == PendingCloudAction.SYNC_QUEUE) {
+                        _queueSyncFeedback.value = outcome.message
+                    }
                     pendingCloudAction = PendingCloudAction.NONE
                     _isCloudSyncBusy.value = false
                 }
@@ -357,12 +474,44 @@ class SettingsViewModel @Inject constructor(
                         refreshStorageAndJunkInternal()
                     }
                 }
+                PendingCloudAction.SYNC_QUEUE -> {
+                    when (
+                        val syncResult = driveSyncQueueManager.syncFromDrive(
+                            accessToken = accessToken,
+                            includeSyncedMissingLocally = true
+                        )
+                    ) {
+                        is SyncQueueResult.Imported -> {
+                            _queueSyncFeedback.value =
+                                "Đã thêm ${syncResult.addedCount} bài hát vào ${syncResult.targetPlaylists.joinToString(", ")}."
+                        }
+                        SyncQueueResult.UpToDate -> {
+                            _queueSyncFeedback.value =
+                                "Hàng đợi đã cập nhật mới nhất (không có bài mới)."
+                        }
+                        SyncQueueResult.NoQueueFile -> {
+                            _queueSyncFeedback.value =
+                                "Chưa tìm thấy file hàng đợi trên My Drive."
+                        }
+                        is SyncQueueResult.Error -> {
+                            if (syncResult.isUnauthorized) {
+                                throw DriveUnauthorizedException(syncResult.message)
+                            }
+                            _queueSyncFeedback.value = syncResult.message
+                        }
+                    }
+                }
             }
             pendingCloudAction = PendingCloudAction.NONE
             _isCloudSyncBusy.value = false
         } catch (_: DriveUnauthorizedException) {
             if (allowRetryOn401) {
-                when (val refreshOutcome = googleAuthManager.authorizeDriveAppData()) {
+                val refreshOutcome = if (action == PendingCloudAction.SYNC_QUEUE) {
+                    googleAuthManager.authorizeDriveFullAccess()
+                } else {
+                    googleAuthManager.authorizeDriveAppData()
+                }
+                when (refreshOutcome) {
                     is DriveAuthOutcome.Authorized -> {
                         completeAuthorizedFlow(
                             accessToken = refreshOutcome.accessToken,

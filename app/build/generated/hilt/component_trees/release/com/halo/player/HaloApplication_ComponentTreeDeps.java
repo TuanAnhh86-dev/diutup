@@ -26,8 +26,10 @@ import hilt_aggregated_deps._com_halo_player_di_NetworkModule;
 import hilt_aggregated_deps._com_halo_player_di_PlaybackModule;
 import hilt_aggregated_deps._com_halo_player_di_RepositoryModule;
 import hilt_aggregated_deps._com_halo_player_download_AudioDownloadWorker_HiltModule;
+import hilt_aggregated_deps._com_halo_player_download_OfflineDownloadForegroundService_GeneratedInjector;
 import hilt_aggregated_deps._com_halo_player_overlay_PlayItFloatingBubbleService_GeneratedInjector;
 import hilt_aggregated_deps._com_halo_player_playback_service_HaloPlaybackService_GeneratedInjector;
+import hilt_aggregated_deps._com_halo_player_share_ShareImportService_GeneratedInjector;
 import hilt_aggregated_deps._com_halo_player_ui_home_HomeViewModel_HiltModules_BindsModule;
 import hilt_aggregated_deps._com_halo_player_ui_home_HomeViewModel_HiltModules_KeyModule;
 import hilt_aggregated_deps._com_halo_player_ui_library_LibraryViewModel_HiltModules_BindsModule;
@@ -40,6 +42,7 @@ import hilt_aggregated_deps._com_halo_player_ui_search_SearchViewModel_HiltModul
 import hilt_aggregated_deps._com_halo_player_ui_search_SearchViewModel_HiltModules_KeyModule;
 import hilt_aggregated_deps._com_halo_player_ui_settings_SettingsViewModel_HiltModules_BindsModule;
 import hilt_aggregated_deps._com_halo_player_ui_settings_SettingsViewModel_HiltModules_KeyModule;
+import hilt_aggregated_deps._com_halo_player_ui_share_ShareReceiverActivity_GeneratedInjector;
 import hilt_aggregated_deps._dagger_hilt_android_flags_FragmentGetContextFix_FragmentGetContextFixEntryPoint;
 import hilt_aggregated_deps._dagger_hilt_android_flags_HiltWrapper_FragmentGetContextFix_FragmentGetContextFixModule;
 import hilt_aggregated_deps._dagger_hilt_android_internal_lifecycle_DefaultViewModelFactories_ActivityEntryPoint;
@@ -89,8 +92,10 @@ import hilt_aggregated_deps._dagger_hilt_android_internal_modules_HiltWrapper_Ac
         _com_halo_player_di_PlaybackModule.class,
         _com_halo_player_di_RepositoryModule.class,
         _com_halo_player_download_AudioDownloadWorker_HiltModule.class,
+        _com_halo_player_download_OfflineDownloadForegroundService_GeneratedInjector.class,
         _com_halo_player_overlay_PlayItFloatingBubbleService_GeneratedInjector.class,
         _com_halo_player_playback_service_HaloPlaybackService_GeneratedInjector.class,
+        _com_halo_player_share_ShareImportService_GeneratedInjector.class,
         _com_halo_player_ui_home_HomeViewModel_HiltModules_BindsModule.class,
         _com_halo_player_ui_home_HomeViewModel_HiltModules_KeyModule.class,
         _com_halo_player_ui_library_LibraryViewModel_HiltModules_BindsModule.class,
@@ -103,6 +108,7 @@ import hilt_aggregated_deps._dagger_hilt_android_internal_modules_HiltWrapper_Ac
         _com_halo_player_ui_search_SearchViewModel_HiltModules_KeyModule.class,
         _com_halo_player_ui_settings_SettingsViewModel_HiltModules_BindsModule.class,
         _com_halo_player_ui_settings_SettingsViewModel_HiltModules_KeyModule.class,
+        _com_halo_player_ui_share_ShareReceiverActivity_GeneratedInjector.class,
         _dagger_hilt_android_flags_FragmentGetContextFix_FragmentGetContextFixEntryPoint.class,
         _dagger_hilt_android_flags_HiltWrapper_FragmentGetContextFix_FragmentGetContextFixModule.class,
         _dagger_hilt_android_internal_lifecycle_DefaultViewModelFactories_ActivityEntryPoint.class,

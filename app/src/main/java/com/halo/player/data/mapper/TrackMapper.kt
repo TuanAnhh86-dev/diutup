@@ -25,7 +25,9 @@ fun TrackEntity.toDomain(): Track {
         localFilePath = localFilePath,
         downloadStatus = mappedDownload,
         downloadProgress = downloadProgress,
-        fileSizeBytes = fileSizeBytes
+        fileSizeBytes = fileSizeBytes,
+        downloadedBytes = downloadedBytes,
+        totalBytes = totalBytes
     )
 }
 
@@ -44,6 +46,8 @@ fun Track.toEntity(): TrackEntity {
         localFilePath = localFilePath,
         downloadStatus = downloadStatus.name,
         downloadProgress = downloadProgress,
-        fileSizeBytes = fileSizeBytes
+        fileSizeBytes = fileSizeBytes,
+        downloadedBytes = downloadedBytes,
+        totalBytes = totalBytes
     )
 }
