@@ -1,9 +1,11 @@
 package com.halo.player.data.repository
 
 import com.halo.player.core.database.dao.TrackDao
+import com.halo.player.core.database.entity.TrackDownloadProgressUpdate
 import com.halo.player.data.mapper.toDomain
 import com.halo.player.data.mapper.toEntity
 import com.halo.player.domain.model.DownloadStatus
+import com.halo.player.domain.model.DownloadProgressUpdate
 import com.halo.player.domain.model.Track
 import com.halo.player.domain.repository.AudioRepository
 import kotlinx.coroutines.flow.Flow
@@ -90,6 +92,21 @@ class AudioRepositoryImpl @Inject constructor(
             progress = progress,
             downloadedBytes = downloadedBytes,
             totalBytes = totalBytes
+        )
+    }
+
+    override suspend fun updateDownloadProgressBytesBatch(updates: List<DownloadProgressUpdate>) {
+        if (updates.isEmpty()) return
+        trackDao.updateDownloadProgressBytesBatch(
+            updates.map { update ->
+                TrackDownloadProgressUpdate(
+                    id = update.trackId,
+                    downloadStatus = update.status.name,
+                    downloadProgress = update.progress,
+                    downloadedBytes = update.downloadedBytes,
+                    totalBytes = update.totalBytes
+                )
+            }
         )
     }
 

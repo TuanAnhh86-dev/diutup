@@ -5,7 +5,9 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
+import androidx.room.Update
 import com.halo.player.core.database.entity.TrackEntity
+import com.halo.player.core.database.entity.TrackDownloadProgressUpdate
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -59,6 +61,9 @@ interface TrackDao {
         sourceType: String
     )
 
+    @Update
+    suspend fun updateTracksMetadata(tracks: List<TrackEntity>)
+
     @Transaction
     suspend fun upsertTrackPreservingUserState(track: TrackEntity) {
         val existing = getTrackById(track.id)
@@ -89,23 +94,28 @@ interface TrackDao {
             .toMutableMap()
 
         val toInsert = mutableListOf<TrackEntity>()
+        val toUpdate = mutableListOf<TrackEntity>()
         for (track in tracks) {
             val existing = existingById[track.id]
             if (existing == null) {
                 toInsert.add(track)
                 existingById[track.id] = track
             } else {
-                updateTrackMetadata(
-                    id = track.id,
-                    title = track.title,
-                    artist = track.artist,
-                    album = track.album.ifBlank { existing.album },
-                    durationMs = if (track.durationMs > 0L) track.durationMs else existing.durationMs,
-                    mediaUri = track.mediaUri,
-                    artworkUri = track.artworkUri ?: existing.artworkUri,
-                    sourceType = track.sourceType
+                toUpdate.add(
+                    existing.copy(
+                        title = track.title,
+                        artist = track.artist,
+                        album = track.album.ifBlank { existing.album },
+                        durationMs = if (track.durationMs > 0L) track.durationMs else existing.durationMs,
+                        mediaUri = track.mediaUri,
+                        artworkUri = track.artworkUri ?: existing.artworkUri,
+                        sourceType = track.sourceType
+                    )
                 )
             }
+        }
+        if (toUpdate.isNotEmpty()) {
+            updateTracksMetadata(toUpdate)
         }
         if (toInsert.isNotEmpty()) {
             insertTracks(toInsert)
@@ -126,6 +136,9 @@ interface TrackDao {
         downloadedBytes: Long,
         totalBytes: Long
     )
+
+    @Update(entity = TrackEntity::class)
+    suspend fun updateDownloadProgressBytesBatch(updates: List<TrackDownloadProgressUpdate>)
 
     @Query("UPDATE tracks SET downloadStatus = 'DOWNLOADING', downloadProgress = :progress WHERE id = :id")
     suspend fun updateDownloadProgress(id: String, progress: Int)
@@ -172,6 +185,4 @@ interface TrackDao {
     @Query("SELECT * FROM tracks WHERE title LIKE '%' || :query || '%' OR artist LIKE '%' || :query || '%'")
     fun searchTracks(query: String): Flow<List<TrackEntity>>
 
-    @Query("DELETE FROM tracks WHERE id = :id")
-    suspend fun deleteTrack(id: String)
 }

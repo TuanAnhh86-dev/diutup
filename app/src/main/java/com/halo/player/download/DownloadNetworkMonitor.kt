@@ -8,8 +8,6 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -85,13 +83,6 @@ class DownloadNetworkMonitor @Inject constructor(
 
     fun isEligibleNow(wifiOnly: Boolean): Boolean {
         return refresh().isEligible(wifiOnly)
-    }
-
-    suspend fun awaitEligibleNetwork(wifiOnlyFlow: StateFlow<Boolean>) {
-        if (isEligibleNow(wifiOnlyFlow.value)) return
-        combine(state, wifiOnlyFlow) { net, wifiOnly ->
-            net.isEligible(wifiOnly)
-        }.first { it }
     }
 
     @Suppress("DEPRECATION")

@@ -1,7 +1,6 @@
 package com.halo.player
 
-import androidx.media3.common.Player
-import androidx.media3.session.CommandButton
+import com.halo.player.overlay.PlayItFloatingBubbleService
 import com.halo.player.playback.service.HaloPlaybackService
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -19,6 +18,10 @@ class PlayItNotificationTest {
         assertEquals("com.halo.player.CMD_TOGGLE_SHUFFLE", HaloPlaybackService.CMD_TOGGLE_SHUFFLE)
         assertEquals("com.halo.player.CMD_DISMISS_PLAYER", HaloPlaybackService.CMD_DISMISS_PLAYER)
         assertEquals("com.halo.player.ACTION_STOP_AND_CLOSE", HaloPlaybackService.ACTION_STOP_AND_CLOSE)
+        assertEquals("com.halo.player.ACTION_NOTIF_PREV", HaloPlaybackService.ACTION_NOTIF_PREV)
+        assertEquals("com.halo.player.ACTION_NOTIF_PLAY_PAUSE", HaloPlaybackService.ACTION_NOTIF_PLAY_PAUSE)
+        assertEquals("com.halo.player.ACTION_NOTIF_NEXT", HaloPlaybackService.ACTION_NOTIF_NEXT)
+        assertEquals("com.halo.player.ACTION_NOTIF_SHUFFLE", HaloPlaybackService.ACTION_NOTIF_SHUFFLE)
     }
 
     @Test
@@ -32,7 +35,6 @@ class PlayItNotificationTest {
         assertNotNull(shuffleSpec)
         assertEquals("Ngẫu nhiên", shuffleSpec!!.displayName)
         assertEquals(R.drawable.ic_shuffle, shuffleSpec.iconResId)
-        assertEquals(CommandButton.SLOT_BACK_SECONDARY, shuffleSpec.slot)
 
         val closeSpec = specsOn.firstOrNull {
             it.action == HaloPlaybackService.ACTION_STOP_AND_CLOSE
@@ -40,7 +42,6 @@ class PlayItNotificationTest {
         assertNotNull(closeSpec)
         assertEquals("Tắt phát", closeSpec!!.displayName)
         assertEquals(R.drawable.ic_close, closeSpec.iconResId)
-        assertEquals(CommandButton.SLOT_FORWARD_SECONDARY, closeSpec.slot)
 
         val specsOff = HaloPlaybackService.buildCustomLayoutSpecs(isShuffle = false)
         assertEquals(
@@ -50,41 +51,72 @@ class PlayItNotificationTest {
     }
 
     @Test
-    fun shouldKeepAliveOnTaskRemoved_onlyKeepsAliveWhilePlayingOrBuffering() {
-        assertTrue(
-            HaloPlaybackService.shouldKeepAliveOnTaskRemoved(
-                isPlaying = true,
-                isBuffering = false,
-                playWhenReady = true,
-                playbackState = Player.STATE_READY,
-                mediaItemCount = 1
+    fun classifyPillGesture_disambiguatesTapSwipeDownAndSwipeUp() {
+        assertEquals(
+            PlayItFloatingBubbleService.PillGesture.TAP,
+            PlayItFloatingBubbleService.classifyPillGesture(
+                dx = 28f,
+                dy = 18f,
+                tapSlopPx = 48f,
+                swipeDownThresholdPx = 72f,
+                swipeUpThresholdPx = 60f
             )
         )
+        assertEquals(
+            PlayItFloatingBubbleService.PillGesture.SWIPE_DOWN,
+            PlayItFloatingBubbleService.classifyPillGesture(
+                dx = 12f,
+                dy = 96f,
+                tapSlopPx = 48f,
+                swipeDownThresholdPx = 72f,
+                swipeUpThresholdPx = 60f
+            )
+        )
+        assertEquals(
+            PlayItFloatingBubbleService.PillGesture.SWIPE_UP,
+            PlayItFloatingBubbleService.classifyPillGesture(
+                dx = 10f,
+                dy = -72f,
+                tapSlopPx = 48f,
+                swipeDownThresholdPx = 72f,
+                swipeUpThresholdPx = 60f
+            )
+        )
+    }
+
+    @Test
+    fun isDoubleTapWithinWindow_validatesTimeAndSpatialProximity() {
         assertTrue(
-            HaloPlaybackService.shouldKeepAliveOnTaskRemoved(
-                isPlaying = false,
-                isBuffering = true,
-                playWhenReady = false,
-                playbackState = Player.STATE_IDLE,
-                mediaItemCount = 0
+            PlayItFloatingBubbleService.isDoubleTapWithinWindow(
+                nowMs = 1200L,
+                lastTapMs = 1000L,
+                x = 500f,
+                y = 40f,
+                lastX = 520f,
+                lastY = 55f,
+                maxDistancePx = 100f
             )
         )
         assertFalse(
-            HaloPlaybackService.shouldKeepAliveOnTaskRemoved(
-                isPlaying = false,
-                isBuffering = false,
-                playWhenReady = false,
-                playbackState = Player.STATE_READY,
-                mediaItemCount = 2
+            PlayItFloatingBubbleService.isDoubleTapWithinWindow(
+                nowMs = 1500L,
+                lastTapMs = 1000L,
+                x = 500f,
+                y = 40f,
+                lastX = 505f,
+                lastY = 45f,
+                maxDistancePx = 100f
             )
         )
         assertFalse(
-            HaloPlaybackService.shouldKeepAliveOnTaskRemoved(
-                isPlaying = false,
-                isBuffering = false,
-                playWhenReady = true,
-                playbackState = Player.STATE_ENDED,
-                mediaItemCount = 1
+            PlayItFloatingBubbleService.isDoubleTapWithinWindow(
+                nowMs = 1150L,
+                lastTapMs = 1000L,
+                x = 500f,
+                y = 40f,
+                lastX = 200f,
+                lastY = 400f,
+                maxDistancePx = 100f
             )
         )
     }

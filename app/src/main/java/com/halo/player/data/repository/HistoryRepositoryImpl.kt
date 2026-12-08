@@ -2,7 +2,6 @@ package com.halo.player.data.repository
 
 import com.halo.player.core.database.dao.HistoryDao
 import com.halo.player.core.database.dao.TrackDao
-import com.halo.player.core.database.entity.HistoryEntity
 import com.halo.player.data.mapper.toDomain
 import com.halo.player.data.mapper.toEntity
 import com.halo.player.domain.model.Track

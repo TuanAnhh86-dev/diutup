@@ -1,20 +1,28 @@
 package com.halo.player.playback.service
 
-import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapShader
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.Shader
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.widget.RemoteViews
 import androidx.annotation.OptIn
+import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
+import androidx.core.content.ContextCompat
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.CommandButton
-import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaNotification
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
@@ -35,13 +43,13 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -61,6 +69,9 @@ class HaloPlaybackService : MediaSessionService() {
 
     private var mediaSession: MediaSession? = null
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private var cachedNotifArtKey: String? = null
+    private var cachedNotifArtBitmap: Bitmap? = null
+    private var pendingNotifArtKey: String? = null
 
     companion object {
         const val CHANNEL_ID = "playit_playback_channel"
@@ -73,6 +84,10 @@ class HaloPlaybackService : MediaSessionService() {
         const val CMD_TOGGLE_SHUFFLE = "com.halo.player.CMD_TOGGLE_SHUFFLE"
         const val CMD_DISMISS_PLAYER = "com.halo.player.CMD_DISMISS_PLAYER"
         const val ACTION_STOP_AND_CLOSE = "com.halo.player.ACTION_STOP_AND_CLOSE"
+        const val ACTION_NOTIF_PREV = "com.halo.player.ACTION_NOTIF_PREV"
+        const val ACTION_NOTIF_PLAY_PAUSE = "com.halo.player.ACTION_NOTIF_PLAY_PAUSE"
+        const val ACTION_NOTIF_NEXT = "com.halo.player.ACTION_NOTIF_NEXT"
+        const val ACTION_NOTIF_SHUFFLE = "com.halo.player.ACTION_NOTIF_SHUFFLE"
         const val CMD_MOVE_QUEUE_ITEM = "com.halo.player.CMD_MOVE_QUEUE_ITEM"
         const val CMD_REMOVE_QUEUE_ITEM = "com.halo.player.CMD_REMOVE_QUEUE_ITEM"
 
@@ -87,6 +102,8 @@ class HaloPlaybackService : MediaSessionService() {
 
         fun buildSessionActivityIntent(context: Context): Intent {
             return Intent(context, MainActivity::class.java).apply {
+                action = Intent.ACTION_MAIN
+                addCategory(Intent.CATEGORY_LAUNCHER)
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or
                     Intent.FLAG_ACTIVITY_SINGLE_TOP or
                     Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -101,20 +118,6 @@ class HaloPlaybackService : MediaSessionService() {
                 buildSessionActivityIntent(context),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
-        }
-
-        internal fun shouldKeepAliveOnTaskRemoved(
-            isPlaying: Boolean,
-            isBuffering: Boolean,
-            playWhenReady: Boolean,
-            playbackState: Int,
-            mediaItemCount: Int
-        ): Boolean {
-            if (isPlaying || isBuffering) return true
-            return playWhenReady &&
-                mediaItemCount > 0 &&
-                playbackState != Player.STATE_IDLE &&
-                playbackState != Player.STATE_ENDED
         }
 
         internal data class CustomLayoutActionSpec(
@@ -163,35 +166,32 @@ class HaloPlaybackService : MediaSessionService() {
 
         val sessionActivityPendingIntent = buildSessionActivityPendingIntent(this)
 
-        val baseProvider = DefaultMediaNotificationProvider.Builder(this)
-            .setNotificationId(NOTIFICATION_ID)
-            .setChannelId(CHANNEL_ID)
-            .setChannelName(R.string.channel_name)
-            .build()
-            .apply {
-                setSmallIcon(R.drawable.ic_music_note)
-            }
-
-        val originAwareProvider = object : MediaNotification.Provider {
+        val customNotificationProvider = object : MediaNotification.Provider {
             override fun createNotification(
                 mediaSession: MediaSession,
                 customLayout: ImmutableList<CommandButton>,
                 actionFactory: MediaNotification.ActionFactory,
                 onNotificationChangedCallback: MediaNotification.Provider.Callback
             ): MediaNotification {
-                val mediaNotif = baseProvider.createNotification(
-                    mediaSession,
-                    customLayout,
-                    actionFactory,
-                    onNotificationChangedCallback
-                )
-                val notification = mediaNotif.notification
-                notification.contentIntent = sessionActivityPendingIntent
-                notification.extras?.putBoolean("android.requestPromotedOngoing", true)
-                if (playerManager.exoPlayer.isPlaying || playerManager.exoPlayer.playWhenReady) {
-                    notification.flags = notification.flags or Notification.FLAG_ONGOING_EVENT
+                val track = if (::playerManager.isInitialized) playerManager.playbackState.value.currentTrack else null
+                val artUri = track?.artworkUri ?: mediaSession.player.mediaMetadata.artworkUri?.toString()
+                if (!artUri.isNullOrBlank() && artUri != cachedNotifArtKey && artUri != pendingNotifArtKey) {
+                    pendingNotifArtKey = artUri
+                    serviceScope.launch {
+                        val loaded = loadScaledNotificationArtwork(artUri)
+                        if (pendingNotifArtKey == artUri) {
+                            pendingNotifArtKey = null
+                        }
+                        if (loaded != null) {
+                            cachedNotifArtKey = artUri
+                            cachedNotifArtBitmap = loaded
+                            onNotificationChangedCallback.onNotificationChanged(
+                                buildCustomMediaNotification(mediaSession, sessionActivityPendingIntent)
+                            )
+                        }
+                    }
                 }
-                return mediaNotif
+                return buildCustomMediaNotification(mediaSession, sessionActivityPendingIntent)
             }
 
             override fun handleCustomCommand(
@@ -203,10 +203,17 @@ class HaloPlaybackService : MediaSessionService() {
                     stopAndClosePlaybackService()
                     return true
                 }
-                return baseProvider.handleCustomCommand(session, action, extras)
+                if (action == CMD_TOGGLE_SHUFFLE) {
+                    if (::playerManager.isInitialized) {
+                        playerManager.toggleShuffle()
+                        session.setCustomLayout(buildCustomLayoutButtons(playerManager.playbackState.value.isShuffle))
+                    }
+                    return true
+                }
+                return false
             }
         }
-        setMediaNotificationProvider(originAwareProvider)
+        setMediaNotificationProvider(customNotificationProvider)
 
         val sessionCallback = object : MediaSession.Callback {
             override fun onConnect(
@@ -305,9 +312,48 @@ class HaloPlaybackService : MediaSessionService() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_STOP_AND_CLOSE) {
-            stopAndClosePlaybackService()
-            return START_NOT_STICKY
+        when (intent?.action) {
+            ACTION_STOP_AND_CLOSE -> {
+                stopAndClosePlaybackService()
+                return START_NOT_STICKY
+            }
+            ACTION_NOTIF_PREV -> {
+                if (::playerManager.isInitialized) {
+                    playerManager.exoPlayer.seekToPrevious()
+                }
+            }
+            ACTION_NOTIF_PLAY_PAUSE -> {
+                if (::playerManager.isInitialized) {
+                    val exo = playerManager.exoPlayer
+                    if (exo.isPlaying) {
+                        exo.pause()
+                    } else {
+                        if (exo.playbackState == Player.STATE_IDLE) {
+                            exo.prepare()
+                        }
+                        exo.play()
+                    }
+                }
+            }
+            ACTION_NOTIF_NEXT -> {
+                if (::playerManager.isInitialized) {
+                    val exo = playerManager.exoPlayer
+                    if (exo.hasNextMediaItem()) {
+                        exo.seekToNextMediaItem()
+                        exo.play()
+                    } else {
+                        exo.pause()
+                        exo.seekTo(0L)
+                    }
+                }
+            }
+            ACTION_NOTIF_SHUFFLE -> {
+                if (::playerManager.isInitialized) {
+                    playerManager.toggleShuffle()
+                    val isShuffle = playerManager.playbackState.value.isShuffle
+                    mediaSession?.setCustomLayout(buildCustomLayoutButtons(isShuffle))
+                }
+            }
         }
         super.onStartCommand(intent, flags, startId)
         mediaSession?.setSessionActivity(buildSessionActivityPendingIntent(this))
@@ -332,50 +378,165 @@ class HaloPlaybackService : MediaSessionService() {
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
-        val player = mediaSession?.player
-        val pbState = if (::playerManager.isInitialized) playerManager.playbackState.value else null
-        val keepAlive = shouldKeepAliveOnTaskRemoved(
-            isPlaying = (player?.isPlaying == true) || (pbState?.isPlaying == true),
-            isBuffering = pbState?.isBuffering == true,
-            playWhenReady = player?.playWhenReady == true,
-            playbackState = player?.playbackState ?: Player.STATE_IDLE,
-            mediaItemCount = player?.mediaItemCount ?: 0
-        )
-
-        if (!keepAlive) {
-            PlayItFloatingBubbleService.stop(this)
-            runCatching {
-                ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
-                val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-                nm.cancel(NOTIFICATION_ID)
-            }
-            stopSelf()
-            return
-        }
-
-        // Music is actively playing/buffering: do NOT stop service/foreground or release player.
-        // Re-ensure overlay pill stays alive in case OEM task cleanup stopped non-FGS overlay.
-        ensureOverlayServiceAliveAfterTaskRemoval()
+        stopAndClosePlaybackService()
+        super.onTaskRemoved(rootIntent)
     }
 
-    private fun ensureOverlayServiceAliveAfterTaskRemoval() {
-        if (!Settings.canDrawOverlays(this)) return
-        serviceScope.launch {
-            val enabled = runCatching {
-                preferences.floatingBubbleEnabledFlow.first()
-            }.getOrDefault(false)
-            if (!enabled) return@launch
-
-            PlayItFloatingBubbleService.start(this@HaloPlaybackService)
-            delay(350L)
-            if (!PlayItFloatingBubbleService.isRunning.value) {
-                PlayItFloatingBubbleService.start(this@HaloPlaybackService)
-            }
-            delay(900L)
-            if (!PlayItFloatingBubbleService.isRunning.value) {
-                PlayItFloatingBubbleService.start(this@HaloPlaybackService)
-            }
+    private fun buildServiceActionPendingIntent(action: String, requestCode: Int): PendingIntent {
+        val intent = Intent(this, HaloPlaybackService::class.java).apply {
+            this.action = action
         }
+        return PendingIntent.getService(
+            this,
+            requestCode,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+
+    private fun populateNotificationRemoteViews(
+        views: RemoteViews,
+        title: String,
+        artist: String,
+        isPlaying: Boolean,
+        isShuffle: Boolean,
+        artworkBitmap: Bitmap?,
+        includeShuffle: Boolean
+    ) {
+        views.setTextViewText(R.id.notif_title, title)
+        views.setTextViewText(R.id.notif_artist, artist)
+        if (artworkBitmap != null) {
+            views.setImageViewBitmap(R.id.notif_artwork, artworkBitmap)
+        } else {
+            views.setImageViewResource(R.id.notif_artwork, R.drawable.ic_notif_art_default)
+        }
+
+        views.setImageViewResource(
+            R.id.notif_play_pause,
+            if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play
+        )
+        views.setOnClickPendingIntent(
+            R.id.notif_prev,
+            buildServiceActionPendingIntent(ACTION_NOTIF_PREV, 2101)
+        )
+        views.setOnClickPendingIntent(
+            R.id.notif_play_pause,
+            buildServiceActionPendingIntent(ACTION_NOTIF_PLAY_PAUSE, 2102)
+        )
+        views.setOnClickPendingIntent(
+            R.id.notif_next,
+            buildServiceActionPendingIntent(ACTION_NOTIF_NEXT, 2103)
+        )
+        views.setOnClickPendingIntent(
+            R.id.notif_close,
+            buildServiceActionPendingIntent(ACTION_STOP_AND_CLOSE, 2105)
+        )
+
+        if (includeShuffle) {
+            views.setImageViewResource(
+                R.id.notif_shuffle,
+                if (isShuffle) R.drawable.ic_shuffle else R.drawable.ic_shuffle_off
+            )
+            val shuffleTint = ContextCompat.getColor(
+                this,
+                if (isShuffle) R.color.notif_icon_primary else R.color.notif_icon_muted
+            )
+            views.setInt(R.id.notif_shuffle, "setColorFilter", shuffleTint)
+            views.setOnClickPendingIntent(
+                R.id.notif_shuffle,
+                buildServiceActionPendingIntent(ACTION_NOTIF_SHUFFLE, 2104)
+            )
+        }
+    }
+
+    private fun buildCustomMediaNotification(
+        session: MediaSession,
+        sessionActivityPendingIntent: PendingIntent
+    ): MediaNotification {
+        val player = session.player
+        val pbState = if (::playerManager.isInitialized) playerManager.playbackState.value else null
+        val track = pbState?.currentTrack
+        val metadata = player.mediaMetadata
+
+        val title = track?.title
+            ?: metadata.title?.toString()?.takeIf { it.isNotBlank() }
+            ?: "Play It"
+        val artist = track?.artist
+            ?: metadata.artist?.toString()?.takeIf { it.isNotBlank() }
+            ?: "Đang phát nhạc"
+        val artUri = track?.artworkUri ?: metadata.artworkUri?.toString()
+        val isPlaying = player.isPlaying || (pbState?.isPlaying == true)
+        val isShuffle = player.shuffleModeEnabled || (pbState?.isShuffle == true)
+        val artBitmap = if (!artUri.isNullOrBlank() && artUri == cachedNotifArtKey) {
+            cachedNotifArtBitmap
+        } else {
+            null
+        }
+
+        val collapsedViews = RemoteViews(packageName, R.layout.notification_playback_collapsed).also {
+            populateNotificationRemoteViews(
+                views = it,
+                title = title,
+                artist = artist,
+                isPlaying = isPlaying,
+                isShuffle = isShuffle,
+                artworkBitmap = artBitmap,
+                includeShuffle = false
+            )
+        }
+        val expandedViews = RemoteViews(packageName, R.layout.notification_playback_expanded).also {
+            populateNotificationRemoteViews(
+                views = it,
+                title = title,
+                artist = artist,
+                isPlaying = isPlaying,
+                isShuffle = isShuffle,
+                artworkBitmap = artBitmap,
+                includeShuffle = true
+            )
+        }
+
+        val notification = NotificationCompat.Builder(this, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_music_note)
+            .setContentTitle(title)
+            .setContentText(artist)
+            .setContentIntent(sessionActivityPendingIntent)
+            .setOngoing(isPlaying || player.playWhenReady)
+            .setOnlyAlertOnce(true)
+            .setSilent(true)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setCategory(NotificationCompat.CATEGORY_TRANSPORT)
+            .setStyle(NotificationCompat.DecoratedCustomViewStyle())
+            .setCustomContentView(collapsedViews)
+            .setCustomBigContentView(expandedViews)
+            .build()
+
+        return MediaNotification(NOTIFICATION_ID, notification)
+    }
+
+    private suspend fun loadScaledNotificationArtwork(uriString: String): Bitmap? {
+        return withContext(Dispatchers.IO) {
+            runCatching {
+                val raw = coilBitmapLoader.loadBitmap(Uri.parse(uriString)).get()
+                toRoundedNotificationBitmap(raw, targetPx = 144, cornerRadiusPx = 22f)
+            }.getOrNull()
+        }
+    }
+
+    private fun toRoundedNotificationBitmap(
+        source: Bitmap,
+        targetPx: Int,
+        cornerRadiusPx: Float
+    ): Bitmap {
+        val scaled = Bitmap.createScaledBitmap(source, targetPx, targetPx, true)
+        val output = Bitmap.createBitmap(targetPx, targetPx, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(output)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = BitmapShader(scaled, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
+        }
+        val rect = RectF(0f, 0f, targetPx.toFloat(), targetPx.toFloat())
+        canvas.drawRoundRect(rect, cornerRadiusPx, cornerRadiusPx, paint)
+        return output
     }
 
     private fun observePlaybackState() {
@@ -442,14 +603,14 @@ class HaloPlaybackService : MediaSessionService() {
         }
         serviceScope.launch {
             playerManager.playbackState
-                .map { it.isPlaying }
+                .map { it.isPlaying || it.isBuffering }
                 .distinctUntilChanged()
-                .collectLatest { isPlaying ->
-                    if (isPlaying && Settings.canDrawOverlays(this@HaloPlaybackService)) {
+                .collectLatest { active ->
+                    if (active && Settings.canDrawOverlays(this@HaloPlaybackService)) {
                         val enabled = runCatching {
                             preferences.floatingBubbleEnabledFlow.first()
                         }.getOrDefault(false)
-                        if (enabled && !PlayItFloatingBubbleService.isRunning.value) {
+                        if (enabled) {
                             PlayItFloatingBubbleService.start(this@HaloPlaybackService)
                         }
                     }
@@ -473,6 +634,7 @@ class HaloPlaybackService : MediaSessionService() {
 
     override fun onDestroy() {
         serviceScope.cancel()
+        cachedNotifArtBitmap = null
         mediaSession?.run {
             release()
             mediaSession = null

@@ -1,6 +1,7 @@
 package com.halo.player.domain.repository
 
 import com.halo.player.domain.model.DownloadStatus
+import com.halo.player.domain.model.DownloadProgressUpdate
 import com.halo.player.domain.model.Track
 import kotlinx.coroutines.flow.Flow
 
@@ -26,6 +27,17 @@ interface AudioRepository {
         totalBytes: Long
     ) {
         updateDownloadStatus(trackId, status, progress)
+    }
+    suspend fun updateDownloadProgressBytesBatch(updates: List<DownloadProgressUpdate>) {
+        for (update in updates) {
+            updateDownloadProgressBytes(
+                trackId = update.trackId,
+                status = update.status,
+                progress = update.progress,
+                downloadedBytes = update.downloadedBytes,
+                totalBytes = update.totalBytes
+            )
+        }
     }
     suspend fun markPaused(trackId: String, progress: Int, downloadedBytes: Long, totalBytes: Long) {
         updateDownloadStatus(trackId, DownloadStatus.PAUSED, progress)

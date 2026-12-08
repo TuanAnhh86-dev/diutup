@@ -5,6 +5,7 @@ import android.os.CancellationSignal;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.room.CoroutinesRoom;
+import androidx.room.EntityDeletionOrUpdateAdapter;
 import androidx.room.EntityInsertionAdapter;
 import androidx.room.RoomDatabase;
 import androidx.room.RoomDatabaseKt;
@@ -14,6 +15,7 @@ import androidx.room.util.CursorUtil;
 import androidx.room.util.DBUtil;
 import androidx.room.util.StringUtil;
 import androidx.sqlite.db.SupportSQLiteStatement;
+import com.halo.player.core.database.entity.TrackDownloadProgressUpdate;
 import com.halo.player.core.database.entity.TrackEntity;
 import java.lang.Class;
 import java.lang.Exception;
@@ -38,6 +40,10 @@ public final class TrackDao_Impl implements TrackDao {
   private final RoomDatabase __db;
 
   private final EntityInsertionAdapter<TrackEntity> __insertionAdapterOfTrackEntity;
+
+  private final EntityDeletionOrUpdateAdapter<TrackEntity> __updateAdapterOfTrackEntity;
+
+  private final EntityDeletionOrUpdateAdapter<TrackDownloadProgressUpdate> __updateAdapterOfTrackDownloadProgressUpdateAsTrackEntity;
 
   private final SharedSQLiteStatement __preparedStmtOfUpdateTrackMetadata;
 
@@ -64,8 +70,6 @@ public final class TrackDao_Impl implements TrackDao {
   private final SharedSQLiteStatement __preparedStmtOfDeleteOrphanedJunkTracks;
 
   private final SharedSQLiteStatement __preparedStmtOfResetInterruptedDownloads;
-
-  private final SharedSQLiteStatement __preparedStmtOfDeleteTrack;
 
   public TrackDao_Impl(@NonNull final RoomDatabase __db) {
     this.__db = __db;
@@ -104,6 +108,62 @@ public final class TrackDao_Impl implements TrackDao {
         statement.bindLong(14, entity.getFileSizeBytes());
         statement.bindLong(15, entity.getDownloadedBytes());
         statement.bindLong(16, entity.getTotalBytes());
+      }
+    };
+    this.__updateAdapterOfTrackEntity = new EntityDeletionOrUpdateAdapter<TrackEntity>(__db) {
+      @Override
+      @NonNull
+      protected String createQuery() {
+        return "UPDATE OR ABORT `tracks` SET `id` = ?,`title` = ?,`artist` = ?,`album` = ?,`durationMs` = ?,`mediaUri` = ?,`artworkUri` = ?,`sourceType` = ?,`dateAdded` = ?,`isFavorite` = ?,`localFilePath` = ?,`downloadStatus` = ?,`downloadProgress` = ?,`fileSizeBytes` = ?,`downloadedBytes` = ?,`totalBytes` = ? WHERE `id` = ?";
+      }
+
+      @Override
+      protected void bind(@NonNull final SupportSQLiteStatement statement,
+          @NonNull final TrackEntity entity) {
+        statement.bindString(1, entity.getId());
+        statement.bindString(2, entity.getTitle());
+        statement.bindString(3, entity.getArtist());
+        statement.bindString(4, entity.getAlbum());
+        statement.bindLong(5, entity.getDurationMs());
+        statement.bindString(6, entity.getMediaUri());
+        if (entity.getArtworkUri() == null) {
+          statement.bindNull(7);
+        } else {
+          statement.bindString(7, entity.getArtworkUri());
+        }
+        statement.bindString(8, entity.getSourceType());
+        statement.bindLong(9, entity.getDateAdded());
+        final int _tmp = entity.isFavorite() ? 1 : 0;
+        statement.bindLong(10, _tmp);
+        if (entity.getLocalFilePath() == null) {
+          statement.bindNull(11);
+        } else {
+          statement.bindString(11, entity.getLocalFilePath());
+        }
+        statement.bindString(12, entity.getDownloadStatus());
+        statement.bindLong(13, entity.getDownloadProgress());
+        statement.bindLong(14, entity.getFileSizeBytes());
+        statement.bindLong(15, entity.getDownloadedBytes());
+        statement.bindLong(16, entity.getTotalBytes());
+        statement.bindString(17, entity.getId());
+      }
+    };
+    this.__updateAdapterOfTrackDownloadProgressUpdateAsTrackEntity = new EntityDeletionOrUpdateAdapter<TrackDownloadProgressUpdate>(__db) {
+      @Override
+      @NonNull
+      protected String createQuery() {
+        return "UPDATE OR ABORT `tracks` SET `id` = ?,`downloadStatus` = ?,`downloadProgress` = ?,`downloadedBytes` = ?,`totalBytes` = ? WHERE `id` = ?";
+      }
+
+      @Override
+      protected void bind(@NonNull final SupportSQLiteStatement statement,
+          @NonNull final TrackDownloadProgressUpdate entity) {
+        statement.bindString(1, entity.getId());
+        statement.bindString(2, entity.getDownloadStatus());
+        statement.bindLong(3, entity.getDownloadProgress());
+        statement.bindLong(4, entity.getDownloadedBytes());
+        statement.bindLong(5, entity.getTotalBytes());
+        statement.bindString(6, entity.getId());
       }
     };
     this.__preparedStmtOfUpdateTrackMetadata = new SharedSQLiteStatement(__db) {
@@ -220,14 +280,6 @@ public final class TrackDao_Impl implements TrackDao {
         return _query;
       }
     };
-    this.__preparedStmtOfDeleteTrack = new SharedSQLiteStatement(__db) {
-      @Override
-      @NonNull
-      public String createQuery() {
-        final String _query = "DELETE FROM tracks WHERE id = ?";
-        return _query;
-      }
-    };
   }
 
   @Override
@@ -258,6 +310,44 @@ public final class TrackDao_Impl implements TrackDao {
         __db.beginTransaction();
         try {
           __insertionAdapterOfTrackEntity.insert(track);
+          __db.setTransactionSuccessful();
+          return Unit.INSTANCE;
+        } finally {
+          __db.endTransaction();
+        }
+      }
+    }, $completion);
+  }
+
+  @Override
+  public Object updateTracksMetadata(final List<TrackEntity> tracks,
+      final Continuation<? super Unit> $completion) {
+    return CoroutinesRoom.execute(__db, true, new Callable<Unit>() {
+      @Override
+      @NonNull
+      public Unit call() throws Exception {
+        __db.beginTransaction();
+        try {
+          __updateAdapterOfTrackEntity.handleMultiple(tracks);
+          __db.setTransactionSuccessful();
+          return Unit.INSTANCE;
+        } finally {
+          __db.endTransaction();
+        }
+      }
+    }, $completion);
+  }
+
+  @Override
+  public Object updateDownloadProgressBytesBatch(final List<TrackDownloadProgressUpdate> updates,
+      final Continuation<? super Unit> $completion) {
+    return CoroutinesRoom.execute(__db, true, new Callable<Unit>() {
+      @Override
+      @NonNull
+      public Unit call() throws Exception {
+        __db.beginTransaction();
+        try {
+          __updateAdapterOfTrackDownloadProgressUpdateAsTrackEntity.handleMultiple(updates);
           __db.setTransactionSuccessful();
           return Unit.INSTANCE;
         } finally {
@@ -650,31 +740,6 @@ public final class TrackDao_Impl implements TrackDao {
           }
         } finally {
           __preparedStmtOfResetInterruptedDownloads.release(_stmt);
-        }
-      }
-    }, $completion);
-  }
-
-  @Override
-  public Object deleteTrack(final String id, final Continuation<? super Unit> $completion) {
-    return CoroutinesRoom.execute(__db, true, new Callable<Unit>() {
-      @Override
-      @NonNull
-      public Unit call() throws Exception {
-        final SupportSQLiteStatement _stmt = __preparedStmtOfDeleteTrack.acquire();
-        int _argIndex = 1;
-        _stmt.bindString(_argIndex, id);
-        try {
-          __db.beginTransaction();
-          try {
-            _stmt.executeUpdateDelete();
-            __db.setTransactionSuccessful();
-            return Unit.INSTANCE;
-          } finally {
-            __db.endTransaction();
-          }
-        } finally {
-          __preparedStmtOfDeleteTrack.release(_stmt);
         }
       }
     }, $completion);

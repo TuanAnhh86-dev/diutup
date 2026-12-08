@@ -2,7 +2,6 @@ package com.halo.player.ui.search
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -21,7 +20,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.AddLink
 import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.Headphones
@@ -40,7 +38,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -58,7 +55,6 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.halo.player.domain.model.DownloadStatus
 import com.halo.player.domain.model.Track
-import com.halo.player.domain.model.YouTubeItem
 import com.halo.player.integration.tiktok.TikTokUrlParser
 import com.halo.player.integration.youtube.YouTubeUrlParser
 import com.halo.player.ui.components.DownloadActionIcon
@@ -66,7 +62,6 @@ import com.halo.player.ui.components.TrackItem
 import com.halo.player.ui.components.TrackOptionsDropdownMenu
 import com.halo.player.ui.components.TrackOptionsMenuButton
 import com.halo.player.ui.player.PlaybackViewModel
-import com.halo.player.ui.theme.AccentPrimary
 import com.halo.player.ui.theme.DarkBackground
 import com.halo.player.ui.theme.DarkSurface
 import com.halo.player.ui.theme.DarkSurfaceVariant

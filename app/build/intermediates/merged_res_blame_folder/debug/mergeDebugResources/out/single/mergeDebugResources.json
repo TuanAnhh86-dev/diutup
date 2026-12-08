@@ -1,94 +1,70 @@
 [
     {
-        "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-debug-83:\\layout_notification_media_collapsed.xml.flat",
-        "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-main-85:\\layout\\notification_media_collapsed.xml"
+        "merged": "com.halo.player.app-debug-82:/layout_notification_playback_expanded.xml.flat",
+        "source": "com.halo.player.app-main-84:/layout/notification_playback_expanded.xml"
     },
     {
-        "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-debug-83:\\drawable_ic_favorite.xml.flat",
-        "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-main-85:\\drawable\\ic_favorite.xml"
+        "merged": "com.halo.player.app-debug-82:/drawable_ic_pause.xml.flat",
+        "source": "com.halo.player.app-main-84:/drawable/ic_pause.xml"
     },
     {
-        "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-debug-83:\\drawable_ic_launcher_background.xml.flat",
-        "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-main-85:\\drawable\\ic_launcher_background.xml"
+        "merged": "com.halo.player.app-debug-82:/drawable_ic_shuffle.xml.flat",
+        "source": "com.halo.player.app-main-84:/drawable/ic_shuffle.xml"
     },
     {
-        "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-debug-83:\\drawable_ic_play.xml.flat",
-        "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-main-85:\\drawable\\ic_play.xml"
+        "merged": "com.halo.player.app-debug-82:/mipmap-anydpi-v26_ic_launcher_round.xml.flat",
+        "source": "com.halo.player.app-main-84:/mipmap-anydpi-v26/ic_launcher_round.xml"
     },
     {
-        "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-debug-83:\\drawable_ic_close.xml.flat",
-        "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-main-85:\\drawable\\ic_close.xml"
+        "merged": "com.halo.player.app-debug-82:/xml_network_security_config.xml.flat",
+        "source": "com.halo.player.app-main-84:/xml/network_security_config.xml"
     },
     {
-        "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-debug-83:\\drawable_ic_favorite_border.xml.flat",
-        "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-main-85:\\drawable\\ic_favorite_border.xml"
+        "merged": "com.halo.player.app-debug-82:/drawable_ic_notif_art_default.xml.flat",
+        "source": "com.halo.player.app-main-84:/drawable/ic_notif_art_default.xml"
     },
     {
-        "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-debug-83:\\xml_network_security_config.xml.flat",
-        "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-main-85:\\xml\\network_security_config.xml"
+        "merged": "com.halo.player.app-debug-82:/drawable_ic_collapse.xml.flat",
+        "source": "com.halo.player.app-main-84:/drawable/ic_collapse.xml"
     },
     {
-        "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-debug-83:\\layout_notification_media_expanded.xml.flat",
-        "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-main-85:\\layout\\notification_media_expanded.xml"
+        "merged": "com.halo.player.app-debug-82:/drawable_ic_play.xml.flat",
+        "source": "com.halo.player.app-main-84:/drawable/ic_play.xml"
     },
     {
-        "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-debug-83:\\drawable_ic_pause_dark.xml.flat",
-        "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-main-85:\\drawable\\ic_pause_dark.xml"
+        "merged": "com.halo.player.app-debug-82:/mipmap-anydpi-v26_ic_launcher.xml.flat",
+        "source": "com.halo.player.app-main-84:/mipmap-anydpi-v26/ic_launcher.xml"
     },
     {
-        "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-debug-83:\\drawable_ic_collapse.xml.flat",
-        "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-main-85:\\drawable\\ic_collapse.xml"
+        "merged": "com.halo.player.app-debug-82:/layout_notification_playback_collapsed.xml.flat",
+        "source": "com.halo.player.app-main-84:/layout/notification_playback_collapsed.xml"
     },
     {
-        "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-debug-83:\\mipmap-anydpi-v26_ic_launcher_round.xml.flat",
-        "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-main-85:\\mipmap-anydpi-v26\\ic_launcher_round.xml"
+        "merged": "com.halo.player.app-debug-82:/drawable_ic_close.xml.flat",
+        "source": "com.halo.player.app-main-84:/drawable/ic_close.xml"
     },
     {
-        "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-debug-83:\\drawable_ic_skip_next.xml.flat",
-        "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-main-85:\\drawable\\ic_skip_next.xml"
+        "merged": "com.halo.player.app-debug-82:/drawable_ic_music_note.xml.flat",
+        "source": "com.halo.player.app-main-84:/drawable/ic_music_note.xml"
     },
     {
-        "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-debug-83:\\drawable_ic_favorite_active.xml.flat",
-        "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-main-85:\\drawable\\ic_favorite_active.xml"
+        "merged": "com.halo.player.app-debug-82:/drawable_ic_shuffle_off.xml.flat",
+        "source": "com.halo.player.app-main-84:/drawable/ic_shuffle_off.xml"
     },
     {
-        "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-debug-83:\\drawable_ic_pause.xml.flat",
-        "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-main-85:\\drawable\\ic_pause.xml"
+        "merged": "com.halo.player.app-debug-82:/drawable_ic_launcher_foreground.xml.flat",
+        "source": "com.halo.player.app-main-84:/drawable/ic_launcher_foreground.xml"
     },
     {
-        "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-debug-83:\\drawable_ic_shuffle.xml.flat",
-        "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-main-85:\\drawable\\ic_shuffle.xml"
+        "merged": "com.halo.player.app-debug-82:/drawable_ic_skip_previous.xml.flat",
+        "source": "com.halo.player.app-main-84:/drawable/ic_skip_previous.xml"
     },
     {
-        "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-debug-83:\\drawable_ic_launcher_foreground.xml.flat",
-        "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-main-85:\\drawable\\ic_launcher_foreground.xml"
+        "merged": "com.halo.player.app-debug-82:/drawable_ic_skip_next.xml.flat",
+        "source": "com.halo.player.app-main-84:/drawable/ic_skip_next.xml"
     },
     {
-        "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-debug-83:\\mipmap-anydpi-v26_ic_launcher.xml.flat",
-        "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-main-85:\\mipmap-anydpi-v26\\ic_launcher.xml"
-    },
-    {
-        "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-debug-83:\\drawable_ic_music_note.xml.flat",
-        "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-main-85:\\drawable\\ic_music_note.xml"
-    },
-    {
-        "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-debug-83:\\xml_data_extraction_rules.xml.flat",
-        "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-main-85:\\xml\\data_extraction_rules.xml"
-    },
-    {
-        "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-debug-83:\\drawable_ic_shuffle_off.xml.flat",
-        "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-main-85:\\drawable\\ic_shuffle_off.xml"
-    },
-    {
-        "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-debug-83:\\drawable_ic_skip_previous.xml.flat",
-        "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-main-85:\\drawable\\ic_skip_previous.xml"
-    },
-    {
-        "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-debug-83:\\drawable_ic_play_dark.xml.flat",
-        "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-main-85:\\drawable\\ic_play_dark.xml"
-    },
-    {
-        "merged": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-debug-83:\\xml_backup_rules.xml.flat",
-        "source": "C:\\Users\\admin\\.gradle\\daemon\\9.7.1\\com.halo.player.app-main-85:\\xml\\backup_rules.xml"
+        "merged": "com.halo.player.app-debug-82:/drawable_ic_launcher_background.xml.flat",
+        "source": "com.halo.player.app-main-84:/drawable/ic_launcher_background.xml"
     }
 ]

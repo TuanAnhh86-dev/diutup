@@ -124,30 +124,6 @@ class PlaylistDetailViewModel @Inject constructor(
         }
     }
 
-    fun cancelAllDownloads() {
-        viewModelScope.launch {
-            val playlistTracks = playlistUseCases.getTracksForPlaylist(playlistId)
-                .first()
-                .ifEmpty { tracks.value }
-            playlistTracks.forEach { track ->
-                if (track.downloadStatus == DownloadStatus.QUEUED || track.downloadStatus == DownloadStatus.DOWNLOADING) {
-                    offlineDownloadManager.cancelDownload(track.id)
-                }
-            }
-        }
-    }
-
-    fun deleteAllDownloaded() {
-        val currentTracks = tracks.value
-        viewModelScope.launch {
-            currentTracks.forEach { track ->
-                if (track.hasOfflineCopy || track.downloadStatus == DownloadStatus.DOWNLOADED) {
-                    offlineDownloadManager.deleteDownloadedTrack(track.id)
-                }
-            }
-        }
-    }
-
     fun removeTrackFromPlaylist(trackId: String) {
         viewModelScope.launch {
             playlistUseCases.removeTrackFromPlaylist(playlistId, trackId)

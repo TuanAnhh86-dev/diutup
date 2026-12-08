@@ -65,8 +65,10 @@ class DownloadSessionTracker @Inject constructor() {
     private val orderedSessionIds = LinkedHashSet<String>()
     private val tracksById = LinkedHashMap<String, Track>()
     private val queuedIds = ArrayDeque<String>()
+    private val queuedIdSet = HashSet<String>()
     private val activeIds = LinkedHashSet<String>()
     private val progressById = HashMap<String, Int>()
+    private var progressSum = 0
     private val completedById = LinkedHashMap<String, SessionCompletedItem>()
     private val failedById = LinkedHashMap<String, SessionFailedItem>()
 
@@ -82,12 +84,17 @@ class DownloadSessionTracker @Inject constructor() {
         var addedAny = false
         for (track in tracks) {
             tracksById[track.id] = track
-            if (!queuedIds.contains(track.id) && !activeIds.contains(track.id)) {
-                orderedSessionIds.add(track.id)
+            if (track.id !in queuedIdSet && track.id !in activeIds) {
+                if (orderedSessionIds.add(track.id)) {
+                    progressById[track.id] = 0
+                } else {
+                    progressSum -= progressById[track.id] ?: 0
+                    progressById[track.id] = 0
+                }
                 completedById.remove(track.id)
                 failedById.remove(track.id)
-                progressById[track.id] = 0
                 queuedIds.addLast(track.id)
+                queuedIdSet.add(track.id)
                 addedAny = true
             }
         }
@@ -97,6 +104,7 @@ class DownloadSessionTracker @Inject constructor() {
     fun pollNextQueuedTrack(): Track? = synchronized(lock) {
         while (queuedIds.isNotEmpty()) {
             val nextId = queuedIds.removeFirst()
+            queuedIdSet.remove(nextId)
             val track = tracksById[nextId]
             if (track != null) {
                 activeIds.add(nextId)
@@ -105,10 +113,6 @@ class DownloadSessionTracker @Inject constructor() {
             }
         }
         null
-    }
-
-    fun getQueuedTracksSnapshot(): List<Track> = synchronized(lock) {
-        queuedIds.mapNotNull { tracksById[it] }
     }
 
     fun getAllPendingTrackIds(): List<String> = synchronized(lock) {
@@ -132,15 +136,18 @@ class DownloadSessionTracker @Inject constructor() {
     }
 
     fun updateProgress(trackId: String, percent: Int) = synchronized(lock) {
-        if (activeIds.contains(trackId) || queuedIds.contains(trackId)) {
-            progressById[trackId] = percent.coerceIn(0, 99)
+        if (activeIds.contains(trackId) || trackId in queuedIdSet) {
+            val updated = percent.coerceIn(0, 99)
+            val previous = progressById.put(trackId, updated) ?: 0
+            progressSum += updated - previous
         }
     }
 
     fun requeueActiveTrack(trackId: String, front: Boolean = true) = synchronized(lock) {
         if (!activeIds.remove(trackId)) return
-        progressById[trackId] = 0
-        if (!queuedIds.contains(trackId)) {
+        val previous = progressById.put(trackId, 0) ?: 0
+        progressSum -= previous
+        if (queuedIdSet.add(trackId)) {
             if (front) {
                 queuedIds.addFirst(trackId)
             } else {
@@ -151,7 +158,8 @@ class DownloadSessionTracker @Inject constructor() {
 
     fun claimTrackForWorker(trackId: String): Boolean = synchronized(lock) {
         if (activeIds.contains(trackId)) return true
-        if (queuedIds.remove(trackId)) {
+        if (queuedIdSet.remove(trackId)) {
+            queuedIds.remove(trackId)
             activeIds.add(trackId)
             progressById.putIfAbsent(trackId, 0)
             return true
@@ -160,11 +168,11 @@ class DownloadSessionTracker @Inject constructor() {
     }
 
     fun isTrackPending(trackId: String): Boolean = synchronized(lock) {
-        activeIds.contains(trackId) || queuedIds.contains(trackId)
+        activeIds.contains(trackId) || trackId in queuedIdSet
     }
 
     fun isTrackTracked(trackId: String): Boolean = synchronized(lock) {
-        activeIds.contains(trackId) || queuedIds.contains(trackId) || orderedSessionIds.contains(trackId)
+        activeIds.contains(trackId) || trackId in queuedIdSet || orderedSessionIds.contains(trackId)
     }
 
     fun pruneQueuedOutsideScope(allowedIds: Set<String>): List<String> = synchronized(lock) {
@@ -172,8 +180,11 @@ class DownloadSessionTracker @Inject constructor() {
         val staleIds = queuedIds.filter { it !in allowedIds }.distinct()
         for (id in staleIds) {
             queuedIds.remove(id)
+            queuedIdSet.remove(id)
             if (!activeIds.contains(id)) {
-                orderedSessionIds.remove(id)
+                if (orderedSessionIds.remove(id)) {
+                    progressSum -= progressById[id] ?: 0
+                }
                 tracksById.remove(id)
                 progressById.remove(id)
                 completedById.remove(id)
@@ -188,7 +199,7 @@ class DownloadSessionTracker @Inject constructor() {
         finalTitle: String? = null,
         finalArtist: String? = null
     ): FinishedDownloadSession? = synchronized(lock) {
-        if (!activeIds.contains(trackId) && !queuedIds.contains(trackId)) {
+        if (!activeIds.contains(trackId) && trackId !in queuedIdSet) {
             return null
         }
         markCompleted(trackId, finalTitle, finalArtist)
@@ -196,7 +207,7 @@ class DownloadSessionTracker @Inject constructor() {
 
     fun markFailedIfPending(trackId: String, errorMessage: String): FinishedDownloadSession? =
         synchronized(lock) {
-            if (!activeIds.contains(trackId) && !queuedIds.contains(trackId)) {
+            if (!activeIds.contains(trackId) && trackId !in queuedIdSet) {
                 return null
             }
             markFailed(trackId, errorMessage)
@@ -206,11 +217,15 @@ class DownloadSessionTracker @Inject constructor() {
         synchronized(lock) {
             activeIds.remove(trackId)
             queuedIds.remove(trackId)
+            queuedIdSet.remove(trackId)
             val baseTrack = tracksById[trackId]
             val title = finalTitle?.takeIf { it.isNotBlank() } ?: baseTrack?.title ?: "Video"
             val artist = finalArtist?.takeIf { it.isNotBlank() } ?: baseTrack?.artist ?: ""
             if (baseTrack != null) {
                 tracksById[trackId] = baseTrack.copy(title = title, artist = artist)
+            }
+            if (trackId in orderedSessionIds) {
+                progressSum += 100 - (progressById[trackId] ?: 0)
             }
             progressById[trackId] = 100
             failedById.remove(trackId)
@@ -221,8 +236,12 @@ class DownloadSessionTracker @Inject constructor() {
     fun markFailed(trackId: String, errorMessage: String): FinishedDownloadSession? = synchronized(lock) {
         activeIds.remove(trackId)
         queuedIds.remove(trackId)
+        queuedIdSet.remove(trackId)
         val baseTrack = tracksById[trackId]
         val title = baseTrack?.title ?: "Video"
+        if (trackId in orderedSessionIds) {
+            progressSum += 100 - (progressById[trackId] ?: 0)
+        }
         progressById[trackId] = 100
         completedById.remove(trackId)
         failedById[trackId] = SessionFailedItem(trackId = trackId, title = title, errorMessage = errorMessage)
@@ -232,7 +251,10 @@ class DownloadSessionTracker @Inject constructor() {
     fun pauseTrack(trackId: String): Boolean = synchronized(lock) {
         val removedActive = activeIds.remove(trackId)
         val removedQueued = queuedIds.remove(trackId)
-        orderedSessionIds.remove(trackId)
+        queuedIdSet.remove(trackId)
+        if (orderedSessionIds.remove(trackId)) {
+            progressSum -= progressById[trackId] ?: 0
+        }
         tracksById.remove(trackId)
         progressById.remove(trackId)
         completedById.remove(trackId)
@@ -255,7 +277,10 @@ class DownloadSessionTracker @Inject constructor() {
     fun cancelTrack(trackId: String): FinishedDownloadSession? = synchronized(lock) {
         activeIds.remove(trackId)
         queuedIds.remove(trackId)
-        orderedSessionIds.remove(trackId)
+        queuedIdSet.remove(trackId)
+        if (orderedSessionIds.remove(trackId)) {
+            progressSum -= progressById[trackId] ?: 0
+        }
         tracksById.remove(trackId)
         progressById.remove(trackId)
         completedById.remove(trackId)
@@ -273,13 +298,7 @@ class DownloadSessionTracker @Inject constructor() {
         val orderedCompleted = orderedSessionIds.mapNotNull { completedById[it] }
         val orderedFailed = orderedSessionIds.mapNotNull { failedById[it] }
         val total = orderedSessionIds.size
-        val percentSum = orderedSessionIds.sumOf { id ->
-            when {
-                completedById.containsKey(id) || failedById.containsKey(id) -> 100
-                else -> (progressById[id] ?: 0).coerceIn(0, 99)
-            }
-        }
-        val overallPercent = if (total > 0) (percentSum / total).coerceIn(0, 100) else 0
+        val overallPercent = if (total > 0) (progressSum / total).coerceIn(0, 100) else 0
         val activeTitle = activeIds.firstOrNull()?.let { tracksById[it]?.title }
             ?: queuedIds.firstOrNull()?.let { tracksById[it]?.title }
 
@@ -320,8 +339,10 @@ class DownloadSessionTracker @Inject constructor() {
         orderedSessionIds.clear()
         tracksById.clear()
         queuedIds.clear()
+        queuedIdSet.clear()
         activeIds.clear()
         progressById.clear()
+        progressSum = 0
         completedById.clear()
         failedById.clear()
     }

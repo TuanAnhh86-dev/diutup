@@ -17,7 +17,7 @@ import javax.inject.Singleton
 @Singleton
 class AppVisibilityTracker @Inject constructor() : Application.ActivityLifecycleCallbacks {
 
-    private var startedActivityCount = 0
+    private val startedActivityIds = HashSet<Int>()
 
     private val _isAppInForeground = MutableStateFlow(false)
     val isAppInForeground: StateFlow<Boolean> = _isAppInForeground.asStateFlow()
@@ -32,26 +32,26 @@ class AppVisibilityTracker @Inject constructor() : Application.ActivityLifecycle
     override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
 
     override fun onActivityStarted(activity: Activity) {
-        startedActivityCount += 1
-        _isAppInForeground.value = startedActivityCount > 0
+        startedActivityIds.add(System.identityHashCode(activity))
+        _isAppInForeground.value = startedActivityIds.isNotEmpty()
     }
 
     override fun onActivityResumed(activity: Activity) {
+        startedActivityIds.add(System.identityHashCode(activity))
         _isAppInForeground.value = true
     }
 
     override fun onActivityPaused(activity: Activity) = Unit
 
     override fun onActivityStopped(activity: Activity) {
-        startedActivityCount = (startedActivityCount - 1).coerceAtLeast(0)
-        _isAppInForeground.value = startedActivityCount > 0
+        startedActivityIds.remove(System.identityHashCode(activity))
+        _isAppInForeground.value = startedActivityIds.isNotEmpty()
     }
 
     override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
 
     override fun onActivityDestroyed(activity: Activity) {
-        if (startedActivityCount == 0) {
-            _isAppInForeground.value = false
-        }
+        startedActivityIds.remove(System.identityHashCode(activity))
+        _isAppInForeground.value = startedActivityIds.isNotEmpty()
     }
 }

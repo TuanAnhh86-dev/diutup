@@ -134,16 +134,6 @@ class QueueManager @Inject constructor() {
         return idx
     }
 
-    fun appendTracksIfAbsent(tracks: List<Track>): List<Track> {
-        val existingIds = originalQueue.mapTo(HashSet()) { it.id }
-        val added = tracks.filter { existingIds.add(it.id) }
-        if (added.isNotEmpty()) {
-            originalQueue.addAll(added)
-            rebuildShuffledIndices()
-        }
-        return added
-    }
-
     fun toggleShuffle(): Boolean {
         isShuffle = !isShuffle
         if (isShuffle) {

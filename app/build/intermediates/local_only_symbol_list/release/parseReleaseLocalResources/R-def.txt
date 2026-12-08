@@ -1,18 +1,29 @@
 R_DEF: Internal format may change without notice
 local
+color notif_icon_muted
+color notif_icon_primary
 drawable ic_close
 drawable ic_collapse
-drawable ic_favorite
-drawable ic_favorite_border
 drawable ic_launcher_background
 drawable ic_launcher_foreground
 drawable ic_music_note
+drawable ic_notif_art_default
 drawable ic_pause
 drawable ic_play
 drawable ic_shuffle
 drawable ic_shuffle_off
 drawable ic_skip_next
 drawable ic_skip_previous
+id notif_artist
+id notif_artwork
+id notif_close
+id notif_next
+id notif_play_pause
+id notif_prev
+id notif_shuffle
+id notif_title
+layout notification_playback_collapsed
+layout notification_playback_expanded
 mipmap ic_launcher
 mipmap ic_launcher_round
 string app_name

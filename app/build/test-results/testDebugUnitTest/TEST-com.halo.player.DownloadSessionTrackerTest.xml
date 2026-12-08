@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.halo.player.DownloadSessionTrackerTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-07T13:39:07.342Z" hostname="TUANANHHH" time="0.006">
+<testsuite name="com.halo.player.DownloadSessionTrackerTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-07T17:36:21.952Z" hostname="TUANANHHH" time="0.012">
   <properties/>
-  <testcase name="networkDropRequeue_preservesSameSessionAndResumesCleanly" classname="com.halo.player.DownloadSessionTrackerTest" time="0.003"/>
+  <testcase name="networkDropRequeue_preservesSameSessionAndResumesCleanly" classname="com.halo.player.DownloadSessionTrackerTest" time="0.007"/>
   <testcase name="pruneQueuedOutsideScope_removesOnlyForeignQueuedTracks" classname="com.halo.player.DownloadSessionTrackerTest" time="0.001"/>
-  <testcase name="cancelAll_clearsSessionWithoutEmittingCompletion" classname="com.halo.player.DownloadSessionTrackerTest" time="0.0"/>
-  <testcase name="sequentialAndBatchDownloadsInSameSession_consolidateIntoOneCompletionSummary" classname="com.halo.player.DownloadSessionTrackerTest" time="0.001"/>
-  <testcase name="singleTrackSession_emitsCompletedSessionOnlyWhenFinished" classname="com.halo.player.DownloadSessionTrackerTest" time="0.0"/>
+  <testcase name="cancelAll_clearsSessionWithoutEmittingCompletion" classname="com.halo.player.DownloadSessionTrackerTest" time="0.001"/>
+  <testcase name="sequentialAndBatchDownloadsInSameSession_consolidateIntoOneCompletionSummary" classname="com.halo.player.DownloadSessionTrackerTest" time="0.0"/>
+  <testcase name="singleTrackSession_emitsCompletedSessionOnlyWhenFinished" classname="com.halo.player.DownloadSessionTrackerTest" time="0.002"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

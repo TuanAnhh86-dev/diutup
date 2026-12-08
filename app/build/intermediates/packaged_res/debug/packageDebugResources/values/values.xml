@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <color name="notif_icon_muted">#7A1C1F26</color>
+    <color name="notif_icon_primary">#FF1C1F26</color>
     <string name="app_name">Play It</string>
     <string name="channel_desc">Điều khiển trình phát nhạc Play It</string>
     <string name="channel_name">Play It Audio Playback</string>

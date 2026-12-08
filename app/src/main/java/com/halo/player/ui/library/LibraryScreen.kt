@@ -595,7 +595,7 @@ fun LibraryScreen(
                                 )
                             }
                         } else {
-                            items(history) { track ->
+                            items(history, key = { it.id }) { track ->
                                 var showHistoryMenu by remember(track.id) { mutableStateOf(false) }
                                 TrackItem(
                                     track = track,

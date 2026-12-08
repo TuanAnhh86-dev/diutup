@@ -1,0 +1,26 @@
+{
+    "logs": [
+        {
+            "outputFile": "com.halo.player.app-mergeReleaseResources-76:/values-night-v8/values-night-v8.xml",
+            "map": [
+                {
+                    "source": "E:\\diutup\\app\\src\\main\\res\\values-night\\colors.xml",
+                    "from": {
+                        "startLines": "3,2",
+                        "startColumns": "4,4",
+                        "startOffsets": "110,55",
+                        "endColumns": "52,54",
+                        "endOffsets": "158,105"
+                    },
+                    "to": {
+                        "startLines": "2,3",
+                        "startColumns": "4,4",
+                        "startOffsets": "55,108",
+                        "endColumns": "52,54",
+                        "endOffsets": "103,158"
+                    }
+                }
+            ]
+        }
+    ]
+}

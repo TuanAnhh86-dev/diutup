@@ -1,24 +1,35 @@
 Marking string:default_error_message:2131689505 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
-Marking id:view_tree_view_model_store_owner:2131361962 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
-Marking id:view_tree_lifecycle_owner:2131361959 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
+Marking id:view_tree_view_model_store_owner:2131361970 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
+Marking id:view_tree_lifecycle_owner:2131361967 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
 Marking id:consume_window_insets_tag:2131361845 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
 Marking id:fragment_container_view_tag:2131361905 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
-Marking drawable:ic_shuffle:2131230844 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
-Marking drawable:ic_shuffle_off:2131230845 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
+Marking drawable:ic_shuffle:2131230843 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
+Marking drawable:ic_shuffle_off:2131230844 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
 Marking drawable:ic_close:2131230832 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
 Marking id:is_pooling_container_tag:2131361914 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
-Marking id:tag_on_apply_window_listener:2131361944 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
-Marking id:tag_window_insets_animation_callback:2131361952 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
-Marking id:androidx_compose_ui_view_composition_context:2131361835 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
+Marking id:tag_on_apply_window_listener:2131361952 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
+Marking id:tag_window_insets_animation_callback:2131361960 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
+Marking layout:notification_playback_collapsed:2131492889 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
+Marking layout:notification_playback_expanded:2131492890 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
+Marking drawable:ic_music_note:2131230836 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
 Marking string:channel_name:2131689484 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
 Marking string:channel_desc:2131689483 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
-Marking drawable:ic_music_note:2131230838 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
-Marking id:special_effects_controller_view_tag:2131361935 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
+Marking id:notif_title:2131361933 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
+Marking id:notif_artist:2131361926 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
+Marking id:notif_artwork:2131361927 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
+Marking drawable:ic_notif_art_default:2131230837 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
+Marking drawable:ic_pause:2131230841 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
+Marking drawable:ic_play:2131230842 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
+Marking id:notif_play_pause:2131361930 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
+Marking id:notif_prev:2131361931 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
+Marking id:notif_next:2131361929 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
+Marking id:notif_close:2131361928 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
+Marking id:notif_shuffle:2131361932 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
+Marking color:notif_icon_primary:2131099671 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
+Marking color:notif_icon_muted:2131099670 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
+Marking id:special_effects_controller_view_tag:2131361943 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
 Marking string:m3c_dialog:2131689616 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
-Marking string:default_popup_window_title:2131689507 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
-Marking id:view_tree_saved_state_registry_owner:2131361961 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
-Marking id:compose_view_saveable_id_tag:2131361844 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
-Marking id:wrapped_composition_tag:2131361966 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
+Marking id:wrapped_composition_tag:2131361974 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
 Marking string:m3c_bottom_sheet_collapse_description:2131689580 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
 Marking string:m3c_bottom_sheet_dismiss_description:2131689581 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
 Marking string:m3c_bottom_sheet_expand_description:2131689583 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
@@ -35,31 +46,35 @@ Marking string:common_google_play_services_install_text:2131689491 reachable: re
 Marking string:common_google_play_services_enable_title:2131689489 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
 Marking string:common_google_play_services_update_title:2131689499 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
 Marking string:common_google_play_services_install_title:2131689492 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
-Marking id:view_tree_on_back_pressed_dispatcher_owner:2131361960 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
+Marking id:view_tree_on_back_pressed_dispatcher_owner:2131361968 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
+Marking id:view_tree_saved_state_registry_owner:2131361969 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
 Marking style:EdgeToEdgeFloatingDialogWindowTheme:2131755010 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
+Marking id:compose_view_saveable_id_tag:2131361844 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
 Marking id:icon:2131361909 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
 Marking dimen:notification_right_icon_size:2131165240 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
 Marking dimen:notification_small_icon_background_padding:2131165242 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
-Marking id:right_icon:2131361933 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
+Marking id:right_icon:2131361941 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
 Marking dimen:notification_large_icon_width:2131165237 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
 Marking dimen:notification_big_circle_margin:2131165234 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
 Marking dimen:notification_small_icon_size_as_large:2131165243 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
-Marking id:title:2131361957 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
-Marking id:text:2131361953 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
+Marking id:title:2131361965 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
+Marking id:text:2131361961 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
 Marking id:info:2131361912 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
-Marking id:text2:2131361954 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
+Marking id:text2:2131361962 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
 Marking dimen:notification_subtext_size:2131165244 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
 Marking id:line1:2131361918 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
 Marking id:chronometer:2131361842 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
-Marking id:time:2131361956 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
-Marking id:right_side:2131361934 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
+Marking id:time:2131361964 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
+Marking id:right_side:2131361942 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
 Marking id:line3:2131361919 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
-Marking drawable:notification_icon_background:2131230931 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
-Marking id:notification_main_column:2131361927 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
+Marking drawable:notification_icon_background:2131230930 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
+Marking id:notification_main_column:2131361935 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
 Marking dimen:notification_top_pad:2131165245 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
 Marking dimen:notification_top_pad_large_text:2131165246 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
-Marking id:notification_main_column_container:2131361928 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
-Marking id:report_drawn:2131361932 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
+Marking id:notification_main_column_container:2131361936 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
+Marking id:inspection_slot_table_set:2131361913 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
+Marking id:androidx_compose_ui_view_composition_context:2131361835 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
+Marking id:report_drawn:2131361940 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
 Marking id:accessibility_custom_action_0:2131361793 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
 Marking id:accessibility_custom_action_1:2131361794 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
 Marking id:accessibility_custom_action_2:2131361805 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
@@ -100,12 +115,10 @@ Marking string:not_selected:2131689644 reachable: referenced from E:\diutup\app\
 Marking string:template_percent:2131689655 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
 Marking string:in_progress:2131689578 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
 Marking string:state_empty:2131689649 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
-Marking drawable:ic_collapse:2131230833 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
-Marking drawable:ic_skip_previous:2131230847 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
-Marking drawable:ic_play:2131230843 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
-Marking drawable:ic_skip_next:2131230846 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
-Marking drawable:ic_pause:2131230842 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
-Marking id:visible_removing_fragment_view_tag:2131361963 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
+Marking drawable:ic_skip_previous:2131230846 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
+Marking drawable:ic_skip_next:2131230845 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
+Marking id:hide_in_inspector_tag:2131361908 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
+Marking id:visible_removing_fragment_view_tag:2131361971 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
 Marking string:common_google_play_services_enable_button:2131689487 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
 Marking string:common_google_play_services_update_button:2131689497 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
 Marking string:common_google_play_services_install_button:2131689490 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
@@ -123,9 +136,8 @@ Marking drawable:ic_call_answer:2131230826 reachable: referenced from E:\diutup\
 Marking string:call_notification_answer_video_action:2131689477 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
 Marking string:call_notification_answer_action:2131689476 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
 Marking color:call_notification_answer_color:2131099650 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
-Marking id:inspection_slot_table_set:2131361913 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
-Marking id:hide_in_inspector_tag:2131361908 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
-Marking id:pooling_container_listener_holder_tag:2131361931 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
+Marking id:pooling_container_listener_holder_tag:2131361939 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
+Marking string:default_popup_window_title:2131689507 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
 Marking string:tab:2131689654 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
 Marking string:switch_role:2131689653 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
 Marking string:m3c_bottom_sheet_drag_handle_description:2131689582 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
@@ -136,11 +148,11 @@ Marking attr:recyclerViewStyle:2130968645 reachable: referenced from E:\diutup\a
 Marking dimen:fastscroll_default_thickness:2131165226 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
 Marking dimen:fastscroll_minimum_range:2131165228 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
 Marking dimen:fastscroll_margin:2131165227 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
-Marking style:DialogWindowTheme:2131755008 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
-Marking id:tag_state_description:2131361948 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
-Marking id:tag_accessibility_actions:2131361940 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
+Marking id:tag_state_description:2131361956 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
+Marking id:tag_accessibility_actions:2131361948 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
 Marking id:accessibility_action_clickable_span:2131361792 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
-Marking id:tag_accessibility_clickable_spans:2131361941 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
+Marking id:tag_accessibility_clickable_spans:2131361949 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
+Marking style:DialogWindowTheme:2131755008 reachable: referenced from E:\diutup\app\build\intermediates\dex\release\minifyReleaseWithR8\classes.dex
 android.content.res.Resources#getIdentifier present: true
 Web content present: true
 Referenced Strings:
@@ -505,7 +517,7 @@ namath
 Bradford
 shallowEq
 csv
-M2.T
+M2.S
 com.google.android.gms.common.interna...
 UINT32
 javax.script.engine_version
@@ -746,6 +758,7 @@ IllegalArgument
 androidx.media3.session.MediaLibraryS...
 TAL
 MOBILE
+TAP
 compact
 sekúndum
 వారం
@@ -1968,6 +1981,7 @@ OR
 :Directory
 شهرين
 شهرًا
+transport
 getContentCaptureSessionCompat
 PA
 artwork_palette_color
@@ -2568,6 +2582,7 @@ eq
 es
 et
 eu
+ev
 రోజుల
 msg.no.brace.prop
 filterUnits
@@ -4073,7 +4088,6 @@ GENRE
 menu
 FORMAT_STREAM_TYPE_OTF
 releaseOutputBuffer
-reorderPlaylistTracks
 хвилин
 getLong
 androidx.media3.effect.DefaultVideoFr...
@@ -4210,8 +4224,8 @@ com.halo.player.playback.service.Coil...
 :matchesOwn
 FIXED64_LIST
 RowsPerStrip
-onNotificationChangedCallback
 rubyPackage_
+onNotificationChangedCallback
 WrkTimerRunnable
 Impl
 MLSLegacyStub
@@ -4474,6 +4488,7 @@ ins
 forceCodeForRefreshToken
 Equals
 viewBox
+SWIPE_DOWN
 flexInterval
 Xmp
 TLS_DHE_RSA_WITH_CAMELLIA_256_CBC_SHA
@@ -4649,6 +4664,7 @@ ImeAction
 java.lang.Class
 downloadStatus
 आठवड्यापूर्वी
+setColorFilter
 rendererContext.commandContext.onTap....
 PROGRESSIVE_HTTP
 UNDEFINED
@@ -4680,12 +4696,14 @@ handle
 fontStyle
 USER_PERMISSION_REQUIRED
 script
+animation
 Audiobook
 TYPE_FIXED64
 TARGET_TYPE_ONEOF
 minutę
 android.media.metadata.TITLE
 mediumorchid
+com.halo.player.ACTION_NOTIF_PREV
 Rounded.Repeat
 silver
 zzz
@@ -5294,8 +5312,6 @@ output
 publicSuffixExceptionListBytes
 BottomBar
 java.lang.Character
-com.halo.player.download.DownloadNetw...
-com.halo.player.download.DownloadNetw...
 com.google.protobuf.DescriptorMessage...
 join
 feOffset
@@ -5601,6 +5617,7 @@ avc2
 foreground
 browseEndpoint
 avc1
+visibleTrackIds
 android.hardware.type.iot
 FocalPlaneResolutionUnit
 appops
@@ -6000,6 +6017,7 @@ msg.only.from.new
 halo_player.db
 getNameFunctionAndThisOptional
 clearAndSetSemantics
+android.intent.action.MAIN
 RECONNECTION_TIMED_OUT
 declaration_
 _size$volatile
@@ -6579,9 +6597,9 @@ UTF8_VALIDATION_UNKNOWN
 entries
 GCamera:MicroVideoOffset
 newName
+playbackViewModel
 key_artist
 font_italic
-playbackViewModel
 ASSIGN_BITXOR
 __nested__yield__
 STRING_VALUE
@@ -6633,8 +6651,8 @@ ERROR_CODE_AUDIO_TRACK_WRITE_FAILED
 audioDownloadExecutor
 Satire
 androidx.work.impl.utils.WorkForegrou...
-RESUME_TOKEN
 SERVICE_UNAVAILABLE
+RESUME_TOKEN
 LET
 CP8676_I02
 ExoPlayerVersions
@@ -6712,6 +6730,7 @@ METERED
 negate
 commentThreadRenderer
 uTexture
+com.halo.player.ACTION_NOTIF_PLAY_PAUSE
 workRequest
 common_google_play_services_invalid_a...
 open
@@ -6978,7 +6997,6 @@ dimgrey
 msg.no.paren.after.switch
 CREATE_PASSWORD
 Celtic
-Mở
 flexIntervalTimeUnit
 contains
 playerLiveStoryboardSpecRenderer
@@ -8087,6 +8105,7 @@ android.widget.TextView
 Trending
 maskUnits
 dash
+android.intent.category.LAUNCHER
 youtube
 TagName
 line
@@ -8260,6 +8279,7 @@ JavaObject
 android.media.mediaparser.amr.enableC...
 TSOA
 DefaultTrackSelector
+SWIPE_UP
 Bottom
 child
 manning
@@ -8338,7 +8358,6 @@ Tạo
 t60x60
 actionButtons
 GoogleApiAvailability
-DownloadNetworkMonitor.kt
 IGNORE
 webPageType
 OFF
@@ -8944,8 +8963,8 @@ okhttp.Http2
 ACTION_PAGE_RIGHT
 java.nio.file.Files
 msg.bad.object.init
-mediaSession
 https://default.url
+mediaSession
 Bluegrass
 focusManager
 android.support.v4.media.session.acti...
@@ -9039,7 +9058,6 @@ audioTrackUnderrun
 PUBLICATION
 hónapja
 Premium
-android.requestPromotedOngoing
 órája
 ERROR_SESSION_AUTHENTICATION_EXPIRED
 msg.super.shorthand.function
@@ -9139,6 +9157,7 @@ Disco
 image/jpg
 AdaptationSet
 primitiveUnits
+com.halo.player.ACTION_NOTIF_SHUFFLE
 androidx.lifecycle.internal.SavedStat...
 toLocaleString
 _isTerminated$volatile
@@ -9178,6 +9197,7 @@ ownerBadges
 અઠવાડિયા
 schemeIdUri
 index_WorkSpec_last_enqueue_time
+com.halo.player.ACTION_NOTIF_NEXT
 piped.kavin.rocks
 Location
 visual_url
@@ -9830,8 +9850,8 @@ syncFromDrive
 QX1
 getUTCSeconds
 accessibilityInfo
-target
 playlist_drag_scale
+target
 com.google.android.gms.auth.api.fallback
 commandMetadata
 EXPORT_TOP_LEVEL
@@ -10714,16 +10734,16 @@ Marking attr:enterAnim:2130968596 used because it matches string pool constant e
 Marking id:italic:2131361915 used because it matches string pool constant italic
 Marking id:italic:2131361915 used because it matches string pool constant italic
 Marking attr:stackFromEnd:2130968675 used because it matches string pool constant stack
-Marking id:right_icon:2131361933 used because it matches string pool constant right
-Marking id:right_side:2131361934 used because it matches string pool constant right
+Marking id:right_icon:2131361941 used because it matches string pool constant right
+Marking id:right_side:2131361942 used because it matches string pool constant right
 Marking id:dialog_button:2131361847 used because it matches string pool constant dia
 Marking attr:graph:2130968618 used because it matches string pool constant graph
 Marking attr:graph:2130968618 used because it matches string pool constant graph
-Marking id:text:2131361953 used because it matches string pool constant text
-Marking id:text:2131361953 used because it matches string pool constant text
-Marking id:text2:2131361954 used because it matches string pool constant text
-Marking id:texture_view:2131361955 used because it matches string pool constant text
-Marking id:status_bar_latest_event_content:2131361938 used because it matches string pool constant status
+Marking id:text:2131361961 used because it matches string pool constant text
+Marking id:text:2131361961 used because it matches string pool constant text
+Marking id:text2:2131361962 used because it matches string pool constant text
+Marking id:texture_view:2131361963 used because it matches string pool constant text
+Marking id:status_bar_latest_event_content:2131361946 used because it matches string pool constant status
 Marking integer:status_bar_notification_info_maxnum:2131427333 used because it matches string pool constant status
 Marking string:status_bar_notification_info_overflow:2131689652 used because it matches string pool constant status
 Marking attr:uri:2130968685 used because it matches string pool constant uri
@@ -10761,16 +10781,16 @@ Marking attr:fontStyle:2130968613 used because it matches string pool constant f
 Marking attr:fontVariationSettings:2130968614 used because it matches string pool constant font
 Marking attr:fontWeight:2130968615 used because it matches string pool constant font
 Marking id:forever:2131361904 used because it matches string pool constant for
-Marking color:secondary_text_default_material_dark:2131099674 used because it matches string pool constant second
+Marking color:secondary_text_default_material_dark:2131099676 used because it matches string pool constant second
 Marking id:dialog_button:2131361847 used because it matches string pool constant dialog
 Marking string:channel_desc:2131689483 used because it matches string pool constant channel
 Marking string:channel_name:2131689484 used because it matches string pool constant channel
 Marking attr:circleCrop:2130968589 used because it matches string pool constant circle
 Marking id:end_padder:2131361849 used because it matches string pool constant end_
-Marking id:video_decoder_gl_surface_view:2131361958 used because it matches string pool constant video
-Marking id:time:2131361956 used because it matches string pool constant time
+Marking id:video_decoder_gl_surface_view:2131361966 used because it matches string pool constant video
+Marking id:time:2131361964 used because it matches string pool constant time
 Marking attr:time_bar_min_update_interval:2130968681 used because it matches string pool constant time
-Marking id:time:2131361956 used because it matches string pool constant time
+Marking id:time:2131361964 used because it matches string pool constant time
 Marking attr:reverseLayout:2130968652 used because it matches string pool constant reverse
 Marking attr:startDestination:2130968676 used because it matches string pool constant startDestination
 Marking attr:startDestination:2130968676 used because it matches string pool constant startDestination
@@ -10782,7 +10802,7 @@ Marking id:action_divider:2131361827 used because it matches string pool constan
 Marking id:action_image:2131361828 used because it matches string pool constant action
 Marking id:action_text:2131361829 used because it matches string pool constant action
 Marking id:actions:2131361830 used because it matches string pool constant action
-Marking drawable:media_session_service_notification_ic_music_note:2131230923 used because it matches string pool constant media_session
+Marking drawable:media_session_service_notification_ic_music_note:2131230922 used because it matches string pool constant media_session
 Marking attr:fontWeight:2130968615 used because it matches string pool constant fontWeight
 Marking attr:fontWeight:2130968615 used because it matches string pool constant fontWeight
 Marking layout:ime_base_split_test_activity:2131492875 used because it matches string pool constant ime
@@ -10810,6 +10830,7 @@ Marking string:close_drawer:2131689485 used because it matches string pool const
 Marking string:close_sheet:2131689486 used because it matches string pool constant close
 Marking attr:fontStyle:2130968613 used because it matches string pool constant fontStyle
 Marking attr:fontStyle:2130968613 used because it matches string pool constant fontStyle
+Marking attr:animation_enabled:2130968580 used because it matches string pool constant animation
 Marking attr:popUpTo:2130968640 used because it matches string pool constant popUpTo
 Marking attr:popUpTo:2130968640 used because it matches string pool constant popUpTo
 Marking attr:popUpToInclusive:2130968641 used because it matches string pool constant popUpTo
@@ -10819,19 +10840,19 @@ Marking attr:auto_show:2130968583 used because it matches string pool constant a
 Marking id:auto:2131361837 used because it matches string pool constant auto
 Marking attr:queryPatterns:2130968644 used because it matches string pool constant query
 Marking attr:player_layout_id:2130968637 used because it matches string pool constant player
-Marking id:time:2131361956 used because it matches string pool constant time.android.com
+Marking id:time:2131361964 used because it matches string pool constant time.android.com
 Marking layout:custom_dialog:2131492864 used because it matches string pool constant custom_
 Marking id:fixed_height:2131361902 used because it matches string pool constant fixed
 Marking id:fixed_width:2131361903 used because it matches string pool constant fixed
 Marking id:center:2131361841 used because it matches string pool constant center
 Marking id:center:2131361841 used because it matches string pool constant center
-Marking id:zoom:2131361967 used because it matches string pool constant zoom
-Marking id:zoom:2131361967 used because it matches string pool constant zoom
+Marking id:zoom:2131361975 used because it matches string pool constant zoom
+Marking id:zoom:2131361975 used because it matches string pool constant zoom
 Marking attr:mimeType:2130968628 used because it matches string pool constant mime
 Marking id:info:2131361912 used because it matches string pool constant info
 Marking id:info:2131361912 used because it matches string pool constant info
-Marking id:title:2131361957 used because it matches string pool constant title
-Marking id:title:2131361957 used because it matches string pool constant title
+Marking id:title:2131361965 used because it matches string pool constant title
+Marking id:title:2131361965 used because it matches string pool constant title
 Marking string:navigation_menu:2131689643 used because it matches string pool constant navigation
 Marking integer:google_play_services_version:2131427331 used because it matches string pool constant google.
 Marking attr:repeat_all_icon:2130968646 used because it matches string pool constant repeat
@@ -10845,82 +10866,82 @@ Marking attr:navGraph:2130968629 used because it matches string pool constant na
 Marking id:nav_controller_view_tag:2131361922 used because it matches string pool constant nav
 Marking string:navigation_menu:2131689643 used because it matches string pool constant nav
 Marking xml:network_security_config:2131886080 used because it matches string pool constant net
-Marking drawable:media3_icon_album:2131230848 used because it matches string pool constant media
-Marking drawable:media3_icon_artist:2131230849 used because it matches string pool constant media
-Marking drawable:media3_icon_block:2131230850 used because it matches string pool constant media
-Marking drawable:media3_icon_bookmark_filled:2131230851 used because it matches string pool constant media
-Marking drawable:media3_icon_bookmark_unfilled:2131230852 used because it matches string pool constant media
-Marking drawable:media3_icon_check_circle_filled:2131230853 used because it matches string pool constant media
-Marking drawable:media3_icon_check_circle_unfilled:2131230854 used because it matches string pool constant media
-Marking drawable:media3_icon_circular_play:2131230855 used because it matches string pool constant media
-Marking drawable:media3_icon_closed_captions:2131230856 used because it matches string pool constant media
-Marking drawable:media3_icon_closed_captions_off:2131230857 used because it matches string pool constant media
-Marking drawable:media3_icon_fast_forward:2131230858 used because it matches string pool constant media
-Marking drawable:media3_icon_feed:2131230859 used because it matches string pool constant media
-Marking drawable:media3_icon_flag_filled:2131230860 used because it matches string pool constant media
-Marking drawable:media3_icon_flag_unfilled:2131230861 used because it matches string pool constant media
-Marking drawable:media3_icon_heart_filled:2131230862 used because it matches string pool constant media
-Marking drawable:media3_icon_heart_unfilled:2131230863 used because it matches string pool constant media
-Marking drawable:media3_icon_minus:2131230864 used because it matches string pool constant media
-Marking drawable:media3_icon_minus_circle_filled:2131230865 used because it matches string pool constant media
-Marking drawable:media3_icon_minus_circle_unfilled:2131230866 used because it matches string pool constant media
-Marking drawable:media3_icon_next:2131230867 used because it matches string pool constant media
-Marking drawable:media3_icon_pause:2131230868 used because it matches string pool constant media
-Marking drawable:media3_icon_play:2131230869 used because it matches string pool constant media
-Marking drawable:media3_icon_playback_speed:2131230870 used because it matches string pool constant media
-Marking drawable:media3_icon_playback_speed_0_5:2131230871 used because it matches string pool constant media
-Marking drawable:media3_icon_playback_speed_0_8:2131230872 used because it matches string pool constant media
-Marking drawable:media3_icon_playback_speed_1_0:2131230873 used because it matches string pool constant media
-Marking drawable:media3_icon_playback_speed_1_2:2131230874 used because it matches string pool constant media
-Marking drawable:media3_icon_playback_speed_1_5:2131230875 used because it matches string pool constant media
-Marking drawable:media3_icon_playback_speed_1_8:2131230876 used because it matches string pool constant media
-Marking drawable:media3_icon_playback_speed_2_0:2131230877 used because it matches string pool constant media
-Marking drawable:media3_icon_playlist_add:2131230878 used because it matches string pool constant media
-Marking drawable:media3_icon_playlist_remove:2131230879 used because it matches string pool constant media
-Marking drawable:media3_icon_plus:2131230880 used because it matches string pool constant media
-Marking drawable:media3_icon_plus_circle_filled:2131230881 used because it matches string pool constant media
-Marking drawable:media3_icon_plus_circle_unfilled:2131230882 used because it matches string pool constant media
-Marking drawable:media3_icon_previous:2131230883 used because it matches string pool constant media
-Marking drawable:media3_icon_quality:2131230884 used because it matches string pool constant media
-Marking drawable:media3_icon_queue_add:2131230885 used because it matches string pool constant media
-Marking drawable:media3_icon_queue_next:2131230886 used because it matches string pool constant media
-Marking drawable:media3_icon_queue_remove:2131230887 used because it matches string pool constant media
-Marking drawable:media3_icon_radio:2131230888 used because it matches string pool constant media
-Marking drawable:media3_icon_repeat_all:2131230889 used because it matches string pool constant media
-Marking drawable:media3_icon_repeat_off:2131230890 used because it matches string pool constant media
-Marking drawable:media3_icon_repeat_one:2131230891 used because it matches string pool constant media
-Marking drawable:media3_icon_rewind:2131230892 used because it matches string pool constant media
-Marking drawable:media3_icon_settings:2131230893 used because it matches string pool constant media
-Marking drawable:media3_icon_share:2131230894 used because it matches string pool constant media
-Marking drawable:media3_icon_shuffle_off:2131230895 used because it matches string pool constant media
-Marking drawable:media3_icon_shuffle_on:2131230896 used because it matches string pool constant media
-Marking drawable:media3_icon_shuffle_star:2131230897 used because it matches string pool constant media
-Marking drawable:media3_icon_signal:2131230898 used because it matches string pool constant media
-Marking drawable:media3_icon_skip_back:2131230899 used because it matches string pool constant media
-Marking drawable:media3_icon_skip_back_10:2131230900 used because it matches string pool constant media
-Marking drawable:media3_icon_skip_back_15:2131230901 used because it matches string pool constant media
-Marking drawable:media3_icon_skip_back_30:2131230902 used because it matches string pool constant media
-Marking drawable:media3_icon_skip_back_5:2131230903 used because it matches string pool constant media
-Marking drawable:media3_icon_skip_forward:2131230904 used because it matches string pool constant media
-Marking drawable:media3_icon_skip_forward_10:2131230905 used because it matches string pool constant media
-Marking drawable:media3_icon_skip_forward_15:2131230906 used because it matches string pool constant media
-Marking drawable:media3_icon_skip_forward_30:2131230907 used because it matches string pool constant media
-Marking drawable:media3_icon_skip_forward_5:2131230908 used because it matches string pool constant media
-Marking drawable:media3_icon_star_filled:2131230909 used because it matches string pool constant media
-Marking drawable:media3_icon_star_unfilled:2131230910 used because it matches string pool constant media
-Marking drawable:media3_icon_stop:2131230911 used because it matches string pool constant media
-Marking drawable:media3_icon_subtitles:2131230912 used because it matches string pool constant media
-Marking drawable:media3_icon_subtitles_off:2131230913 used because it matches string pool constant media
-Marking drawable:media3_icon_sync:2131230914 used because it matches string pool constant media
-Marking drawable:media3_icon_thumb_down_filled:2131230915 used because it matches string pool constant media
-Marking drawable:media3_icon_thumb_down_unfilled:2131230916 used because it matches string pool constant media
-Marking drawable:media3_icon_thumb_up_filled:2131230917 used because it matches string pool constant media
-Marking drawable:media3_icon_thumb_up_unfilled:2131230918 used because it matches string pool constant media
-Marking drawable:media3_icon_volume_down:2131230919 used because it matches string pool constant media
-Marking drawable:media3_icon_volume_off:2131230920 used because it matches string pool constant media
-Marking drawable:media3_icon_volume_up:2131230921 used because it matches string pool constant media
-Marking drawable:media3_notification_small_icon:2131230922 used because it matches string pool constant media
-Marking drawable:media_session_service_notification_ic_music_note:2131230923 used because it matches string pool constant media
+Marking drawable:media3_icon_album:2131230847 used because it matches string pool constant media
+Marking drawable:media3_icon_artist:2131230848 used because it matches string pool constant media
+Marking drawable:media3_icon_block:2131230849 used because it matches string pool constant media
+Marking drawable:media3_icon_bookmark_filled:2131230850 used because it matches string pool constant media
+Marking drawable:media3_icon_bookmark_unfilled:2131230851 used because it matches string pool constant media
+Marking drawable:media3_icon_check_circle_filled:2131230852 used because it matches string pool constant media
+Marking drawable:media3_icon_check_circle_unfilled:2131230853 used because it matches string pool constant media
+Marking drawable:media3_icon_circular_play:2131230854 used because it matches string pool constant media
+Marking drawable:media3_icon_closed_captions:2131230855 used because it matches string pool constant media
+Marking drawable:media3_icon_closed_captions_off:2131230856 used because it matches string pool constant media
+Marking drawable:media3_icon_fast_forward:2131230857 used because it matches string pool constant media
+Marking drawable:media3_icon_feed:2131230858 used because it matches string pool constant media
+Marking drawable:media3_icon_flag_filled:2131230859 used because it matches string pool constant media
+Marking drawable:media3_icon_flag_unfilled:2131230860 used because it matches string pool constant media
+Marking drawable:media3_icon_heart_filled:2131230861 used because it matches string pool constant media
+Marking drawable:media3_icon_heart_unfilled:2131230862 used because it matches string pool constant media
+Marking drawable:media3_icon_minus:2131230863 used because it matches string pool constant media
+Marking drawable:media3_icon_minus_circle_filled:2131230864 used because it matches string pool constant media
+Marking drawable:media3_icon_minus_circle_unfilled:2131230865 used because it matches string pool constant media
+Marking drawable:media3_icon_next:2131230866 used because it matches string pool constant media
+Marking drawable:media3_icon_pause:2131230867 used because it matches string pool constant media
+Marking drawable:media3_icon_play:2131230868 used because it matches string pool constant media
+Marking drawable:media3_icon_playback_speed:2131230869 used because it matches string pool constant media
+Marking drawable:media3_icon_playback_speed_0_5:2131230870 used because it matches string pool constant media
+Marking drawable:media3_icon_playback_speed_0_8:2131230871 used because it matches string pool constant media
+Marking drawable:media3_icon_playback_speed_1_0:2131230872 used because it matches string pool constant media
+Marking drawable:media3_icon_playback_speed_1_2:2131230873 used because it matches string pool constant media
+Marking drawable:media3_icon_playback_speed_1_5:2131230874 used because it matches string pool constant media
+Marking drawable:media3_icon_playback_speed_1_8:2131230875 used because it matches string pool constant media
+Marking drawable:media3_icon_playback_speed_2_0:2131230876 used because it matches string pool constant media
+Marking drawable:media3_icon_playlist_add:2131230877 used because it matches string pool constant media
+Marking drawable:media3_icon_playlist_remove:2131230878 used because it matches string pool constant media
+Marking drawable:media3_icon_plus:2131230879 used because it matches string pool constant media
+Marking drawable:media3_icon_plus_circle_filled:2131230880 used because it matches string pool constant media
+Marking drawable:media3_icon_plus_circle_unfilled:2131230881 used because it matches string pool constant media
+Marking drawable:media3_icon_previous:2131230882 used because it matches string pool constant media
+Marking drawable:media3_icon_quality:2131230883 used because it matches string pool constant media
+Marking drawable:media3_icon_queue_add:2131230884 used because it matches string pool constant media
+Marking drawable:media3_icon_queue_next:2131230885 used because it matches string pool constant media
+Marking drawable:media3_icon_queue_remove:2131230886 used because it matches string pool constant media
+Marking drawable:media3_icon_radio:2131230887 used because it matches string pool constant media
+Marking drawable:media3_icon_repeat_all:2131230888 used because it matches string pool constant media
+Marking drawable:media3_icon_repeat_off:2131230889 used because it matches string pool constant media
+Marking drawable:media3_icon_repeat_one:2131230890 used because it matches string pool constant media
+Marking drawable:media3_icon_rewind:2131230891 used because it matches string pool constant media
+Marking drawable:media3_icon_settings:2131230892 used because it matches string pool constant media
+Marking drawable:media3_icon_share:2131230893 used because it matches string pool constant media
+Marking drawable:media3_icon_shuffle_off:2131230894 used because it matches string pool constant media
+Marking drawable:media3_icon_shuffle_on:2131230895 used because it matches string pool constant media
+Marking drawable:media3_icon_shuffle_star:2131230896 used because it matches string pool constant media
+Marking drawable:media3_icon_signal:2131230897 used because it matches string pool constant media
+Marking drawable:media3_icon_skip_back:2131230898 used because it matches string pool constant media
+Marking drawable:media3_icon_skip_back_10:2131230899 used because it matches string pool constant media
+Marking drawable:media3_icon_skip_back_15:2131230900 used because it matches string pool constant media
+Marking drawable:media3_icon_skip_back_30:2131230901 used because it matches string pool constant media
+Marking drawable:media3_icon_skip_back_5:2131230902 used because it matches string pool constant media
+Marking drawable:media3_icon_skip_forward:2131230903 used because it matches string pool constant media
+Marking drawable:media3_icon_skip_forward_10:2131230904 used because it matches string pool constant media
+Marking drawable:media3_icon_skip_forward_15:2131230905 used because it matches string pool constant media
+Marking drawable:media3_icon_skip_forward_30:2131230906 used because it matches string pool constant media
+Marking drawable:media3_icon_skip_forward_5:2131230907 used because it matches string pool constant media
+Marking drawable:media3_icon_star_filled:2131230908 used because it matches string pool constant media
+Marking drawable:media3_icon_star_unfilled:2131230909 used because it matches string pool constant media
+Marking drawable:media3_icon_stop:2131230910 used because it matches string pool constant media
+Marking drawable:media3_icon_subtitles:2131230911 used because it matches string pool constant media
+Marking drawable:media3_icon_subtitles_off:2131230912 used because it matches string pool constant media
+Marking drawable:media3_icon_sync:2131230913 used because it matches string pool constant media
+Marking drawable:media3_icon_thumb_down_filled:2131230914 used because it matches string pool constant media
+Marking drawable:media3_icon_thumb_down_unfilled:2131230915 used because it matches string pool constant media
+Marking drawable:media3_icon_thumb_up_filled:2131230916 used because it matches string pool constant media
+Marking drawable:media3_icon_thumb_up_unfilled:2131230917 used because it matches string pool constant media
+Marking drawable:media3_icon_volume_down:2131230918 used because it matches string pool constant media
+Marking drawable:media3_icon_volume_off:2131230919 used because it matches string pool constant media
+Marking drawable:media3_icon_volume_up:2131230920 used because it matches string pool constant media
+Marking drawable:media3_notification_small_icon:2131230921 used because it matches string pool constant media
+Marking drawable:media_session_service_notification_ic_music_note:2131230922 used because it matches string pool constant media
 Marking id:media_actions:2131361920 used because it matches string pool constant media
 Marking id:media_controller_compat_view_tag:2131361921 used because it matches string pool constant media
 Marking layout:media3_notification_media_action:2131492877 used because it matches string pool constant media
@@ -10939,9 +10960,11 @@ Marking string:media3_controls_seek_to_next_description:2131689641 used because 
 Marking string:media3_controls_seek_to_previous_description:2131689642 used because it matches string pool constant media
 Marking attr:colorScheme:2130968590 used because it matches string pool constant color
 Marking id:normal:2131361925 used because it matches string pool constant nor
-Marking color:notification_action_color_filter:2131099670 used because it matches string pool constant not
-Marking color:notification_icon_bg_color:2131099671 used because it matches string pool constant not
-Marking color:notification_material_background_media_default_color:2131099672 used because it matches string pool constant not
+Marking color:notif_icon_muted:2131099670 used because it matches string pool constant not
+Marking color:notif_icon_primary:2131099671 used because it matches string pool constant not
+Marking color:notification_action_color_filter:2131099672 used because it matches string pool constant not
+Marking color:notification_icon_bg_color:2131099673 used because it matches string pool constant not
+Marking color:notification_material_background_media_default_color:2131099674 used because it matches string pool constant not
 Marking dimen:notification_action_icon_size:2131165232 used because it matches string pool constant not
 Marking dimen:notification_action_text_size:2131165233 used because it matches string pool constant not
 Marking dimen:notification_big_circle_margin:2131165234 used because it matches string pool constant not
@@ -10957,41 +10980,51 @@ Marking dimen:notification_small_icon_size_as_large:2131165243 used because it m
 Marking dimen:notification_subtext_size:2131165244 used because it matches string pool constant not
 Marking dimen:notification_top_pad:2131165245 used because it matches string pool constant not
 Marking dimen:notification_top_pad_large_text:2131165246 used because it matches string pool constant not
-Marking drawable:notification_action_background:2131230924 used because it matches string pool constant not
-Marking drawable:notification_bg:2131230925 used because it matches string pool constant not
-Marking drawable:notification_bg_low:2131230926 used because it matches string pool constant not
-Marking drawable:notification_bg_low_normal:2131230927 used because it matches string pool constant not
-Marking drawable:notification_bg_low_pressed:2131230928 used because it matches string pool constant not
-Marking drawable:notification_bg_normal:2131230929 used because it matches string pool constant not
-Marking drawable:notification_bg_normal_pressed:2131230930 used because it matches string pool constant not
-Marking drawable:notification_icon_background:2131230931 used because it matches string pool constant not
-Marking drawable:notification_oversize_large_icon_bg:2131230932 used because it matches string pool constant not
-Marking drawable:notification_template_icon_bg:2131230933 used because it matches string pool constant not
-Marking drawable:notification_template_icon_low_bg:2131230934 used because it matches string pool constant not
-Marking drawable:notification_tile_bg:2131230935 used because it matches string pool constant not
-Marking drawable:notify_panel_notification_icon_bg:2131230936 used because it matches string pool constant not
-Marking id:notification_background:2131361926 used because it matches string pool constant not
-Marking id:notification_main_column:2131361927 used because it matches string pool constant not
-Marking id:notification_main_column_container:2131361928 used because it matches string pool constant not
+Marking drawable:notification_action_background:2131230923 used because it matches string pool constant not
+Marking drawable:notification_bg:2131230924 used because it matches string pool constant not
+Marking drawable:notification_bg_low:2131230925 used because it matches string pool constant not
+Marking drawable:notification_bg_low_normal:2131230926 used because it matches string pool constant not
+Marking drawable:notification_bg_low_pressed:2131230927 used because it matches string pool constant not
+Marking drawable:notification_bg_normal:2131230928 used because it matches string pool constant not
+Marking drawable:notification_bg_normal_pressed:2131230929 used because it matches string pool constant not
+Marking drawable:notification_icon_background:2131230930 used because it matches string pool constant not
+Marking drawable:notification_oversize_large_icon_bg:2131230931 used because it matches string pool constant not
+Marking drawable:notification_template_icon_bg:2131230932 used because it matches string pool constant not
+Marking drawable:notification_template_icon_low_bg:2131230933 used because it matches string pool constant not
+Marking drawable:notification_tile_bg:2131230934 used because it matches string pool constant not
+Marking drawable:notify_panel_notification_icon_bg:2131230935 used because it matches string pool constant not
+Marking id:notif_artist:2131361926 used because it matches string pool constant not
+Marking id:notif_artwork:2131361927 used because it matches string pool constant not
+Marking id:notif_close:2131361928 used because it matches string pool constant not
+Marking id:notif_next:2131361929 used because it matches string pool constant not
+Marking id:notif_play_pause:2131361930 used because it matches string pool constant not
+Marking id:notif_prev:2131361931 used because it matches string pool constant not
+Marking id:notif_shuffle:2131361932 used because it matches string pool constant not
+Marking id:notif_title:2131361933 used because it matches string pool constant not
+Marking id:notification_background:2131361934 used because it matches string pool constant not
+Marking id:notification_main_column:2131361935 used because it matches string pool constant not
+Marking id:notification_main_column_container:2131361936 used because it matches string pool constant not
 Marking layout:notification_action:2131492885 used because it matches string pool constant not
 Marking layout:notification_action_tombstone:2131492886 used because it matches string pool constant not
 Marking layout:notification_media_action:2131492887 used because it matches string pool constant not
 Marking layout:notification_media_cancel_action:2131492888 used because it matches string pool constant not
-Marking layout:notification_template_big_media:2131492889 used because it matches string pool constant not
-Marking layout:notification_template_big_media_custom:2131492890 used because it matches string pool constant not
-Marking layout:notification_template_big_media_narrow:2131492891 used because it matches string pool constant not
-Marking layout:notification_template_big_media_narrow_custom:2131492892 used because it matches string pool constant not
-Marking layout:notification_template_custom_big:2131492893 used because it matches string pool constant not
-Marking layout:notification_template_icon_group:2131492894 used because it matches string pool constant not
-Marking layout:notification_template_lines_media:2131492895 used because it matches string pool constant not
-Marking layout:notification_template_media:2131492896 used because it matches string pool constant not
-Marking layout:notification_template_media_custom:2131492897 used because it matches string pool constant not
-Marking layout:notification_template_part_chronometer:2131492898 used because it matches string pool constant not
-Marking layout:notification_template_part_time:2131492899 used because it matches string pool constant not
+Marking layout:notification_playback_collapsed:2131492889 used because it matches string pool constant not
+Marking layout:notification_playback_expanded:2131492890 used because it matches string pool constant not
+Marking layout:notification_template_big_media:2131492891 used because it matches string pool constant not
+Marking layout:notification_template_big_media_custom:2131492892 used because it matches string pool constant not
+Marking layout:notification_template_big_media_narrow:2131492893 used because it matches string pool constant not
+Marking layout:notification_template_big_media_narrow_custom:2131492894 used because it matches string pool constant not
+Marking layout:notification_template_custom_big:2131492895 used because it matches string pool constant not
+Marking layout:notification_template_icon_group:2131492896 used because it matches string pool constant not
+Marking layout:notification_template_lines_media:2131492897 used because it matches string pool constant not
+Marking layout:notification_template_media:2131492898 used because it matches string pool constant not
+Marking layout:notification_template_media_custom:2131492899 used because it matches string pool constant not
+Marking layout:notification_template_part_chronometer:2131492900 used because it matches string pool constant not
+Marking layout:notification_template_part_time:2131492901 used because it matches string pool constant not
 Marking string:not_selected:2131689644 used because it matches string pool constant not
-Marking color:notification_action_color_filter:2131099670 used because it matches string pool constant notification
-Marking color:notification_icon_bg_color:2131099671 used because it matches string pool constant notification
-Marking color:notification_material_background_media_default_color:2131099672 used because it matches string pool constant notification
+Marking color:notification_action_color_filter:2131099672 used because it matches string pool constant notification
+Marking color:notification_icon_bg_color:2131099673 used because it matches string pool constant notification
+Marking color:notification_material_background_media_default_color:2131099674 used because it matches string pool constant notification
 Marking dimen:notification_action_icon_size:2131165232 used because it matches string pool constant notification
 Marking dimen:notification_action_text_size:2131165233 used because it matches string pool constant notification
 Marking dimen:notification_big_circle_margin:2131165234 used because it matches string pool constant notification
@@ -11007,36 +11040,38 @@ Marking dimen:notification_small_icon_size_as_large:2131165243 used because it m
 Marking dimen:notification_subtext_size:2131165244 used because it matches string pool constant notification
 Marking dimen:notification_top_pad:2131165245 used because it matches string pool constant notification
 Marking dimen:notification_top_pad_large_text:2131165246 used because it matches string pool constant notification
-Marking drawable:notification_action_background:2131230924 used because it matches string pool constant notification
-Marking drawable:notification_bg:2131230925 used because it matches string pool constant notification
-Marking drawable:notification_bg_low:2131230926 used because it matches string pool constant notification
-Marking drawable:notification_bg_low_normal:2131230927 used because it matches string pool constant notification
-Marking drawable:notification_bg_low_pressed:2131230928 used because it matches string pool constant notification
-Marking drawable:notification_bg_normal:2131230929 used because it matches string pool constant notification
-Marking drawable:notification_bg_normal_pressed:2131230930 used because it matches string pool constant notification
-Marking drawable:notification_icon_background:2131230931 used because it matches string pool constant notification
-Marking drawable:notification_oversize_large_icon_bg:2131230932 used because it matches string pool constant notification
-Marking drawable:notification_template_icon_bg:2131230933 used because it matches string pool constant notification
-Marking drawable:notification_template_icon_low_bg:2131230934 used because it matches string pool constant notification
-Marking drawable:notification_tile_bg:2131230935 used because it matches string pool constant notification
-Marking id:notification_background:2131361926 used because it matches string pool constant notification
-Marking id:notification_main_column:2131361927 used because it matches string pool constant notification
-Marking id:notification_main_column_container:2131361928 used because it matches string pool constant notification
+Marking drawable:notification_action_background:2131230923 used because it matches string pool constant notification
+Marking drawable:notification_bg:2131230924 used because it matches string pool constant notification
+Marking drawable:notification_bg_low:2131230925 used because it matches string pool constant notification
+Marking drawable:notification_bg_low_normal:2131230926 used because it matches string pool constant notification
+Marking drawable:notification_bg_low_pressed:2131230927 used because it matches string pool constant notification
+Marking drawable:notification_bg_normal:2131230928 used because it matches string pool constant notification
+Marking drawable:notification_bg_normal_pressed:2131230929 used because it matches string pool constant notification
+Marking drawable:notification_icon_background:2131230930 used because it matches string pool constant notification
+Marking drawable:notification_oversize_large_icon_bg:2131230931 used because it matches string pool constant notification
+Marking drawable:notification_template_icon_bg:2131230932 used because it matches string pool constant notification
+Marking drawable:notification_template_icon_low_bg:2131230933 used because it matches string pool constant notification
+Marking drawable:notification_tile_bg:2131230934 used because it matches string pool constant notification
+Marking id:notification_background:2131361934 used because it matches string pool constant notification
+Marking id:notification_main_column:2131361935 used because it matches string pool constant notification
+Marking id:notification_main_column_container:2131361936 used because it matches string pool constant notification
 Marking layout:notification_action:2131492885 used because it matches string pool constant notification
 Marking layout:notification_action_tombstone:2131492886 used because it matches string pool constant notification
 Marking layout:notification_media_action:2131492887 used because it matches string pool constant notification
 Marking layout:notification_media_cancel_action:2131492888 used because it matches string pool constant notification
-Marking layout:notification_template_big_media:2131492889 used because it matches string pool constant notification
-Marking layout:notification_template_big_media_custom:2131492890 used because it matches string pool constant notification
-Marking layout:notification_template_big_media_narrow:2131492891 used because it matches string pool constant notification
-Marking layout:notification_template_big_media_narrow_custom:2131492892 used because it matches string pool constant notification
-Marking layout:notification_template_custom_big:2131492893 used because it matches string pool constant notification
-Marking layout:notification_template_icon_group:2131492894 used because it matches string pool constant notification
-Marking layout:notification_template_lines_media:2131492895 used because it matches string pool constant notification
-Marking layout:notification_template_media:2131492896 used because it matches string pool constant notification
-Marking layout:notification_template_media_custom:2131492897 used because it matches string pool constant notification
-Marking layout:notification_template_part_chronometer:2131492898 used because it matches string pool constant notification
-Marking layout:notification_template_part_time:2131492899 used because it matches string pool constant notification
+Marking layout:notification_playback_collapsed:2131492889 used because it matches string pool constant notification
+Marking layout:notification_playback_expanded:2131492890 used because it matches string pool constant notification
+Marking layout:notification_template_big_media:2131492891 used because it matches string pool constant notification
+Marking layout:notification_template_big_media_custom:2131492892 used because it matches string pool constant notification
+Marking layout:notification_template_big_media_narrow:2131492893 used because it matches string pool constant notification
+Marking layout:notification_template_big_media_narrow_custom:2131492894 used because it matches string pool constant notification
+Marking layout:notification_template_custom_big:2131492895 used because it matches string pool constant notification
+Marking layout:notification_template_icon_group:2131492896 used because it matches string pool constant notification
+Marking layout:notification_template_lines_media:2131492897 used because it matches string pool constant notification
+Marking layout:notification_template_media:2131492898 used because it matches string pool constant notification
+Marking layout:notification_template_media_custom:2131492899 used because it matches string pool constant notification
+Marking layout:notification_template_part_chronometer:2131492900 used because it matches string pool constant notification
+Marking layout:notification_template_part_time:2131492901 used because it matches string pool constant notification
 Marking attr:imageAspectRatio:2130968621 used because it matches string pool constant image
 Marking attr:imageAspectRatioAdjust:2130968622 used because it matches string pool constant image
 Marking attr:image_display_mode:2130968623 used because it matches string pool constant image
@@ -11103,7 +11138,7 @@ Marking string:selected:2131689647 used because it matches string pool constant 
 Marking id:fill:2131361900 used because it matches string pool constant fill
 Marking id:fill:2131361900 used because it matches string pool constant fill
 Marking attr:spanCount:2130968674 used because it matches string pool constant span
-Marking id:special_effects_controller_view_tag:2131361935 used because it matches string pool constant spec
+Marking id:special_effects_controller_view_tag:2131361943 used because it matches string pool constant spec
 Marking id:bottom:2131361839 used because it matches string pool constant bottom
 Marking id:bottom:2131361839 used because it matches string pool constant bottom
 Marking xml:network_security_config:2131886080 used because it matches string pool constant network
@@ -11167,10 +11202,10 @@ Marking string:call_notification_hang_up_action:2131689479 used because it match
 Marking string:call_notification_incoming_text:2131689480 used because it matches string pool constant call
 Marking string:call_notification_ongoing_text:2131689481 used because it matches string pool constant call
 Marking string:call_notification_screening_text:2131689482 used because it matches string pool constant call
-Marking id:view_tree_lifecycle_owner:2131361959 used because it matches string pool constant view
-Marking id:view_tree_on_back_pressed_dispatcher_owner:2131361960 used because it matches string pool constant view
-Marking id:view_tree_saved_state_registry_owner:2131361961 used because it matches string pool constant view
-Marking id:view_tree_view_model_store_owner:2131361962 used because it matches string pool constant view
+Marking id:view_tree_lifecycle_owner:2131361967 used because it matches string pool constant view
+Marking id:view_tree_on_back_pressed_dispatcher_owner:2131361968 used because it matches string pool constant view
+Marking id:view_tree_saved_state_registry_owner:2131361969 used because it matches string pool constant view
+Marking id:view_tree_view_model_store_owner:2131361970 used because it matches string pool constant view
 Marking color:androidx_core_ripple_material_light:2131099648 used because it matches string pool constant android
 Marking color:androidx_core_secondary_text_default_material_light:2131099649 used because it matches string pool constant android
 Marking id:androidx_compose_ui_view_composition_context:2131361835 used because it matches string pool constant android
@@ -11186,11 +11221,11 @@ Marking id:icon:2131361909 used because it matches string pool constant icon
 Marking id:icon:2131361909 used because it matches string pool constant icon
 Marking id:icon_group:2131361910 used because it matches string pool constant icon
 Marking id:icon_only:2131361911 used because it matches string pool constant icon
-Marking color:secondary_text_default_material_dark:2131099674 used because it matches string pool constant sec
+Marking color:secondary_text_default_material_dark:2131099676 used because it matches string pool constant sec
 Marking string:selected:2131689647 used because it matches string pool constant select
 Marking string:template_percent:2131689655 used because it matches string pool constant template
 Marking string:switch_role:2131689653 used because it matches string pool constant switch
-Marking color:secondary_text_default_material_dark:2131099674 used because it matches string pool constant secondary
+Marking color:secondary_text_default_material_dark:2131099676 used because it matches string pool constant secondary
 Marking attr:subtitle_off_icon:2130968677 used because it matches string pool constant sub
 Marking attr:subtitle_on_icon:2130968678 used because it matches string pool constant sub
 Marking attr:destination:2130968595 used because it matches string pool constant dest
@@ -11204,19 +11239,19 @@ Marking animator:fragment_open_exit:2130837509 used because it matches string po
 Marking id:fragment_container_view_tag:2131361905 used because it matches string pool constant fragment_
 Marking string:range_end:2131689645 used because it matches string pool constant range
 Marking string:range_start:2131689646 used because it matches string pool constant range
-Marking id:tag_accessibility_actions:2131361940 used because it matches string pool constant tag
-Marking id:tag_accessibility_clickable_spans:2131361941 used because it matches string pool constant tag
-Marking id:tag_accessibility_heading:2131361942 used because it matches string pool constant tag
-Marking id:tag_accessibility_pane_title:2131361943 used because it matches string pool constant tag
-Marking id:tag_on_apply_window_listener:2131361944 used because it matches string pool constant tag
-Marking id:tag_on_receive_content_listener:2131361945 used because it matches string pool constant tag
-Marking id:tag_on_receive_content_mime_types:2131361946 used because it matches string pool constant tag
-Marking id:tag_screen_reader_focusable:2131361947 used because it matches string pool constant tag
-Marking id:tag_state_description:2131361948 used because it matches string pool constant tag
-Marking id:tag_transition_group:2131361949 used because it matches string pool constant tag
-Marking id:tag_unhandled_key_event_manager:2131361950 used because it matches string pool constant tag
-Marking id:tag_unhandled_key_listeners:2131361951 used because it matches string pool constant tag
-Marking id:tag_window_insets_animation_callback:2131361952 used because it matches string pool constant tag
+Marking id:tag_accessibility_actions:2131361948 used because it matches string pool constant tag
+Marking id:tag_accessibility_clickable_spans:2131361949 used because it matches string pool constant tag
+Marking id:tag_accessibility_heading:2131361950 used because it matches string pool constant tag
+Marking id:tag_accessibility_pane_title:2131361951 used because it matches string pool constant tag
+Marking id:tag_on_apply_window_listener:2131361952 used because it matches string pool constant tag
+Marking id:tag_on_receive_content_listener:2131361953 used because it matches string pool constant tag
+Marking id:tag_on_receive_content_mime_types:2131361954 used because it matches string pool constant tag
+Marking id:tag_screen_reader_focusable:2131361955 used because it matches string pool constant tag
+Marking id:tag_state_description:2131361956 used because it matches string pool constant tag
+Marking id:tag_transition_group:2131361957 used because it matches string pool constant tag
+Marking id:tag_unhandled_key_event_manager:2131361958 used because it matches string pool constant tag
+Marking id:tag_unhandled_key_listeners:2131361959 used because it matches string pool constant tag
+Marking id:tag_window_insets_animation_callback:2131361960 used because it matches string pool constant tag
 Marking anim:fragment_fast_out_extra_slow_in:2130771968 used because it matches string pool constant fragment
 Marking animator:fragment_close_enter:2130837504 used because it matches string pool constant fragment
 Marking animator:fragment_close_exit:2130837505 used because it matches string pool constant fragment
@@ -11384,6 +11419,8 @@ Marking id:fragment_container_view_tag:2131361905 used because it matches string
 @color/exo_styled_error_message_background : reachable=false
 @color/exo_white : reachable=false
 @color/exo_white_opacity_70 : reachable=false
+@color/notif_icon_muted : reachable=true
+@color/notif_icon_primary : reachable=true
 @color/notification_action_color_filter : reachable=true
     @color/androidx_core_secondary_text_default_material_light
 @color/notification_icon_bg_color : reachable=true
@@ -11641,15 +11678,15 @@ Marking id:fragment_container_view_tag:2131361905 used because it matches string
 @drawable/ic_call_decline : reachable=true
 @drawable/ic_call_decline_low : reachable=false
 @drawable/ic_close : reachable=true
-@drawable/ic_collapse : reachable=true
-@drawable/ic_favorite : reachable=false
-@drawable/ic_favorite_border : reachable=false
+@drawable/ic_collapse : reachable=false
 @drawable/ic_launcher_background : reachable=false
     @drawable/$ic_launcher_background__0
     @drawable/$ic_launcher_background__1
 @drawable/ic_launcher_foreground : reachable=false
     @drawable/$ic_launcher_foreground__0
 @drawable/ic_music_note : reachable=true
+@drawable/ic_notif_art_default : reachable=true
+    @drawable/ic_music_note
 @drawable/ic_other_sign_in : reachable=false
 @drawable/ic_passkey : reachable=false
 @drawable/ic_password : reachable=false
@@ -11896,6 +11933,14 @@ Marking id:fragment_container_view_tag:2131361905 used because it matches string
 @id/never : reachable=false
 @id/none : reachable=true
 @id/normal : reachable=true
+@id/notif_artist : reachable=true
+@id/notif_artwork : reachable=true
+@id/notif_close : reachable=true
+@id/notif_next : reachable=true
+@id/notif_play_pause : reachable=true
+@id/notif_prev : reachable=true
+@id/notif_shuffle : reachable=true
+@id/notif_title : reachable=true
 @id/notification_background : reachable=true
 @id/notification_main_column : reachable=true
 @id/notification_main_column_container : reachable=true
@@ -12068,6 +12113,21 @@ Marking id:fragment_container_view_tag:2131361905 used because it matches string
     @style/Widget_Compat_NotificationActionText
 @layout/notification_media_action : reachable=true
 @layout/notification_media_cancel_action : reachable=true
+@layout/notification_playback_collapsed : reachable=true
+    @drawable/ic_notif_art_default
+    @drawable/ic_skip_previous
+    @color/notif_icon_primary
+    @drawable/ic_play
+    @drawable/ic_skip_next
+    @drawable/ic_close
+@layout/notification_playback_expanded : reachable=true
+    @drawable/ic_notif_art_default
+    @drawable/ic_skip_previous
+    @color/notif_icon_primary
+    @drawable/ic_play
+    @drawable/ic_skip_next
+    @drawable/ic_shuffle
+    @drawable/ic_close
 @layout/notification_template_big_media : reachable=true
     @dimen/notification_large_icon_width
     @dimen/notification_large_icon_height
@@ -12597,10 +12657,12 @@ The root reachable resources are:
  color:common_google_signin_btn_text_light_pressed:2131099661
  color:common_google_signin_btn_tint:2131099662
  color:exo_edit_mode_background_color:2131099666
- color:notification_action_color_filter:2131099670
- color:notification_icon_bg_color:2131099671
- color:notification_material_background_media_default_color:2131099672
- color:secondary_text_default_material_dark:2131099674
+ color:notif_icon_muted:2131099670
+ color:notif_icon_primary:2131099671
+ color:notification_action_color_filter:2131099672
+ color:notification_icon_bg_color:2131099673
+ color:notification_material_background_media_default_color:2131099674
+ color:secondary_text_default_material_dark:2131099676
  dimen:compat_button_inset_horizontal_material:2131165184
  dimen:compat_button_inset_vertical_material:2131165185
  dimen:compat_button_padding_horizontal_material:2131165186
@@ -12691,103 +12753,103 @@ The root reachable resources are:
  drawable:ic_call_answer_video:2131230828
  drawable:ic_call_decline:2131230830
  drawable:ic_close:2131230832
- drawable:ic_collapse:2131230833
- drawable:ic_music_note:2131230838
- drawable:ic_pause:2131230842
- drawable:ic_play:2131230843
- drawable:ic_shuffle:2131230844
- drawable:ic_shuffle_off:2131230845
- drawable:ic_skip_next:2131230846
- drawable:ic_skip_previous:2131230847
- drawable:media3_icon_album:2131230848
- drawable:media3_icon_artist:2131230849
- drawable:media3_icon_block:2131230850
- drawable:media3_icon_bookmark_filled:2131230851
- drawable:media3_icon_bookmark_unfilled:2131230852
- drawable:media3_icon_check_circle_filled:2131230853
- drawable:media3_icon_check_circle_unfilled:2131230854
- drawable:media3_icon_circular_play:2131230855
- drawable:media3_icon_closed_captions:2131230856
- drawable:media3_icon_closed_captions_off:2131230857
- drawable:media3_icon_fast_forward:2131230858
- drawable:media3_icon_feed:2131230859
- drawable:media3_icon_flag_filled:2131230860
- drawable:media3_icon_flag_unfilled:2131230861
- drawable:media3_icon_heart_filled:2131230862
- drawable:media3_icon_heart_unfilled:2131230863
- drawable:media3_icon_minus:2131230864
- drawable:media3_icon_minus_circle_filled:2131230865
- drawable:media3_icon_minus_circle_unfilled:2131230866
- drawable:media3_icon_next:2131230867
- drawable:media3_icon_pause:2131230868
- drawable:media3_icon_play:2131230869
- drawable:media3_icon_playback_speed:2131230870
- drawable:media3_icon_playback_speed_0_5:2131230871
- drawable:media3_icon_playback_speed_0_8:2131230872
- drawable:media3_icon_playback_speed_1_0:2131230873
- drawable:media3_icon_playback_speed_1_2:2131230874
- drawable:media3_icon_playback_speed_1_5:2131230875
- drawable:media3_icon_playback_speed_1_8:2131230876
- drawable:media3_icon_playback_speed_2_0:2131230877
- drawable:media3_icon_playlist_add:2131230878
- drawable:media3_icon_playlist_remove:2131230879
- drawable:media3_icon_plus:2131230880
- drawable:media3_icon_plus_circle_filled:2131230881
- drawable:media3_icon_plus_circle_unfilled:2131230882
- drawable:media3_icon_previous:2131230883
- drawable:media3_icon_quality:2131230884
- drawable:media3_icon_queue_add:2131230885
- drawable:media3_icon_queue_next:2131230886
- drawable:media3_icon_queue_remove:2131230887
- drawable:media3_icon_radio:2131230888
- drawable:media3_icon_repeat_all:2131230889
- drawable:media3_icon_repeat_off:2131230890
- drawable:media3_icon_repeat_one:2131230891
- drawable:media3_icon_rewind:2131230892
- drawable:media3_icon_settings:2131230893
- drawable:media3_icon_share:2131230894
- drawable:media3_icon_shuffle_off:2131230895
- drawable:media3_icon_shuffle_on:2131230896
- drawable:media3_icon_shuffle_star:2131230897
- drawable:media3_icon_signal:2131230898
- drawable:media3_icon_skip_back:2131230899
- drawable:media3_icon_skip_back_10:2131230900
- drawable:media3_icon_skip_back_15:2131230901
- drawable:media3_icon_skip_back_30:2131230902
- drawable:media3_icon_skip_back_5:2131230903
- drawable:media3_icon_skip_forward:2131230904
- drawable:media3_icon_skip_forward_10:2131230905
- drawable:media3_icon_skip_forward_15:2131230906
- drawable:media3_icon_skip_forward_30:2131230907
- drawable:media3_icon_skip_forward_5:2131230908
- drawable:media3_icon_star_filled:2131230909
- drawable:media3_icon_star_unfilled:2131230910
- drawable:media3_icon_stop:2131230911
- drawable:media3_icon_subtitles:2131230912
- drawable:media3_icon_subtitles_off:2131230913
- drawable:media3_icon_sync:2131230914
- drawable:media3_icon_thumb_down_filled:2131230915
- drawable:media3_icon_thumb_down_unfilled:2131230916
- drawable:media3_icon_thumb_up_filled:2131230917
- drawable:media3_icon_thumb_up_unfilled:2131230918
- drawable:media3_icon_volume_down:2131230919
- drawable:media3_icon_volume_off:2131230920
- drawable:media3_icon_volume_up:2131230921
- drawable:media3_notification_small_icon:2131230922
- drawable:media_session_service_notification_ic_music_note:2131230923
- drawable:notification_action_background:2131230924
- drawable:notification_bg:2131230925
- drawable:notification_bg_low:2131230926
- drawable:notification_bg_low_normal:2131230927
- drawable:notification_bg_low_pressed:2131230928
- drawable:notification_bg_normal:2131230929
- drawable:notification_bg_normal_pressed:2131230930
- drawable:notification_icon_background:2131230931
- drawable:notification_oversize_large_icon_bg:2131230932
- drawable:notification_template_icon_bg:2131230933
- drawable:notification_template_icon_low_bg:2131230934
- drawable:notification_tile_bg:2131230935
- drawable:notify_panel_notification_icon_bg:2131230936
+ drawable:ic_music_note:2131230836
+ drawable:ic_notif_art_default:2131230837
+ drawable:ic_pause:2131230841
+ drawable:ic_play:2131230842
+ drawable:ic_shuffle:2131230843
+ drawable:ic_shuffle_off:2131230844
+ drawable:ic_skip_next:2131230845
+ drawable:ic_skip_previous:2131230846
+ drawable:media3_icon_album:2131230847
+ drawable:media3_icon_artist:2131230848
+ drawable:media3_icon_block:2131230849
+ drawable:media3_icon_bookmark_filled:2131230850
+ drawable:media3_icon_bookmark_unfilled:2131230851
+ drawable:media3_icon_check_circle_filled:2131230852
+ drawable:media3_icon_check_circle_unfilled:2131230853
+ drawable:media3_icon_circular_play:2131230854
+ drawable:media3_icon_closed_captions:2131230855
+ drawable:media3_icon_closed_captions_off:2131230856
+ drawable:media3_icon_fast_forward:2131230857
+ drawable:media3_icon_feed:2131230858
+ drawable:media3_icon_flag_filled:2131230859
+ drawable:media3_icon_flag_unfilled:2131230860
+ drawable:media3_icon_heart_filled:2131230861
+ drawable:media3_icon_heart_unfilled:2131230862
+ drawable:media3_icon_minus:2131230863
+ drawable:media3_icon_minus_circle_filled:2131230864
+ drawable:media3_icon_minus_circle_unfilled:2131230865
+ drawable:media3_icon_next:2131230866
+ drawable:media3_icon_pause:2131230867
+ drawable:media3_icon_play:2131230868
+ drawable:media3_icon_playback_speed:2131230869
+ drawable:media3_icon_playback_speed_0_5:2131230870
+ drawable:media3_icon_playback_speed_0_8:2131230871
+ drawable:media3_icon_playback_speed_1_0:2131230872
+ drawable:media3_icon_playback_speed_1_2:2131230873
+ drawable:media3_icon_playback_speed_1_5:2131230874
+ drawable:media3_icon_playback_speed_1_8:2131230875
+ drawable:media3_icon_playback_speed_2_0:2131230876
+ drawable:media3_icon_playlist_add:2131230877
+ drawable:media3_icon_playlist_remove:2131230878
+ drawable:media3_icon_plus:2131230879
+ drawable:media3_icon_plus_circle_filled:2131230880
+ drawable:media3_icon_plus_circle_unfilled:2131230881
+ drawable:media3_icon_previous:2131230882
+ drawable:media3_icon_quality:2131230883
+ drawable:media3_icon_queue_add:2131230884
+ drawable:media3_icon_queue_next:2131230885
+ drawable:media3_icon_queue_remove:2131230886
+ drawable:media3_icon_radio:2131230887
+ drawable:media3_icon_repeat_all:2131230888
+ drawable:media3_icon_repeat_off:2131230889
+ drawable:media3_icon_repeat_one:2131230890
+ drawable:media3_icon_rewind:2131230891
+ drawable:media3_icon_settings:2131230892
+ drawable:media3_icon_share:2131230893
+ drawable:media3_icon_shuffle_off:2131230894
+ drawable:media3_icon_shuffle_on:2131230895
+ drawable:media3_icon_shuffle_star:2131230896
+ drawable:media3_icon_signal:2131230897
+ drawable:media3_icon_skip_back:2131230898
+ drawable:media3_icon_skip_back_10:2131230899
+ drawable:media3_icon_skip_back_15:2131230900
+ drawable:media3_icon_skip_back_30:2131230901
+ drawable:media3_icon_skip_back_5:2131230902
+ drawable:media3_icon_skip_forward:2131230903
+ drawable:media3_icon_skip_forward_10:2131230904
+ drawable:media3_icon_skip_forward_15:2131230905
+ drawable:media3_icon_skip_forward_30:2131230906
+ drawable:media3_icon_skip_forward_5:2131230907
+ drawable:media3_icon_star_filled:2131230908
+ drawable:media3_icon_star_unfilled:2131230909
+ drawable:media3_icon_stop:2131230910
+ drawable:media3_icon_subtitles:2131230911
+ drawable:media3_icon_subtitles_off:2131230912
+ drawable:media3_icon_sync:2131230913
+ drawable:media3_icon_thumb_down_filled:2131230914
+ drawable:media3_icon_thumb_down_unfilled:2131230915
+ drawable:media3_icon_thumb_up_filled:2131230916
+ drawable:media3_icon_thumb_up_unfilled:2131230917
+ drawable:media3_icon_volume_down:2131230918
+ drawable:media3_icon_volume_off:2131230919
+ drawable:media3_icon_volume_up:2131230920
+ drawable:media3_notification_small_icon:2131230921
+ drawable:media_session_service_notification_ic_music_note:2131230922
+ drawable:notification_action_background:2131230923
+ drawable:notification_bg:2131230924
+ drawable:notification_bg_low:2131230925
+ drawable:notification_bg_low_normal:2131230926
+ drawable:notification_bg_low_pressed:2131230927
+ drawable:notification_bg_normal:2131230928
+ drawable:notification_bg_normal_pressed:2131230929
+ drawable:notification_icon_background:2131230930
+ drawable:notification_oversize_large_icon_bg:2131230931
+ drawable:notification_template_icon_bg:2131230932
+ drawable:notification_template_icon_low_bg:2131230933
+ drawable:notification_tile_bg:2131230934
+ drawable:notify_panel_notification_icon_bg:2131230935
  font:roboto_medium_numbers:2131296256
  id:accessibility_action_clickable_span:2131361792
  id:accessibility_custom_action_0:2131361793
@@ -12911,41 +12973,49 @@ The root reachable resources are:
  id:nav_controller_view_tag:2131361922
  id:none:2131361924
  id:normal:2131361925
- id:notification_background:2131361926
- id:notification_main_column:2131361927
- id:notification_main_column_container:2131361928
- id:pooling_container_listener_holder_tag:2131361931
- id:report_drawn:2131361932
- id:right_icon:2131361933
- id:right_side:2131361934
- id:special_effects_controller_view_tag:2131361935
- id:status_bar_latest_event_content:2131361938
- id:tag_accessibility_actions:2131361940
- id:tag_accessibility_clickable_spans:2131361941
- id:tag_accessibility_heading:2131361942
- id:tag_accessibility_pane_title:2131361943
- id:tag_on_apply_window_listener:2131361944
- id:tag_on_receive_content_listener:2131361945
- id:tag_on_receive_content_mime_types:2131361946
- id:tag_screen_reader_focusable:2131361947
- id:tag_state_description:2131361948
- id:tag_transition_group:2131361949
- id:tag_unhandled_key_event_manager:2131361950
- id:tag_unhandled_key_listeners:2131361951
- id:tag_window_insets_animation_callback:2131361952
- id:text:2131361953
- id:text2:2131361954
- id:texture_view:2131361955
- id:time:2131361956
- id:title:2131361957
- id:video_decoder_gl_surface_view:2131361958
- id:view_tree_lifecycle_owner:2131361959
- id:view_tree_on_back_pressed_dispatcher_owner:2131361960
- id:view_tree_saved_state_registry_owner:2131361961
- id:view_tree_view_model_store_owner:2131361962
- id:visible_removing_fragment_view_tag:2131361963
- id:wrapped_composition_tag:2131361966
- id:zoom:2131361967
+ id:notif_artist:2131361926
+ id:notif_artwork:2131361927
+ id:notif_close:2131361928
+ id:notif_next:2131361929
+ id:notif_play_pause:2131361930
+ id:notif_prev:2131361931
+ id:notif_shuffle:2131361932
+ id:notif_title:2131361933
+ id:notification_background:2131361934
+ id:notification_main_column:2131361935
+ id:notification_main_column_container:2131361936
+ id:pooling_container_listener_holder_tag:2131361939
+ id:report_drawn:2131361940
+ id:right_icon:2131361941
+ id:right_side:2131361942
+ id:special_effects_controller_view_tag:2131361943
+ id:status_bar_latest_event_content:2131361946
+ id:tag_accessibility_actions:2131361948
+ id:tag_accessibility_clickable_spans:2131361949
+ id:tag_accessibility_heading:2131361950
+ id:tag_accessibility_pane_title:2131361951
+ id:tag_on_apply_window_listener:2131361952
+ id:tag_on_receive_content_listener:2131361953
+ id:tag_on_receive_content_mime_types:2131361954
+ id:tag_screen_reader_focusable:2131361955
+ id:tag_state_description:2131361956
+ id:tag_transition_group:2131361957
+ id:tag_unhandled_key_event_manager:2131361958
+ id:tag_unhandled_key_listeners:2131361959
+ id:tag_window_insets_animation_callback:2131361960
+ id:text:2131361961
+ id:text2:2131361962
+ id:texture_view:2131361963
+ id:time:2131361964
+ id:title:2131361965
+ id:video_decoder_gl_surface_view:2131361966
+ id:view_tree_lifecycle_owner:2131361967
+ id:view_tree_on_back_pressed_dispatcher_owner:2131361968
+ id:view_tree_saved_state_registry_owner:2131361969
+ id:view_tree_view_model_store_owner:2131361970
+ id:visible_removing_fragment_view_tag:2131361971
+ id:wrapped_composition_tag:2131361974
+ id:zoom:2131361975
  integer:exo_media_button_opacity_percentage_disabled:2131427329
  integer:exo_media_button_opacity_percentage_enabled:2131427330
  integer:google_play_services_version:2131427331
@@ -12973,17 +13043,19 @@ The root reachable resources are:
  layout:notification_action_tombstone:2131492886
  layout:notification_media_action:2131492887
  layout:notification_media_cancel_action:2131492888
- layout:notification_template_big_media:2131492889
- layout:notification_template_big_media_custom:2131492890
- layout:notification_template_big_media_narrow:2131492891
- layout:notification_template_big_media_narrow_custom:2131492892
- layout:notification_template_custom_big:2131492893
- layout:notification_template_icon_group:2131492894
- layout:notification_template_lines_media:2131492895
- layout:notification_template_media:2131492896
- layout:notification_template_media_custom:2131492897
- layout:notification_template_part_chronometer:2131492898
- layout:notification_template_part_time:2131492899
+ layout:notification_playback_collapsed:2131492889
+ layout:notification_playback_expanded:2131492890
+ layout:notification_template_big_media:2131492891
+ layout:notification_template_big_media_custom:2131492892
+ layout:notification_template_big_media_narrow:2131492893
+ layout:notification_template_big_media_narrow_custom:2131492894
+ layout:notification_template_custom_big:2131492895
+ layout:notification_template_icon_group:2131492896
+ layout:notification_template_lines_media:2131492897
+ layout:notification_template_media:2131492898
+ layout:notification_template_media_custom:2131492899
+ layout:notification_template_part_chronometer:2131492900
+ layout:notification_template_part_time:2131492901
  mipmap:ic_launcher:2131558400
  mipmap:ic_launcher_round:2131558401
  plurals:exo_controls_fastforward_by_amount_description:2131623936
@@ -13129,9 +13201,9 @@ The root reachable resources are:
  style:Theme_Hidden:2131755057
  xml:network_security_config:2131886080
 Unused resources are: 
- color:primary_text_default_material_dark:2131099673
- color:vector_tint_color:2131099675
- color:vector_tint_theme_color:2131099676
+ color:primary_text_default_material_dark:2131099675
+ color:vector_tint_color:2131099677
+ color:vector_tint_theme_color:2131099678
  dimen:exo_settings_text_height:2131165209
  drawable:exo_ic_default_album_image:2131230748
  drawable:exo_icon_fullscreen_enter:2131230763
@@ -13141,11 +13213,10 @@ Unused resources are:
  drawable:ic_call_answer_low:2131230827
  drawable:ic_call_answer_video_low:2131230829
  drawable:ic_call_decline_low:2131230831
- drawable:ic_favorite:2131230834
- drawable:ic_favorite_border:2131230835
- drawable:ic_other_sign_in:2131230839
- drawable:ic_passkey:2131230840
- drawable:ic_password:2131230841
+ drawable:ic_collapse:2131230833
+ drawable:ic_other_sign_in:2131230838
+ drawable:ic_passkey:2131230839
+ drawable:ic_password:2131230840
  id:adjust_height:2131361831
  id:adjust_width:2131361832
  id:always:2131361834
@@ -13158,13 +13229,13 @@ Unused resources are:
  id:hide_ime_id:2131361907
  id:light:2131361917
  id:never:2131361923
- id:off:2131361929
- id:one:2131361930
- id:spherical_gl_surface_view:2131361936
- id:standard:2131361937
- id:surface_view:2131361939
- id:when_playing:2131361964
- id:wide:2131361965
+ id:off:2131361937
+ id:one:2131361938
+ id:spherical_gl_surface_view:2131361944
+ id:standard:2131361945
+ id:surface_view:2131361947
+ id:when_playing:2131361972
+ id:wide:2131361973
  integer:cancel_button_image_alpha:2131427328
  string:dropdown_menu:2131689508
  string:exo_controls_custom_playback_speed:2131689528

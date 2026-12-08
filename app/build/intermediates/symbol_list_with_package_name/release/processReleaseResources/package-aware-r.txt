@@ -146,6 +146,8 @@ color exo_edit_mode_background_color
 color exo_styled_error_message_background
 color exo_white
 color exo_white_opacity_70
+color notif_icon_muted
+color notif_icon_primary
 color notification_action_color_filter
 color notification_icon_bg_color
 color notification_material_background_media_default_color
@@ -327,11 +329,10 @@ drawable ic_call_decline
 drawable ic_call_decline_low
 drawable ic_close
 drawable ic_collapse
-drawable ic_favorite
-drawable ic_favorite_border
 drawable ic_launcher_background
 drawable ic_launcher_foreground
 drawable ic_music_note
+drawable ic_notif_art_default
 drawable ic_other_sign_in
 drawable ic_passkey
 drawable ic_password
@@ -565,6 +566,14 @@ id nav_controller_view_tag
 id never
 id none
 id normal
+id notif_artist
+id notif_artwork
+id notif_close
+id notif_next
+id notif_play_pause
+id notif_prev
+id notif_shuffle
+id notif_title
 id notification_background
 id notification_main_column
 id notification_main_column_container
@@ -638,6 +647,8 @@ layout notification_action
 layout notification_action_tombstone
 layout notification_media_action
 layout notification_media_cancel_action
+layout notification_playback_collapsed
+layout notification_playback_expanded
 layout notification_template_big_media
 layout notification_template_big_media_custom
 layout notification_template_big_media_narrow

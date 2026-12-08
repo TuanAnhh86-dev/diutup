@@ -95,6 +95,7 @@ class DriveSyncQueueManager private constructor(
                 }.getOrElse { mutableMapOf() }
                 val playlistCache = LinkedHashMap<String, Playlist>()
                 val playlistTrackIdsCache = HashMap<Long, MutableSet<String>>()
+                val tracksToAddByPlaylist = LinkedHashMap<Long, MutableList<Track>>()
                 val pendingKeysToMarkSynced = HashSet<String>()
                 val touchedPlaylists = LinkedHashSet<String>()
                 var importedCount = 0
@@ -142,10 +143,14 @@ class DriveSyncQueueManager private constructor(
                     }
 
                     // Adds metadata + cross-ref only (`downloadStatus = NONE`, never triggers download)
-                    playlistRepository.addTrackToPlaylist(playlist.id, track)
+                    tracksToAddByPlaylist.getOrPut(playlist.id) { mutableListOf() }.add(track)
                     playlistTrackIdsCache.getOrPut(playlist.id) { HashSet() }.add(track.id)
                     touchedPlaylists.add(playlist.name)
                     importedCount += 1
+                }
+
+                for ((playlistId, tracks) in tracksToAddByPlaylist) {
+                    playlistRepository.addTracksToPlaylist(playlistId, tracks)
                 }
 
                 if (pendingKeysToMarkSynced.isNotEmpty()) {

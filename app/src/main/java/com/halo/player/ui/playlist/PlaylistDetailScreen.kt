@@ -8,6 +8,7 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.scrollBy
@@ -54,6 +55,7 @@ import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -236,29 +238,48 @@ fun PlaylistDetailScreen(
         }
     }
 
-    val heroArtwork = remember(displayTracks.toList()) {
-        displayTracks.firstOrNull { !it.artworkUri.isNullOrBlank() }?.artworkUri
+    val displayTracksSnapshot by remember {
+        derivedStateOf { displayTracks.toList() }
+    }
+    val heroArtwork by remember(displayTracksSnapshot) {
+        derivedStateOf {
+            displayTracksSnapshot.firstOrNull { !it.artworkUri.isNullOrBlank() }?.artworkUri
+        }
     }
     val heroPalette = rememberArtworkPaletteColor(heroArtwork, AccentPrimary)
 
-    val downloadableTracks = displayTracks.filter { it.sourceType != AudioSourceType.LOCAL }
-    val pendingDownloadIds = downloadableTracks
-        .filter {
-            !it.hasOfflineCopy &&
-                it.downloadStatus != DownloadStatus.DOWNLOADED &&
-                it.downloadStatus != DownloadStatus.QUEUED &&
-                it.downloadStatus != DownloadStatus.DOWNLOADING
+    val downloadableTracks by remember(displayTracksSnapshot) {
+        derivedStateOf { displayTracksSnapshot.filter { it.sourceType != AudioSourceType.LOCAL } }
+    }
+    val pendingDownloadIds by remember(downloadableTracks) {
+        derivedStateOf {
+            downloadableTracks
+                .filter {
+                    !it.hasOfflineCopy &&
+                        it.downloadStatus != DownloadStatus.DOWNLOADED &&
+                        it.downloadStatus != DownloadStatus.QUEUED &&
+                        it.downloadStatus != DownloadStatus.DOWNLOADING
+                }
+                .map { it.id }
+                .toSet()
         }
-        .map { it.id }
-        .toSet()
-    val allDownloaded = downloadableTracks.isNotEmpty() && downloadableTracks.all { it.hasOfflineCopy }
-    val anyDownloading = downloadableTracks.any {
-        it.downloadStatus == DownloadStatus.QUEUED || it.downloadStatus == DownloadStatus.DOWNLOADING
     }
-    val anyPaused = downloadableTracks.any {
-        it.downloadStatus == DownloadStatus.PAUSED
+    val allDownloaded by remember(downloadableTracks) {
+        derivedStateOf { downloadableTracks.isNotEmpty() && downloadableTracks.all { it.hasOfflineCopy } }
     }
-    val totalDurationMs = displayTracks.sumOf { it.durationMs.coerceAtLeast(0L) }
+    val anyDownloading by remember(downloadableTracks) {
+        derivedStateOf {
+            downloadableTracks.any {
+                it.downloadStatus == DownloadStatus.QUEUED || it.downloadStatus == DownloadStatus.DOWNLOADING
+            }
+        }
+    }
+    val anyPaused by remember(downloadableTracks) {
+        derivedStateOf { downloadableTracks.any { it.downloadStatus == DownloadStatus.PAUSED } }
+    }
+    val totalDurationMs by remember(displayTracksSnapshot) {
+        derivedStateOf { displayTracksSnapshot.sumOf { it.durationMs.coerceAtLeast(0L) } }
+    }
 
     var menuTrack by remember { mutableStateOf<Track?>(null) }
     var showSleepTimerDialog by remember { mutableStateOf(false) }
@@ -422,11 +443,15 @@ fun PlaylistDetailScreen(
                         }
                     }
 
+                    val isShuffleOn = playbackState.isShuffle
                     IconButton(
                         onClick = {
                             if (displayTracks.isNotEmpty()) {
                                 val shuffled = displayTracks.shuffled()
                                 playbackViewModel.playQueue(shuffled, 0)
+                                if (!isShuffleOn) {
+                                    playbackViewModel.toggleShuffle()
+                                }
                                 onNavigateToPlayer()
                             }
                         },
@@ -434,9 +459,18 @@ fun PlaylistDetailScreen(
                         modifier = Modifier
                             .size(46.dp)
                             .clip(CircleShape)
-                            .background(DarkSurfaceVariant)
+                            .background(if (isShuffleOn) Color.White else Color.Black)
+                            .border(
+                                width = 1.dp,
+                                color = if (isShuffleOn) Color.White else Color(0x33FFFFFF),
+                                shape = CircleShape
+                            )
                     ) {
-                        Icon(Icons.Rounded.Shuffle, contentDescription = "Trộn bài", tint = TextPrimary)
+                        Icon(
+                            imageVector = Icons.Rounded.Shuffle,
+                            contentDescription = "Trộn bài",
+                            tint = if (isShuffleOn) Color.Black else Color(0xFF7A7E8C)
+                        )
                     }
 
                     Button(

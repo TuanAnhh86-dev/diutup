@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.halo.player.ClipboardLinkStateTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-07T13:39:07.298Z" hostname="TUANANHHH" time="0.03">
+<testsuite name="com.halo.player.ClipboardLinkStateTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-12-07T17:36:21.897Z" hostname="TUANANHHH" time="0.033">
   <properties/>
-  <testcase name="case6_staleClipboardTimestampOverMaxAge_isIgnored" classname="com.halo.player.ClipboardLinkStateTest" time="0.022"/>
+  <testcase name="case6_staleClipboardTimestampOverMaxAge_isIgnored" classname="com.halo.player.ClipboardLinkStateTest" time="0.025"/>
   <testcase name="case1_clipboardWithYouTubeLink_showsBanner" classname="com.halo.player.ClipboardLinkStateTest" time="0.001"/>
   <testcase name="case7_nonUrl11CharTextRejected_andEmbeddedYouTubeUrlExtracted" classname="com.halo.player.ClipboardLinkStateTest" time="0.001"/>
   <testcase name="case4_copyNewDifferentYouTubeLinkAfterDismiss_showsNewBanner" classname="com.halo.player.ClipboardLinkStateTest" time="0.001"/>
-  <testcase name="case2_dismissThenOnResumeWithSameLink_keepsBannerHidden" classname="com.halo.player.ClipboardLinkStateTest" time="0.001"/>
-  <testcase name="case5_newProcessInstance_forgetsPreviousSessionDismissal" classname="com.halo.player.ClipboardLinkStateTest" time="0.002"/>
+  <testcase name="case2_dismissThenOnResumeWithSameLink_keepsBannerHidden" classname="com.halo.player.ClipboardLinkStateTest" time="0.002"/>
+  <testcase name="case5_newProcessInstance_forgetsPreviousSessionDismissal" classname="com.halo.player.ClipboardLinkStateTest" time="0.001"/>
   <testcase name="case3_clearedOrNonYouTubeClipboardOnResume_hidesBannerImmediately" classname="com.halo.player.ClipboardLinkStateTest" time="0.001"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>

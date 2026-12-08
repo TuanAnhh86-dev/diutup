@@ -1,5 +1,9 @@
 package com.halo.player.overlay
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.AnimatorSet
+import android.animation.ObjectAnimator
 import android.annotation.SuppressLint
 import android.app.ActivityOptions
 import android.app.PendingIntent
@@ -19,25 +23,27 @@ import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.ClipDrawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
+import android.os.Binder
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.SystemClock
 import android.provider.Settings
 import android.text.TextPaint
 import android.text.TextUtils
-import android.transition.ChangeBounds
-import android.transition.Fade
-import android.transition.TransitionManager
-import android.transition.TransitionSet
 import android.util.TypedValue
 import android.view.Choreographer
 import android.view.Gravity
+import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.view.WindowManager
+import android.view.animation.DecelerateInterpolator
+import android.view.animation.PathInterpolator
+import kotlin.math.hypot
 import android.widget.FrameLayout
 import android.widget.ImageButton
 import android.widget.ImageView
@@ -50,6 +56,7 @@ import coil.request.ImageRequest
 import coil.transform.CircleCropTransformation
 import coil.transform.RoundedCornersTransformation
 import com.halo.player.playback.service.HaloPlaybackService
+import com.halo.player.ui.theme.TrimLetterboxTransformation
 import com.halo.player.R
 import com.halo.player.core.datastore.HaloPreferences
 import com.halo.player.domain.model.OverlayDisplayMode
@@ -60,7 +67,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -100,11 +106,19 @@ class PlayItFloatingBubbleService : Service() {
 
     // Shared / active state
     private var currentMode: OverlayDisplayMode = OverlayDisplayMode.ORIGIN_ISLAND
-    private var currentTopOffsetDp: Int = 6
+    private var currentTopOffsetDp: Int = 8
     private var onlyInBackground: Boolean = true
     private var isAppInForeground: Boolean = true
     private var lastPreviewTriggerMs: Long = 0L
     private var isExpanded: Boolean = false
+    private var isCollapsingAnimationRunning: Boolean = false
+    private var transitionGeneration: Int = 0
+    private var activeTransitionAnimator: AnimatorSet? = null
+    private var lastPillTapUptimeMs: Long = 0L
+    private var lastPillTapRawX: Float = 0f
+    private var lastPillTapRawY: Float = 0f
+    private var bubblePosX: Int = -1
+    private var bubblePosY: Int = -1
     private var currentDynamicAccent: Int = COLOR_ACCENT
     private var lastAppliedAccent: Int = 0
     private var lastAppliedPlaying: Boolean? = null
@@ -117,7 +131,8 @@ class PlayItFloatingBubbleService : Service() {
     private var bubbleArtworkView: ImageView? = null
 
     // Origin Island Pill views
-    private var collapsedIslandPill: LinearLayout? = null
+    private var collapsedIslandPill: FrameLayout? = null
+    private var islandPillCapsule: LinearLayout? = null
     private var islandPillDrawable: GradientDrawable? = null
     private var islandPillArtworkView: ImageView? = null
     private var islandPillTitleView: SmoothMarqueeTextView? = null
@@ -135,12 +150,16 @@ class PlayItFloatingBubbleService : Service() {
     private var totalTimeView: TextView? = null
     private var playPauseButton: ImageButton? = null
     private var playPauseBgDrawable: GradientDrawable? = null
+    private var shuffleButton: ImageButton? = null
+
+    private val localBinder = Binder()
+    private var lastAppliedShuffle: Boolean? = null
 
     private val previewTimeoutRunnable = Runnable {
         updateOverlayVisibilityAndLayout()
     }
 
-    override fun onBind(intent: Intent?): IBinder? = null
+    override fun onBind(intent: Intent?): IBinder = localBinder
 
     override fun onCreate() {
         super.onCreate()
@@ -164,13 +183,8 @@ class PlayItFloatingBubbleService : Service() {
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
-        val state = playbackRepository.playbackState.value
-        val keepAlive = state.currentTrack != null && (state.isPlaying || state.isBuffering)
-        if (!keepAlive) {
-            stopSelf()
-        } else {
-            updateOverlayVisibilityAndLayout()
-        }
+        stopSelf()
+        super.onTaskRemoved(rootIntent)
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -185,9 +199,7 @@ class PlayItFloatingBubbleService : Service() {
         }
 
         val flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
-            WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
-            WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
 
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
@@ -206,13 +218,39 @@ class PlayItFloatingBubbleService : Service() {
         }
         layoutParams = params
 
-        val container = FrameLayout(this)
-        container.setOnTouchListener { _, event ->
-            if (event.actionMasked == MotionEvent.ACTION_OUTSIDE && isExpanded) {
-                setExpanded(false)
-                true
-            } else {
-                false
+        val container = object : FrameLayout(this) {
+            override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+                if (isExpanded) {
+                    val now = SystemClock.uptimeMillis()
+                    if (ev.actionMasked == MotionEvent.ACTION_OUTSIDE) {
+                        val dt = now - lastPillTapUptimeMs
+                        if (lastPillTapUptimeMs > 0L && dt in 0L..DOUBLE_TAP_WINDOW_MS) {
+                            lastPillTapUptimeMs = 0L
+                            openMainApp()
+                        } else {
+                            setExpanded(false)
+                        }
+                        return true
+                    }
+                    if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
+                        if (isDoubleTapWithinWindow(
+                                nowMs = now,
+                                lastTapMs = lastPillTapUptimeMs,
+                                x = ev.rawX,
+                                y = ev.rawY,
+                                lastX = lastPillTapRawX,
+                                lastY = lastPillTapRawY,
+                                maxDistancePx = dp(84).toFloat(),
+                                windowMs = DOUBLE_TAP_WINDOW_MS
+                            )
+                        ) {
+                            lastPillTapUptimeMs = 0L
+                            openMainApp()
+                            return true
+                        }
+                    }
+                }
+                return super.dispatchTouchEvent(ev)
             }
         }
 
@@ -225,7 +263,14 @@ class PlayItFloatingBubbleService : Service() {
         expandedPanel = panel
         rootContainer = container
 
-        container.addView(islandPill)
+        container.addView(
+            islandPill,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            )
+        )
         container.addView(bubble)
         container.addView(panel)
 
@@ -239,11 +284,22 @@ class PlayItFloatingBubbleService : Service() {
         }
     }
 
+    /**
+     * Wraps the visible capsule inside an invisible extended hitbox (16dp horizontal, 12dp bottom)
+     * and disambiguates tap / double-tap / swipe-down / swipe-up without relying on OnClickListener.
+     */
     @SuppressLint("ClickableViewAccessibility")
-    private fun buildOriginIslandPillView(): LinearLayout {
+    private fun buildOriginIslandPillView(): FrameLayout {
+        val touchWrapper = FrameLayout(this).apply {
+            setPadding(dp(16), dp(2), dp(16), dp(12))
+            isHapticFeedbackEnabled = true
+            clipChildren = false
+            clipToPadding = false
+        }
+
         val pillBg = GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
-            cornerRadius = dp(18).toFloat()
+            cornerRadius = dp(19).toFloat()
             setColor(COLOR_ISLAND_BLACK)
             setStroke(dp(1), COLOR_ISLAND_BORDER_IDLE)
         }
@@ -254,9 +310,10 @@ class PlayItFloatingBubbleService : Service() {
             gravity = Gravity.CENTER_VERTICAL
             background = pillBg
             elevation = dp(12).toFloat()
-            setPadding(dp(7), dp(5), dp(10), dp(5))
-            minimumWidth = dp(168)
+            setPadding(dp(8), dp(6), dp(10), dp(6))
+            minimumWidth = dp(180)
         }
+        islandPillCapsule = pill
 
         val artHolder = FrameLayout(this).apply {
             background = GradientDrawable().apply {
@@ -272,8 +329,8 @@ class PlayItFloatingBubbleService : Service() {
             setPadding(dp(4), dp(4), dp(4), dp(4))
         }
         islandPillArtworkView = artView
-        artHolder.addView(artView, FrameLayout.LayoutParams(dp(24), dp(24)))
-        pill.addView(artHolder, LinearLayout.LayoutParams(dp(24), dp(24)))
+        artHolder.addView(artView, FrameLayout.LayoutParams(dp(26), dp(26)))
+        pill.addView(artHolder, LinearLayout.LayoutParams(dp(26), dp(26)))
 
         val titleView = SmoothMarqueeTextView(this).apply {
             setTitleText("Play It")
@@ -294,86 +351,108 @@ class PlayItFloatingBubbleService : Service() {
         }
         islandEqualizerView = eqView
         pill.addView(eqView, LinearLayout.LayoutParams(dp(18), dp(14)))
+        touchWrapper.addView(
+            pill,
+            FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            )
+        )
 
-        val touchSlop = ViewConfiguration.get(this).scaledTouchSlop
+        val tapSlopPx = dp(16).toFloat()
+        val swipeDownThresholdPx = dp(24).toFloat()
+        val swipeUpThresholdPx = dp(20).toFloat()
         var downX = 0f
         var downY = 0f
-        var startRawY = 0
-        var dragged = false
-        var downTimeMs = 0L
-        var lastTapUpMs = 0L
-        var pendingSingleTapRunnable: Runnable? = null
+        var downTime = 0L
 
-        pill.setOnTouchListener { v, event ->
-            val wm = windowManager ?: return@setOnTouchListener false
-            val container = rootContainer ?: return@setOnTouchListener false
-            val params = layoutParams ?: return@setOnTouchListener false
-
+        touchWrapper.setOnTouchListener { wrapperView, event ->
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     downX = event.rawX
                     downY = event.rawY
-                    startRawY = params.y
-                    dragged = false
-                    downTimeMs = System.currentTimeMillis()
-                    v.animate().scaleX(0.95f).scaleY(0.95f).setDuration(90L).start()
+                    downTime = SystemClock.uptimeMillis()
+                    wrapperView.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                    pill.animate().cancel()
+                    pill.animate()
+                        .scaleX(0.96f)
+                        .scaleY(0.96f)
+                        .setDuration(75L)
+                        .setInterpolator(DecelerateInterpolator())
+                        .start()
                     true
                 }
                 MotionEvent.ACTION_MOVE -> {
-                    val dx = event.rawX - downX
-                    val dy = event.rawY - downY
-                    if (abs(dx) > touchSlop || abs(dy) > touchSlop) {
-                        dragged = true
-                        pendingSingleTapRunnable?.let { mainHandler.removeCallbacks(it) }
-                        pendingSingleTapRunnable = null
-                    }
-                    if (dragged) {
-                        val nextY = (startRawY + dy.toInt()).coerceIn(0, dp(96))
-                        params.y = nextY
-                        runCatching { wm.updateViewLayout(container, params) }
-                    }
+                    // Keep receiving pointer stream up to 16dp without canceling or translating window
                     true
                 }
                 MotionEvent.ACTION_UP -> {
-                    v.animate().scaleX(1f).scaleY(1f).setDuration(110L).start()
-                    if (!dragged) {
-                        val now = System.currentTimeMillis()
-                        val heldMs = now - downTimeMs
-                        if (heldMs > 360L) {
-                            pendingSingleTapRunnable?.let { mainHandler.removeCallbacks(it) }
-                            pendingSingleTapRunnable = null
-                            lastTapUpMs = 0L
-                            openMainApp()
-                        } else if (now - lastTapUpMs < 240L) {
-                            pendingSingleTapRunnable?.let { mainHandler.removeCallbacks(it) }
-                            pendingSingleTapRunnable = null
-                            lastTapUpMs = 0L
-                            openMainApp()
-                        } else {
-                            lastTapUpMs = now
-                            val action = Runnable {
-                                pendingSingleTapRunnable = null
+                    pill.animate().cancel()
+                    pill.animate()
+                        .scaleX(1f)
+                        .scaleY(1f)
+                        .setDuration(110L)
+                        .setInterpolator(DecelerateInterpolator())
+                        .start()
+
+                    val dx = event.rawX - downX
+                    val dy = event.rawY - downY
+                    when (
+                        classifyPillGesture(
+                            dx = dx,
+                            dy = dy,
+                            tapSlopPx = tapSlopPx,
+                            swipeDownThresholdPx = swipeDownThresholdPx,
+                            swipeUpThresholdPx = swipeUpThresholdPx
+                        )
+                    ) {
+                        PillGesture.TAP -> {
+                            val now = SystemClock.uptimeMillis()
+                            if (isDoubleTapWithinWindow(
+                                    nowMs = now,
+                                    lastTapMs = lastPillTapUptimeMs,
+                                    x = event.rawX,
+                                    y = event.rawY,
+                                    lastX = lastPillTapRawX,
+                                    lastY = lastPillTapRawY,
+                                    maxDistancePx = dp(84).toFloat(),
+                                    windowMs = DOUBLE_TAP_WINDOW_MS
+                                )
+                            ) {
+                                lastPillTapUptimeMs = 0L
+                                openMainApp()
+                            } else {
+                                lastPillTapUptimeMs = now
+                                lastPillTapRawX = event.rawX
+                                lastPillTapRawY = event.rawY
                                 setExpanded(true)
                             }
-                            pendingSingleTapRunnable = action
-                            mainHandler.postDelayed(action, 200L)
                         }
-                    } else {
-                        val savedDp = (params.y / resources.displayMetrics.density).toInt().coerceIn(0, 48)
-                        currentTopOffsetDp = savedDp
-                        serviceScope.launch { preferences.setIslandTopOffsetDp(savedDp) }
+                        PillGesture.SWIPE_DOWN -> {
+                            lastPillTapUptimeMs = 0L
+                            setExpanded(true)
+                        }
+                        PillGesture.SWIPE_UP -> {
+                            lastPillTapUptimeMs = 0L
+                            if (isExpanded) {
+                                setExpanded(false)
+                            }
+                        }
+                        PillGesture.IGNORE -> Unit
                     }
                     true
                 }
                 MotionEvent.ACTION_CANCEL -> {
-                    v.animate().scaleX(1f).scaleY(1f).setDuration(90L).start()
+                    pill.animate().cancel()
+                    pill.animate().scaleX(1f).scaleY(1f).setDuration(90L).start()
                     true
                 }
                 else -> false
             }
         }
 
-        return pill
+        return touchWrapper
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -444,8 +523,12 @@ class PlayItFloatingBubbleService : Service() {
                             dp(8)
                         }
                         params.x = snapX
+                        bubblePosX = snapX
+                        bubblePosY = params.y
                         runCatching { wm.updateViewLayout(container, params) }
                     }
+                    bubblePosX = params.x
+                    bubblePosY = params.y
                     true
                 }
                 else -> false
@@ -528,24 +611,6 @@ class PlayItFloatingBubbleService : Service() {
         textCol.addView(artistTv)
         topRow.addView(textCol, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
 
-        val openAppBtn = TextView(this).apply {
-            text = "Mở"
-            setTextColor(Color.WHITE)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
-            setTypeface(null, Typeface.BOLD)
-            gravity = Gravity.CENTER
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.RECTANGLE
-                cornerRadius = dp(12).toFloat()
-                setColor(Color.parseColor("#24FFFFFF"))
-                setStroke(dp(1), Color.parseColor("#33FFFFFF"))
-            }
-            setPadding(dp(10), dp(4), dp(10), dp(4))
-            setOnClickListener { openMainApp() }
-        }
-        val collapseBtn = createIconButton(R.drawable.ic_collapse, "Thu gọn", COLOR_TEXT_SECONDARY) {
-            setExpanded(false)
-        }
         val closeBtn = createIconButton(R.drawable.ic_close, "Tắt phát", COLOR_TEXT_SECONDARY) {
             setExpanded(false)
             playbackRepository.stop()
@@ -558,27 +623,40 @@ class PlayItFloatingBubbleService : Service() {
             }
             stopSelf()
         }
-        val openParams = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.WRAP_CONTENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT
-        ).apply { marginEnd = dp(4) }
-        topRow.addView(openAppBtn, openParams)
-        topRow.addView(collapseBtn, LinearLayout.LayoutParams(dp(30), dp(30)))
-        topRow.addView(closeBtn, LinearLayout.LayoutParams(dp(28), dp(28)))
+        topRow.addView(closeBtn, LinearLayout.LayoutParams(dp(32), dp(32)))
         panel.addView(topRow)
 
         val progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
             max = 1000
             progressDrawable = buildRoundedProgressDrawable()
+            setOnTouchListener { view, event ->
+                val dur = latestPlaybackState.durationMs
+                if (dur <= 0L) return@setOnTouchListener false
+                when (event.actionMasked) {
+                    MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE, MotionEvent.ACTION_UP -> {
+                        val w = view.width.coerceAtLeast(1)
+                        val fraction = (event.x / w.toFloat()).coerceIn(0f, 1f)
+                        val targetMs = (dur * fraction).toLong()
+                        this.progress = (fraction * 1000f).toInt().coerceIn(0, 1000)
+                        elapsedTimeView?.text = formatMmSs(targetMs)
+                        if (event.actionMasked == MotionEvent.ACTION_UP) {
+                            playbackRepository.seekTo(targetMs)
+                        }
+                        true
+                    }
+                    else -> false
+                }
+            }
         }
         progressBarView = progress
         val progressParams = LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
-            dp(4)
+            dp(14)
         ).apply {
-            topMargin = dp(12)
-            bottomMargin = dp(4)
+            topMargin = dp(8)
+            bottomMargin = dp(0)
         }
+        progress.setPadding(0, dp(5), 0, dp(5))
         panel.addView(progress, progressParams)
 
         val timeRow = LinearLayout(this).apply {
@@ -608,6 +686,10 @@ class PlayItFloatingBubbleService : Service() {
             setPadding(0, dp(8), 0, 0)
         }
 
+        val shuffleBtn = createIconButton(R.drawable.ic_shuffle, "Ngẫu nhiên", COLOR_TEXT_SECONDARY) {
+            playbackRepository.toggleShuffle()
+        }
+        shuffleButton = shuffleBtn
         val prevBtn = createIconButton(R.drawable.ic_skip_previous, "Bài trước", Color.WHITE) {
             playbackRepository.playPrevious()
         }
@@ -629,17 +711,23 @@ class PlayItFloatingBubbleService : Service() {
             playbackRepository.playNext()
         }
 
-        val sideBtnSize = LinearLayout.LayoutParams(dp(44), dp(44)).apply {
-            marginStart = dp(16)
-            marginEnd = dp(16)
+        val compactSideSize = LinearLayout.LayoutParams(dp(38), dp(38)).apply {
+            marginStart = dp(6)
+            marginEnd = dp(6)
+        }
+        val sideBtnSize = LinearLayout.LayoutParams(dp(42), dp(42)).apply {
+            marginStart = dp(10)
+            marginEnd = dp(10)
         }
         val centerBtnSize = LinearLayout.LayoutParams(dp(48), dp(48)).apply {
             marginStart = dp(10)
             marginEnd = dp(10)
         }
+        controlsRow.addView(shuffleBtn, compactSideSize)
         controlsRow.addView(prevBtn, sideBtnSize)
         controlsRow.addView(toggleBtn, centerBtnSize)
         controlsRow.addView(nextBtn, sideBtnSize)
+        controlsRow.addView(View(this), compactSideSize)
         panel.addView(controlsRow)
 
         // Swipe up on expanded card collapses back into Origin Island pill
@@ -651,7 +739,7 @@ class PlayItFloatingBubbleService : Service() {
                     false
                 }
                 MotionEvent.ACTION_UP -> {
-                    if (event.rawY - swipeStartY < -dp(32)) {
+                    if (event.rawY - swipeStartY < -dp(20)) {
                         setExpanded(false)
                         true
                     } else {
@@ -697,7 +785,54 @@ class PlayItFloatingBubbleService : Service() {
             setColorFilter(tintColor)
             contentDescription = desc
             setOnClickListener { onClick() }
+            attachPressScaleFeedback(this)
         }
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    private fun attachPressScaleFeedback(view: View) {
+        view.setOnTouchListener { v, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    v.animate().cancel()
+                    v.animate()
+                        .scaleX(0.90f)
+                        .scaleY(0.90f)
+                        .setDuration(75L)
+                        .setInterpolator(DecelerateInterpolator())
+                        .start()
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    v.animate().cancel()
+                    v.animate()
+                        .scaleX(1f)
+                        .scaleY(1f)
+                        .setDuration(110L)
+                        .setInterpolator(DecelerateInterpolator())
+                        .start()
+                }
+            }
+            false
+        }
+    }
+
+    private fun resetOverlayViewVisuals(view: View?) {
+        view?.apply {
+            animate().cancel()
+            setLayerType(View.LAYER_TYPE_NONE, null)
+            alpha = 1f
+            scaleX = 1f
+            scaleY = 1f
+            translationX = 0f
+            translationY = 0f
+        }
+    }
+
+    private fun resetAllOverlayVisualStates() {
+        resetOverlayViewVisuals(collapsedIslandPill)
+        resetOverlayViewVisuals(islandPillCapsule)
+        resetOverlayViewVisuals(collapsedBubble)
+        resetOverlayViewVisuals(expandedPanel)
     }
 
     private fun applyModeWindowParams(
@@ -706,38 +841,223 @@ class PlayItFloatingBubbleService : Service() {
         params: WindowManager.LayoutParams,
         forceResetPosition: Boolean = false
     ) {
-        if (currentMode == OverlayDisplayMode.ORIGIN_ISLAND) {
+        val bounds = getScreenBounds(wm)
+        if (bubblePosX < 0 || bubblePosY < 0 || forceResetPosition) {
+            bubblePosX = dp(12)
+            bubblePosY = (bounds.second * 0.28f).toInt()
+        }
+
+        val expandedWindow = isExpanded || isCollapsingAnimationRunning
+        params.width = WindowManager.LayoutParams.WRAP_CONTENT
+        params.height = WindowManager.LayoutParams.WRAP_CONTENT
+        params.flags = if (expandedWindow) {
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH
+        } else {
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+        }
+
+        (collapsedIslandPill?.layoutParams as? FrameLayout.LayoutParams)?.apply {
+            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            topMargin = 0
+            leftMargin = 0
+        }
+        collapsedIslandPill?.requestLayout()
+        (collapsedBubble?.layoutParams as? FrameLayout.LayoutParams)?.apply {
+            gravity = Gravity.TOP or Gravity.START
+            leftMargin = 0
+            topMargin = 0
+        }
+        collapsedBubble?.requestLayout()
+        (expandedPanel?.layoutParams as? FrameLayout.LayoutParams)?.apply {
+            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            topMargin = 0
+            leftMargin = 0
+        }
+        expandedPanel?.requestLayout()
+
+        if (expandedWindow) {
+            params.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            params.x = 0
+            params.y = getExpandedTopOffsetPx(container)
+        } else if (currentMode == OverlayDisplayMode.ORIGIN_ISLAND) {
             params.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
             params.x = 0
             params.y = dp(currentTopOffsetDp)
-        } else if (forceResetPosition) {
-            val bounds = getScreenBounds(wm)
+        } else {
             params.gravity = Gravity.TOP or Gravity.START
-            params.x = dp(12)
-            params.y = (bounds.second * 0.28f).toInt()
-        } else if (params.gravity == (Gravity.TOP or Gravity.CENTER_HORIZONTAL)) {
-            val bounds = getScreenBounds(wm)
-            params.gravity = Gravity.TOP or Gravity.START
-            params.x = dp(12)
-            params.y = (bounds.second * 0.28f).toInt()
+            params.x = bubblePosX
+            params.y = bubblePosY
         }
+
         if (container.isAttachedToWindow) {
             runCatching { wm.updateViewLayout(container, params) }
         }
     }
 
     private fun setExpanded(expanded: Boolean) {
-        if (isExpanded == expanded) return
-        isExpanded = expanded
-
-        rootContainer?.let { container ->
-            val transition = TransitionSet()
-                .addTransition(ChangeBounds().setDuration(220))
-                .addTransition(Fade().setDuration(170))
-            runCatching { TransitionManager.beginDelayedTransition(container, transition) }
+        if (isExpanded == expanded && !isCollapsingAnimationRunning) return
+        val container = rootContainer
+        val wm = windowManager
+        val params = layoutParams
+        val panel = expandedPanel
+        if (container == null || wm == null || params == null || panel == null) {
+            isExpanded = expanded
+            updateOverlayVisibilityAndLayout()
+            return
         }
 
-        updateOverlayVisibilityAndLayout()
+        isExpanded = expanded
+        if (expanded) {
+            animateExpandCard(wm, container, params, panel)
+        } else {
+            animateCollapseCard(wm, container, params, panel)
+        }
+    }
+
+    private fun animateExpandCard(
+        wm: WindowManager,
+        container: FrameLayout,
+        params: WindowManager.LayoutParams,
+        panel: LinearLayout
+    ) {
+        activeTransitionAnimator?.cancel()
+        isCollapsingAnimationRunning = false
+        val gen = ++transitionGeneration
+
+        resetAllOverlayVisualStates()
+        collapsedIslandPill?.visibility = View.GONE
+        collapsedBubble?.visibility = View.GONE
+        islandEqualizerView?.setPlaying(false)
+
+        container.visibility = View.VISIBLE
+        applyModeWindowParams(wm, container, params)
+
+        val panelWidth = panel.layoutParams?.width?.takeIf { it > 0 } ?: dp(340)
+        panel.visibility = View.VISIBLE
+        panel.pivotX = panelWidth / 2f
+        panel.pivotY = 0f
+        panel.translationY = -dp(14).toFloat()
+        panel.scaleX = 0.72f
+        panel.scaleY = 0.62f
+        panel.alpha = 0f
+        panel.setLayerType(View.LAYER_TYPE_HARDWARE, null)
+
+        val smoothCurve = PathInterpolator(0.18f, 1.0f, 0.28f, 1.0f)
+        val fadeCurve = DecelerateInterpolator()
+
+        val set = AnimatorSet()
+        set.playTogether(
+            ObjectAnimator.ofFloat(panel, View.TRANSLATION_Y, panel.translationY, 0f).apply {
+                duration = 280L
+                interpolator = smoothCurve
+            },
+            ObjectAnimator.ofFloat(panel, View.SCALE_X, panel.scaleX, 1f).apply {
+                duration = 280L
+                interpolator = smoothCurve
+            },
+            ObjectAnimator.ofFloat(panel, View.SCALE_Y, panel.scaleY, 1f).apply {
+                duration = 280L
+                interpolator = smoothCurve
+            },
+            ObjectAnimator.ofFloat(panel, View.ALPHA, 0f, 1f).apply {
+                duration = 175L
+                interpolator = fadeCurve
+            }
+        )
+        set.addListener(object : AnimatorListenerAdapter() {
+            private var wasCancelled = false
+
+            override fun onAnimationCancel(animation: Animator) {
+                wasCancelled = true
+            }
+
+            override fun onAnimationEnd(animation: Animator) {
+                panel.setLayerType(View.LAYER_TYPE_NONE, null)
+                if (!wasCancelled && gen == transitionGeneration && isExpanded) {
+                    activeTransitionAnimator = null
+                }
+            }
+        })
+        activeTransitionAnimator = set
+        set.start()
+    }
+
+    private fun animateCollapseCard(
+        wm: WindowManager,
+        container: FrameLayout,
+        params: WindowManager.LayoutParams,
+        panel: LinearLayout
+    ) {
+        activeTransitionAnimator?.cancel()
+        val gen = ++transitionGeneration
+        isCollapsingAnimationRunning = true
+
+        val panelWidth = panel.layoutParams?.width?.takeIf { it > 0 } ?: dp(340)
+        panel.pivotX = panelWidth / 2f
+        panel.pivotY = 0f
+        panel.setLayerType(View.LAYER_TYPE_HARDWARE, null)
+
+        val collapseCurve = PathInterpolator(0.32f, 0f, 0.20f, 1f)
+        val set = AnimatorSet()
+        set.playTogether(
+            ObjectAnimator.ofFloat(panel, View.TRANSLATION_Y, panel.translationY, -dp(14).toFloat()).apply {
+                duration = 185L
+                interpolator = collapseCurve
+            },
+            ObjectAnimator.ofFloat(panel, View.SCALE_X, panel.scaleX, 0.72f).apply {
+                duration = 185L
+                interpolator = collapseCurve
+            },
+            ObjectAnimator.ofFloat(panel, View.SCALE_Y, panel.scaleY, 0.62f).apply {
+                duration = 185L
+                interpolator = collapseCurve
+            },
+            ObjectAnimator.ofFloat(panel, View.ALPHA, panel.alpha, 0f).apply {
+                duration = 150L
+                interpolator = DecelerateInterpolator()
+            }
+        )
+        set.addListener(object : AnimatorListenerAdapter() {
+            private var wasCancelled = false
+
+            override fun onAnimationCancel(animation: Animator) {
+                wasCancelled = true
+            }
+
+            override fun onAnimationEnd(animation: Animator) {
+                panel.setLayerType(View.LAYER_TYPE_NONE, null)
+                if (!wasCancelled && gen == transitionGeneration && !isExpanded) {
+                    isCollapsingAnimationRunning = false
+                    panel.visibility = View.GONE
+                    resetOverlayViewVisuals(panel)
+                    activeTransitionAnimator = null
+                    updateOverlayVisibilityAndLayout()
+
+                    val activeCollapsed = if (currentMode == OverlayDisplayMode.ORIGIN_ISLAND) {
+                        collapsedIslandPill
+                    } else {
+                        collapsedBubble
+                    }
+                    activeCollapsed?.let { pillOrBubble ->
+                        resetOverlayViewVisuals(pillOrBubble)
+                        resetOverlayViewVisuals(islandPillCapsule)
+                        pillOrBubble.scaleX = 0.92f
+                        pillOrBubble.scaleY = 0.92f
+                        pillOrBubble.animate()
+                            .scaleX(1f)
+                            .scaleY(1f)
+                            .setDuration(150L)
+                            .setInterpolator(DecelerateInterpolator())
+                            .start()
+                    }
+                }
+            }
+        })
+        activeTransitionAnimator = set
+        set.start()
     }
 
     private fun updateOverlayVisibilityAndLayout() {
@@ -755,46 +1075,56 @@ class PlayItFloatingBubbleService : Service() {
         }
 
         if (!shouldShow) {
-            if (isExpanded) isExpanded = false
+            activeTransitionAnimator?.cancel()
+            activeTransitionAnimator = null
+            isCollapsingAnimationRunning = false
+            isExpanded = false
+            expandedPanel?.visibility = View.GONE
+            collapsedIslandPill?.visibility = View.VISIBLE
+            resetAllOverlayVisualStates()
             container.visibility = View.GONE
             islandEqualizerView?.setPlaying(false)
+            applyModeWindowParams(wm, container, params)
             return
         }
 
         container.visibility = View.VISIBLE
-        if (isExpanded) {
-            collapsedIslandPill?.visibility = View.GONE
-            collapsedBubble?.visibility = View.GONE
-            expandedPanel?.visibility = View.VISIBLE
-            islandEqualizerView?.setPlaying(false)
-            if (currentMode == OverlayDisplayMode.BUBBLE) {
-                val bounds = getScreenBounds(wm)
-                val maxX = (bounds.first - dp(356)).coerceAtLeast(dp(8))
-                if (params.x > maxX) params.x = maxX
-            } else {
-                params.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-                params.x = 0
-                params.y = dp(currentTopOffsetDp)
-            }
-        } else {
-            expandedPanel?.visibility = View.GONE
-            if (currentMode == OverlayDisplayMode.ORIGIN_ISLAND) {
-                collapsedBubble?.visibility = View.GONE
-                collapsedIslandPill?.visibility = View.VISIBLE
-                islandEqualizerView?.setPlaying(latestPlaybackState.isPlaying)
-                params.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-                params.x = 0
-                params.y = dp(currentTopOffsetDp)
-            } else {
-                collapsedIslandPill?.visibility = View.GONE
-                collapsedBubble?.visibility = View.VISIBLE
-                islandEqualizerView?.setPlaying(false)
-            }
+        if (isExpanded || isCollapsingAnimationRunning) {
+            applyModeWindowParams(wm, container, params)
+            return
         }
 
-        if (container.isAttachedToWindow) {
-            runCatching { wm.updateViewLayout(container, params) }
+        expandedPanel?.visibility = View.GONE
+        resetOverlayViewVisuals(expandedPanel)
+        if (currentMode == OverlayDisplayMode.ORIGIN_ISLAND) {
+            collapsedBubble?.visibility = View.GONE
+            resetOverlayViewVisuals(collapsedIslandPill)
+            resetOverlayViewVisuals(islandPillCapsule)
+            collapsedIslandPill?.visibility = View.VISIBLE
+            islandEqualizerView?.setPlaying(latestPlaybackState.isPlaying)
+        } else {
+            collapsedIslandPill?.visibility = View.GONE
+            resetOverlayViewVisuals(collapsedBubble)
+            collapsedBubble?.visibility = View.VISIBLE
+            islandEqualizerView?.setPlaying(false)
         }
+        applyModeWindowParams(wm, container, params)
+    }
+
+    private fun getExpandedTopOffsetPx(container: View): Int {
+        val cutoutSafeTop = when {
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.R -> {
+                windowManager?.currentWindowMetrics?.windowInsets?.displayCutout?.safeInsetTop
+                    ?: container.rootWindowInsets?.displayCutout?.safeInsetTop
+                    ?: dp(30)
+            }
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.P -> {
+                container.rootWindowInsets?.displayCutout?.safeInsetTop ?: dp(28)
+            }
+            else -> dp(24)
+        }
+        val minExpandedY = if (cutoutSafeTop > 0) cutoutSafeTop + dp(6) else dp(30)
+        return maxOf(dp(currentTopOffsetDp), minExpandedY)
     }
 
     private fun openMainApp() {
@@ -808,38 +1138,56 @@ class PlayItFloatingBubbleService : Service() {
         } else {
             null
         }
-        val pi = PendingIntent.getActivity(
-            this,
-            HaloPlaybackService.NOTIFICATION_ID + 1,
-            launchIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-        val sent = runCatching {
+        val startedDirect = runCatching {
             if (optionsBundle != null) {
-                pi.send(this, 0, null, null, null, null, optionsBundle)
+                startActivity(launchIntent, optionsBundle)
             } else {
-                pi.send()
+                startActivity(launchIntent)
             }
         }.isSuccess
-        if (!sent) {
+        if (!startedDirect) {
+            val pi = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && optionsBundle != null) {
+                PendingIntent.getActivity(
+                    this,
+                    HaloPlaybackService.NOTIFICATION_ID + 1,
+                    launchIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                    optionsBundle
+                )
+            } else {
+                PendingIntent.getActivity(
+                    this,
+                    HaloPlaybackService.NOTIFICATION_ID + 1,
+                    launchIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+            }
             runCatching {
                 if (optionsBundle != null) {
-                    startActivity(launchIntent, optionsBundle)
+                    pi.send(this, 0, null, null, null, null, optionsBundle)
                 } else {
-                    startActivity(launchIntent)
+                    pi.send()
                 }
             }
         }
-        setExpanded(false)
+        activeTransitionAnimator?.cancel()
+        activeTransitionAnimator = null
+        isCollapsingAnimationRunning = false
+        isExpanded = false
+        expandedPanel?.visibility = View.GONE
+        resetAllOverlayVisualStates()
+        updateOverlayVisibilityAndLayout()
     }
 
     private fun observePreferencesAndState() {
         serviceScope.launch {
             playbackRepository.playbackState.collectLatest { state ->
+                val trackPresenceChanged = (latestPlaybackState.currentTrack == null) != (state.currentTrack == null)
                 val trackChanged = latestPlaybackState.currentTrack?.id != state.currentTrack?.id
+                val playingChanged = latestPlaybackState.isPlaying != state.isPlaying
                 latestPlaybackState = state
                 updateQuickPanelUi(state)
-                if (trackChanged) {
+                if (trackPresenceChanged || trackChanged || playingChanged) {
                     updateOverlayVisibilityAndLayout()
                 }
             }
@@ -915,6 +1263,15 @@ class PlayItFloatingBubbleService : Service() {
             lastAppliedPlaying = state.isPlaying
             applyAccentTint(currentDynamicAccent, isPlaying = state.isPlaying)
         }
+        if (lastAppliedShuffle != state.isShuffle || lastAppliedAccent != currentDynamicAccent) {
+            lastAppliedShuffle = state.isShuffle
+            shuffleButton?.setColorFilter(
+                if (state.isShuffle) currentDynamicAccent else COLOR_TEXT_SECONDARY
+            )
+            shuffleButton?.setImageResource(
+                if (state.isShuffle) R.drawable.ic_shuffle else R.drawable.ic_shuffle_off
+            )
+        }
 
         val artwork = track?.artworkUri
         if (artwork != lastLoadedArtwork) {
@@ -925,7 +1282,7 @@ class PlayItFloatingBubbleService : Service() {
 
     private fun applyAccentTint(accentColor: Int, isPlaying: Boolean) {
         val activeBorder = Color.argb(
-            if (isPlaying) 140 else 56,
+            if (isPlaying) 105 else 42,
             Color.red(accentColor),
             Color.green(accentColor),
             Color.blue(accentColor)
@@ -939,6 +1296,9 @@ class PlayItFloatingBubbleService : Service() {
         islandEqualizerView?.setAccentColor(accentColor)
         progressFillDrawable?.setColor(accentColor)
         playPauseBgDrawable?.setColor(Color.WHITE)
+        if (lastAppliedShuffle == true) {
+            shuffleButton?.setColorFilter(accentColor)
+        }
     }
 
     private fun loadBubbleArtwork(uri: String?) {
@@ -952,7 +1312,7 @@ class PlayItFloatingBubbleService : Service() {
         val pillReq = ImageRequest.Builder(this)
             .data(uri)
             .size(96, 96)
-            .transformations(CircleCropTransformation())
+            .transformations(TrimLetterboxTransformation(), CircleCropTransformation())
             .target(
                 onSuccess = { drawable ->
                     islandPillArtworkView?.apply {
@@ -980,7 +1340,10 @@ class PlayItFloatingBubbleService : Service() {
             .data(uri)
             .size(160, 160)
             .allowHardware(false)
-            .transformations(RoundedCornersTransformation(dp(14).toFloat()))
+            .transformations(
+                TrimLetterboxTransformation(),
+                RoundedCornersTransformation(dp(14).toFloat())
+            )
             .target(
                 onSuccess = { drawable ->
                     panelArtworkView?.apply {
@@ -1068,6 +1431,8 @@ class PlayItFloatingBubbleService : Service() {
 
     override fun onDestroy() {
         _isRunning.value = false
+        activeTransitionAnimator?.cancel()
+        activeTransitionAnimator = null
         mainHandler.removeCallbacks(previewTimeoutRunnable)
         islandEqualizerView?.setPlaying(false)
         islandPillTitleView?.stopScrolling()
@@ -1082,6 +1447,13 @@ class PlayItFloatingBubbleService : Service() {
         super.onDestroy()
     }
 
+    internal enum class PillGesture {
+        TAP,
+        SWIPE_DOWN,
+        SWIPE_UP,
+        IGNORE
+    }
+
     private data class OverlayConfigSnapshot(
         val mode: OverlayDisplayMode,
         val topOffsetDp: Int,
@@ -1092,12 +1464,51 @@ class PlayItFloatingBubbleService : Service() {
 
     companion object {
         private const val PREVIEW_DURATION_MS = 4500L
+        internal const val DOUBLE_TAP_WINDOW_MS = 340L
+
+        internal fun classifyPillGesture(
+            dx: Float,
+            dy: Float,
+            tapSlopPx: Float,
+            swipeDownThresholdPx: Float,
+            swipeUpThresholdPx: Float
+        ): PillGesture {
+            val distance = hypot(dx.toDouble(), dy.toDouble()).toFloat()
+            if (distance <= tapSlopPx) {
+                return PillGesture.TAP
+            }
+            if (dy > swipeDownThresholdPx && abs(dy) > abs(dx) * 1.3f) {
+                return PillGesture.SWIPE_DOWN
+            }
+            if (dy < -swipeUpThresholdPx) {
+                return PillGesture.SWIPE_UP
+            }
+            return PillGesture.IGNORE
+        }
+
+        internal fun isDoubleTapWithinWindow(
+            nowMs: Long,
+            lastTapMs: Long,
+            x: Float,
+            y: Float,
+            lastX: Float,
+            lastY: Float,
+            maxDistancePx: Float,
+            windowMs: Long = DOUBLE_TAP_WINDOW_MS
+        ): Boolean {
+            if (lastTapMs <= 0L) return false
+            val dt = nowMs - lastTapMs
+            if (dt !in 0L..windowMs) return false
+            val dx = abs(x - lastX)
+            val dy = abs(y - lastY)
+            return dx <= maxDistancePx && dy <= maxDistancePx
+        }
 
         private val COLOR_ACCENT = Color.parseColor("#FF1DB954")
         private val COLOR_ACCENT_DIM = Color.parseColor("#661DB954")
         private val COLOR_BUBBLE_BG = Color.parseColor("#FF141620")
-        private val COLOR_ISLAND_BLACK = Color.parseColor("#F507080B")
-        private val COLOR_ISLAND_CARD_BG = Color.parseColor("#F50B0C11")
+        private val COLOR_ISLAND_BLACK = Color.parseColor("#FF000000")
+        private val COLOR_ISLAND_CARD_BG = Color.parseColor("#F808090D")
         private val COLOR_ISLAND_BORDER_IDLE = Color.parseColor("#38FFFFFF")
         private val COLOR_GLASS_BORDER = Color.parseColor("#2AFFFFFF")
         private val COLOR_ART_PLACEHOLDER_BG = Color.parseColor("#FF20232E")

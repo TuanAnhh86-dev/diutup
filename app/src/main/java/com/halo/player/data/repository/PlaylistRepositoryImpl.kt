@@ -49,7 +49,7 @@ class PlaylistRepositoryImpl @Inject constructor(
 
     override suspend fun getPlaylistByIdSync(playlistId: Long): Playlist? {
         val entity = playlistDao.getPlaylistByIdSync(playlistId) ?: return null
-        val count = playlistDao.getTrackIdsForPlaylistSync(playlistId).size
+        val count = playlistDao.getTrackCountForPlaylist(playlistId)
         return Playlist(
             id = entity.id,
             name = entity.name,
@@ -62,7 +62,7 @@ class PlaylistRepositoryImpl @Inject constructor(
         val cleanName = name.trim().ifBlank { "Nhạc từ Chia sẻ" }
         val existing = playlistDao.getPlaylistByNameSync(cleanName)
         if (existing != null) {
-            val count = playlistDao.getTrackIdsForPlaylistSync(existing.id).size
+            val count = playlistDao.getTrackCountForPlaylist(existing.id)
             return Playlist(
                 id = existing.id,
                 name = existing.name,
@@ -83,8 +83,7 @@ class PlaylistRepositoryImpl @Inject constructor(
     }
 
     override suspend fun addTrackToPlaylist(playlistId: Long, trackId: String) {
-        val existingIds = playlistDao.getTrackIdsForPlaylistSync(playlistId)
-        if (trackId in existingIds) return
+        if (playlistDao.isTrackInPlaylist(playlistId, trackId)) return
         val nextOrder = playlistDao.getMaxOrderIndexSync(playlistId) + 1
         playlistDao.addTrackToPlaylist(
             PlaylistTrackCrossRef(playlistId = playlistId, trackId = trackId, orderIndex = nextOrder)
@@ -93,11 +92,26 @@ class PlaylistRepositoryImpl @Inject constructor(
 
     override suspend fun addTrackToPlaylist(playlistId: Long, track: Track) {
         trackDao.upsertTrackPreservingUserState(track.toEntity())
-        val existingIds = playlistDao.getTrackIdsForPlaylistSync(playlistId)
-        if (track.id in existingIds) return
-        val nextOrder = playlistDao.getMaxOrderIndexSync(playlistId) + 1
-        playlistDao.addTrackToPlaylist(
-            PlaylistTrackCrossRef(playlistId = playlistId, trackId = track.id, orderIndex = nextOrder)
+        addTrackToPlaylist(playlistId, track.id)
+    }
+
+    override suspend fun addTracksToPlaylist(playlistId: Long, tracks: List<Track>) {
+        if (tracks.isEmpty()) return
+        trackDao.upsertTracksPreservingUserState(tracks.map { it.toEntity() })
+
+        val existingIds = playlistDao.getTrackIdsForPlaylistSync(playlistId).toHashSet()
+        val tracksToAdd = tracks.distinctBy { it.id }.filter { it.id !in existingIds }
+        if (tracksToAdd.isEmpty()) return
+
+        var nextOrder = playlistDao.getMaxOrderIndexSync(playlistId) + 1
+        playlistDao.addTracksToPlaylist(
+            tracksToAdd.map { track ->
+                PlaylistTrackCrossRef(
+                    playlistId = playlistId,
+                    trackId = track.id,
+                    orderIndex = nextOrder++
+                )
+            }
         )
     }
 

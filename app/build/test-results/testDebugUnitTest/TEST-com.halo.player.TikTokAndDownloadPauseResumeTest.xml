@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.halo.player.TikTokAndDownloadPauseResumeTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-07T13:39:07.822Z" hostname="TUANANHHH" time="0.018">
+<testsuite name="com.halo.player.TikTokAndDownloadPauseResumeTest" tests="6" skipped="0" failures="0" errors="0" timestamp="2026-12-07T17:36:22.482Z" hostname="TUANANHHH" time="0.016">
   <properties/>
-  <testcase name="tikTokUrlParser_parsesFullPhotoAndShortUrlsCleanly" classname="com.halo.player.TikTokAndDownloadPauseResumeTest" time="0.004"/>
-  <testcase name="trackMapper_roundTripsPausedStatusBytesAndTikTokSourceType" classname="com.halo.player.TikTokAndDownloadPauseResumeTest" time="0.0"/>
+  <testcase name="tikTokUrlParser_parsesFullPhotoAndShortUrlsCleanly" classname="com.halo.player.TikTokAndDownloadPauseResumeTest" time="0.003"/>
+  <testcase name="trackMapper_roundTripsPausedStatusBytesAndTikTokSourceType" classname="com.halo.player.TikTokAndDownloadPauseResumeTest" time="0.001"/>
   <testcase name="downloadSessionTracker_pauseTrackAndPauseAllDoNotEmitCompletion" classname="com.halo.player.TikTokAndDownloadPauseResumeTest" time="0.001"/>
-  <testcase name="shareUrlDetection_supportsYouTubeAndTikTokCaptions_andRejectsNoise" classname="com.halo.player.TikTokAndDownloadPauseResumeTest" time="0.002"/>
-  <testcase name="clipboardLinkState_detectsTikTokAndSuppressesDuplicateDismissal" classname="com.halo.player.TikTokAndDownloadPauseResumeTest" time="0.006"/>
-  <testcase name="appVisibilityTracker_andOverlayModeDefaults_behaveAsExpected" classname="com.halo.player.TikTokAndDownloadPauseResumeTest" time="0.004"/>
+  <testcase name="shareUrlDetection_supportsYouTubeAndTikTokCaptions_andRejectsNoise" classname="com.halo.player.TikTokAndDownloadPauseResumeTest" time="0.001"/>
+  <testcase name="clipboardLinkState_detectsTikTokAndSuppressesDuplicateDismissal" classname="com.halo.player.TikTokAndDownloadPauseResumeTest" time="0.008"/>
+  <testcase name="appVisibilityTracker_andOverlayModeDefaults_behaveAsExpected" classname="com.halo.player.TikTokAndDownloadPauseResumeTest" time="0.002"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

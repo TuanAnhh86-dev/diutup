@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
+import androidx.room.Update
 import com.halo.player.core.database.entity.PlaylistEntity
 import com.halo.player.core.database.entity.PlaylistTrackCrossRef
 import com.halo.player.core.database.entity.TrackEntity
@@ -51,8 +52,14 @@ interface PlaylistDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun addTrackToPlaylist(crossRef: PlaylistTrackCrossRef)
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun addTracksToPlaylist(crossRefs: List<PlaylistTrackCrossRef>)
+
     @Query("DELETE FROM playlist_tracks WHERE playlistId = :playlistId AND trackId = :trackId")
     suspend fun removeTrackFromPlaylist(playlistId: Long, trackId: String)
+
+    @Query("SELECT EXISTS(SELECT 1 FROM playlist_tracks WHERE playlistId = :playlistId AND trackId = :trackId)")
+    suspend fun isTrackInPlaylist(playlistId: Long, trackId: String): Boolean
 
     @Query("""
         SELECT DISTINCT t.* FROM tracks t
@@ -63,7 +70,7 @@ interface PlaylistDao {
     fun getTracksForPlaylist(playlistId: Long): Flow<List<TrackEntity>>
 
     @Query("SELECT COUNT(*) FROM playlist_tracks WHERE playlistId = :playlistId")
-    fun getTrackCountForPlaylist(playlistId: Long): Flow<Int>
+    suspend fun getTrackCountForPlaylist(playlistId: Long): Int
 
     @Query("SELECT * FROM playlists ORDER BY createdAt ASC, id ASC")
     suspend fun getAllPlaylistsSync(): List<PlaylistEntity>
@@ -80,14 +87,21 @@ interface PlaylistDao {
     @Query("SELECT COALESCE(MAX(orderIndex), -1) FROM playlist_tracks WHERE playlistId = :playlistId")
     suspend fun getMaxOrderIndexSync(playlistId: Long): Int
 
-    @Query("UPDATE playlist_tracks SET orderIndex = :orderIndex WHERE playlistId = :playlistId AND trackId = :trackId")
-    suspend fun updateTrackOrder(playlistId: Long, trackId: String, orderIndex: Int)
+    @Update
+    suspend fun updateTrackOrders(crossRefs: List<PlaylistTrackCrossRef>)
 
     @Transaction
     suspend fun reorderPlaylistTracks(playlistId: Long, orderedTrackIds: List<String>) {
-        orderedTrackIds.forEachIndexed { index, trackId ->
-            updateTrackOrder(playlistId, trackId, index)
-        }
+        if (orderedTrackIds.isEmpty()) return
+        updateTrackOrders(
+            orderedTrackIds.mapIndexed { index, trackId ->
+                PlaylistTrackCrossRef(
+                    playlistId = playlistId,
+                    trackId = trackId,
+                    orderIndex = index
+                )
+            }
+        )
     }
 
     @Transaction
@@ -108,13 +122,15 @@ interface PlaylistDao {
         val (tracksToAppend, skipped) = computeTracksToAppendForMerge(sourceIds, existingTargetIds)
         var nextOrder = getMaxOrderIndexSync(targetPlaylistId) + 1
 
-        for (trackId in tracksToAppend) {
-            addTrackToPlaylist(
-                PlaylistTrackCrossRef(
-                    playlistId = targetPlaylistId,
-                    trackId = trackId,
-                    orderIndex = nextOrder++
-                )
+        if (tracksToAppend.isNotEmpty()) {
+            addTracksToPlaylist(
+                tracksToAppend.map { trackId ->
+                    PlaylistTrackCrossRef(
+                        playlistId = targetPlaylistId,
+                        trackId = trackId,
+                        orderIndex = nextOrder++
+                    )
+                }
             )
         }
 

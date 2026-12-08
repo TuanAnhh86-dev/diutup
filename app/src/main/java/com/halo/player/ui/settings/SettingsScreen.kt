@@ -100,7 +100,6 @@ import com.halo.player.share.ShareImportCoordinator
 import com.halo.player.ui.components.YouTubeLoginDialog
 import com.halo.player.ui.components.clearYouTubeWebViewCookies
 import com.halo.player.ui.player.SpeedSelectionDialog
-import com.halo.player.ui.theme.AccentPrimary
 import com.halo.player.ui.theme.DarkBackground
 import com.halo.player.ui.theme.DarkSurface
 import com.halo.player.ui.theme.DarkSurfaceVariant

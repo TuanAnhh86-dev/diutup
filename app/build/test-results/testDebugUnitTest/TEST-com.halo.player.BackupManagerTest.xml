@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.halo.player.BackupManagerTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-07T13:39:07.094Z" hostname="TUANANHHH" time="0.202">
+<testsuite name="com.halo.player.BackupManagerTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-07T17:36:21.611Z" hostname="TUANANHHH" time="0.283">
   <properties/>
-  <testcase name="createBackup_excludesOrphanHistoryTracks_andLegacyBackupDoesNotAutoQueueDownloads" classname="com.halo.player.BackupManagerTest" time="0.18"/>
-  <testcase name="restoreFromJson_case1_emptyDb_createsAllPlaylistsTracksAndSettings" classname="com.halo.player.BackupManagerTest" time="0.008"/>
+  <testcase name="createBackup_excludesOrphanHistoryTracks_andLegacyBackupDoesNotAutoQueueDownloads" classname="com.halo.player.BackupManagerTest" time="0.247"/>
+  <testcase name="restoreFromJson_case1_emptyDb_createsAllPlaylistsTracksAndSettings" classname="com.halo.player.BackupManagerTest" time="0.01"/>
   <testcase name="serializeAndDeserialize_preservesMetadataOrderFavoriteAndExcludesLocalFilePath" classname="com.halo.player.BackupManagerTest" time="0.005"/>
-  <testcase name="restoreFromJson_case2_existingPlaylistAndDownloadedTrack_mergesAndPreservesOfflineCopy" classname="com.halo.player.BackupManagerTest" time="0.003"/>
-  <testcase name="restoreFromJson_case3_invalidJsonOrUnsupportedSchema_throwsCleanlyWithoutCorruptingDb" classname="com.halo.player.BackupManagerTest" time="0.005"/>
+  <testcase name="restoreFromJson_case2_existingPlaylistAndDownloadedTrack_mergesAndPreservesOfflineCopy" classname="com.halo.player.BackupManagerTest" time="0.005"/>
+  <testcase name="restoreFromJson_case3_invalidJsonOrUnsupportedSchema_throwsCleanlyWithoutCorruptingDb" classname="com.halo.player.BackupManagerTest" time="0.007"/>
   <system-out><![CDATA[]]></system-out>
   <system-err><![CDATA[]]></system-err>
 </testsuite>

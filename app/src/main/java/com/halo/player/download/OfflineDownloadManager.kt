@@ -16,6 +16,7 @@ import androidx.work.workDataOf
 import com.halo.player.core.datastore.HaloPreferences
 import com.halo.player.domain.model.AudioSourceType
 import com.halo.player.domain.model.DownloadStatus
+import com.halo.player.domain.model.DownloadProgressUpdate
 import com.halo.player.domain.model.Track
 import com.halo.player.domain.repository.AudioRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -224,15 +225,17 @@ class OfflineDownloadManager @Inject constructor(
         if (eligible.isEmpty()) return
 
         audioRepository.upsertTracksPreservingUserState(eligible)
-        for (track in eligible) {
-            audioRepository.updateDownloadProgressBytes(
-                trackId = track.id,
-                status = DownloadStatus.QUEUED,
-                progress = track.downloadProgress,
-                downloadedBytes = track.downloadedBytes,
-                totalBytes = track.totalBytes
-            )
-        }
+        audioRepository.updateDownloadProgressBytesBatch(
+            eligible.map { track ->
+                DownloadProgressUpdate(
+                    trackId = track.id,
+                    status = DownloadStatus.QUEUED,
+                    progress = track.downloadProgress,
+                    downloadedBytes = track.downloadedBytes,
+                    totalBytes = track.totalBytes
+                )
+            }
+        )
 
         if (sessionTracker.enqueue(eligible)) {
             for (track in eligible) {

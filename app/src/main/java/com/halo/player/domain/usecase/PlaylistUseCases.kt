@@ -31,6 +31,9 @@ class PlaylistUseCases @Inject constructor(
     suspend fun addTrackToPlaylist(playlistId: Long, track: Track) =
         playlistRepository.addTrackToPlaylist(playlistId, track)
 
+    suspend fun addTracksToPlaylist(playlistId: Long, tracks: List<Track>) =
+        playlistRepository.addTracksToPlaylist(playlistId, tracks)
+
     suspend fun removeTrackFromPlaylist(playlistId: Long, trackId: String) =
         playlistRepository.removeTrackFromPlaylist(playlistId, trackId)
 

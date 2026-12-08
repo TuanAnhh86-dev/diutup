@@ -45,10 +45,6 @@ import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -83,7 +79,6 @@ import coil.request.ImageRequest
 import com.halo.player.domain.model.AudioSourceType
 import com.halo.player.domain.model.DownloadStatus
 import com.halo.player.domain.model.RepeatMode
-import com.halo.player.domain.model.SleepTimerState
 import com.halo.player.domain.model.Track
 import com.halo.player.ui.components.DownloadActionIcon
 import com.halo.player.ui.components.SleepTimerBottomSheet
@@ -422,11 +417,24 @@ fun NowPlayingScreen(
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = { playbackViewModel.toggleShuffle() }) {
+            val isShuffleOn = playbackState.isShuffle
+            IconButton(
+                onClick = { playbackViewModel.toggleShuffle() },
+                modifier = Modifier
+                    .size(42.dp)
+                    .clip(CircleShape)
+                    .background(if (isShuffleOn) Color.White else Color.Black)
+                    .border(
+                        width = 1.dp,
+                        color = if (isShuffleOn) Color.White else Color(0x33FFFFFF),
+                        shape = CircleShape
+                    )
+            ) {
                 Icon(
                     imageVector = Icons.Rounded.Shuffle,
                     contentDescription = "Xáo trộn",
-                    tint = if (playbackState.isShuffle) OfflineGreen else TextSecondary
+                    tint = if (isShuffleOn) Color.Black else Color(0xFF8A8E99),
+                    modifier = Modifier.size(22.dp)
                 )
             }
 

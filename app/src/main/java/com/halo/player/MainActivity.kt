@@ -106,6 +106,7 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         playbackViewModel.resyncWithService()
+        ensureOverlayServiceRunningIfEnabled()
     }
 
     override fun onResume() {

@@ -80,12 +80,11 @@
             android:foregroundServiceType="dataSync"
             android:stopWithTask="false" />
 
-        <!-- Media3 Playback Service for Background Audio & Origin Island / Lockscreen Persistence -->
+        <!-- Media3 Playback Service for Background Audio & Lockscreen -->
         <service
             android:name=".playback.service.HaloPlaybackService"
             android:exported="true"
-            android:foregroundServiceType="mediaPlayback"
-            android:stopWithTask="false">
+            android:foregroundServiceType="mediaPlayback">
             <intent-filter>
                 <action android:name="androidx.media3.session.MediaSessionService" />
                 <action android:name="android.media.browse.MediaBrowserService" />
@@ -102,8 +101,7 @@
         <!-- Origin Island Top Capsule / Floating Control Bubble Overlay -->
         <service
             android:name=".overlay.PlayItFloatingBubbleService"
-            android:exported="false"
-            android:stopWithTask="false" />
+            android:exported="false" />
 
         <!-- Disable default WorkManager initializer so HaloApplication uses HiltWorkerFactory -->
         <provider

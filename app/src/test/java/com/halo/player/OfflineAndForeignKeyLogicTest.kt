@@ -12,7 +12,7 @@ import com.halo.player.domain.repository.HistoryRepository
 import com.halo.player.domain.repository.PlaybackRepository
 import com.halo.player.domain.usecase.PlayQueueUseCase
 import com.halo.player.domain.usecase.PlayTrackUseCase
-import com.halo.player.download.AudioDownloadWorker
+import com.halo.player.download.AudioDownloadExecutor
 import com.halo.player.playback.player.TrackMediaMapper
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -283,10 +283,10 @@ class OfflineAndForeignKeyLogicTest {
 
     @Test
     fun safeFileBaseName_sanitizesSpecialCharacters() {
-        assertEquals("dQw4w9WgXcQ", AudioDownloadWorker.safeFileBaseName("dQw4w9WgXcQ"))
+        assertEquals("dQw4w9WgXcQ", AudioDownloadExecutor.safeFileBaseName("dQw4w9WgXcQ"))
         assertEquals(
             "https___example.com_audio.mp3",
-            AudioDownloadWorker.safeFileBaseName("https://example.com/audio.mp3")
+            AudioDownloadExecutor.safeFileBaseName("https://example.com/audio.mp3")
         )
     }
 }

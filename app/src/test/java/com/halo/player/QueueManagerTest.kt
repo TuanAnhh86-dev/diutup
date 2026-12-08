@@ -1,12 +1,10 @@
 package com.halo.player
 
-import com.halo.player.domain.model.AudioSourceType
 import com.halo.player.domain.model.RepeatMode
 import com.halo.player.domain.model.Track
 import com.halo.player.playback.queue.QueueManager
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before

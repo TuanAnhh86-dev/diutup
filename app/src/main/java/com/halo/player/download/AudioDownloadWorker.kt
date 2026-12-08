@@ -202,7 +202,5 @@ class AudioDownloadWorker @AssistedInject constructor(
         private const val MAX_RETRY_ATTEMPTS = 3
         private val downloadWorkerSemaphore = Semaphore(MAX_CONCURRENT_FILE_DOWNLOADS)
 
-        fun safeFileBaseName(trackId: String): String =
-            AudioDownloadExecutor.safeFileBaseName(trackId)
     }
 }

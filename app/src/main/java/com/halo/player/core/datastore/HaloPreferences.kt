@@ -82,7 +82,7 @@ class HaloPreferences @Inject constructor(
     }
 
     val islandTopOffsetDpFlow: Flow<Int> = context.dataStore.data.map { preferences ->
-        (preferences[KEY_ISLAND_TOP_OFFSET_DP] ?: 6).coerceIn(0, 48)
+        (preferences[KEY_ISLAND_TOP_OFFSET_DP] ?: 8).coerceIn(0, 48)
     }
 
     val islandOnlyInBackgroundFlow: Flow<Boolean> = context.dataStore.data.map { preferences ->
@@ -293,17 +293,6 @@ class HaloPreferences @Inject constructor(
                 preferences.remove(KEY_YOUTUBE_COOKIE)
             } else {
                 preferences[KEY_YOUTUBE_COOKIE] = trimmed
-            }
-        }
-    }
-
-    suspend fun setYouTubeVisitorData(visitorData: String) {
-        context.dataStore.edit { preferences ->
-            val trimmed = visitorData.trim()
-            if (trimmed.isEmpty()) {
-                preferences.remove(KEY_YOUTUBE_VISITOR_DATA)
-            } else {
-                preferences[KEY_YOUTUBE_VISITOR_DATA] = trimmed
             }
         }
     }

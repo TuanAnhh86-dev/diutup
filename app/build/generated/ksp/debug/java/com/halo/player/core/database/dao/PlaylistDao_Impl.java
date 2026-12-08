@@ -5,6 +5,7 @@ import android.os.CancellationSignal;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.room.CoroutinesRoom;
+import androidx.room.EntityDeletionOrUpdateAdapter;
 import androidx.room.EntityInsertionAdapter;
 import androidx.room.RoomDatabase;
 import androidx.room.RoomDatabaseKt;
@@ -17,6 +18,7 @@ import com.halo.player.core.database.entity.PlaylistEntity;
 import com.halo.player.core.database.entity.PlaylistTrackCrossRef;
 import com.halo.player.core.database.entity.TrackEntity;
 import com.halo.player.domain.model.MergePlaylistsResult;
+import java.lang.Boolean;
 import java.lang.Class;
 import java.lang.Exception;
 import java.lang.Integer;
@@ -43,11 +45,11 @@ public final class PlaylistDao_Impl implements PlaylistDao {
 
   private final EntityInsertionAdapter<PlaylistTrackCrossRef> __insertionAdapterOfPlaylistTrackCrossRef;
 
+  private final EntityDeletionOrUpdateAdapter<PlaylistTrackCrossRef> __updateAdapterOfPlaylistTrackCrossRef;
+
   private final SharedSQLiteStatement __preparedStmtOfDeletePlaylist;
 
   private final SharedSQLiteStatement __preparedStmtOfRemoveTrackFromPlaylist;
-
-  private final SharedSQLiteStatement __preparedStmtOfUpdateTrackOrder;
 
   public PlaylistDao_Impl(@NonNull final RoomDatabase __db) {
     this.__db = __db;
@@ -81,6 +83,23 @@ public final class PlaylistDao_Impl implements PlaylistDao {
         statement.bindLong(3, entity.getOrderIndex());
       }
     };
+    this.__updateAdapterOfPlaylistTrackCrossRef = new EntityDeletionOrUpdateAdapter<PlaylistTrackCrossRef>(__db) {
+      @Override
+      @NonNull
+      protected String createQuery() {
+        return "UPDATE OR ABORT `playlist_tracks` SET `playlistId` = ?,`trackId` = ?,`orderIndex` = ? WHERE `playlistId` = ? AND `trackId` = ?";
+      }
+
+      @Override
+      protected void bind(@NonNull final SupportSQLiteStatement statement,
+          @NonNull final PlaylistTrackCrossRef entity) {
+        statement.bindLong(1, entity.getPlaylistId());
+        statement.bindString(2, entity.getTrackId());
+        statement.bindLong(3, entity.getOrderIndex());
+        statement.bindLong(4, entity.getPlaylistId());
+        statement.bindString(5, entity.getTrackId());
+      }
+    };
     this.__preparedStmtOfDeletePlaylist = new SharedSQLiteStatement(__db) {
       @Override
       @NonNull
@@ -94,14 +113,6 @@ public final class PlaylistDao_Impl implements PlaylistDao {
       @NonNull
       public String createQuery() {
         final String _query = "DELETE FROM playlist_tracks WHERE playlistId = ? AND trackId = ?";
-        return _query;
-      }
-    };
-    this.__preparedStmtOfUpdateTrackOrder = new SharedSQLiteStatement(__db) {
-      @Override
-      @NonNull
-      public String createQuery() {
-        final String _query = "UPDATE playlist_tracks SET orderIndex = ? WHERE playlistId = ? AND trackId = ?";
         return _query;
       }
     };
@@ -136,6 +147,44 @@ public final class PlaylistDao_Impl implements PlaylistDao {
         __db.beginTransaction();
         try {
           __insertionAdapterOfPlaylistTrackCrossRef.insert(crossRef);
+          __db.setTransactionSuccessful();
+          return Unit.INSTANCE;
+        } finally {
+          __db.endTransaction();
+        }
+      }
+    }, $completion);
+  }
+
+  @Override
+  public Object addTracksToPlaylist(final List<PlaylistTrackCrossRef> crossRefs,
+      final Continuation<? super Unit> $completion) {
+    return CoroutinesRoom.execute(__db, true, new Callable<Unit>() {
+      @Override
+      @NonNull
+      public Unit call() throws Exception {
+        __db.beginTransaction();
+        try {
+          __insertionAdapterOfPlaylistTrackCrossRef.insert(crossRefs);
+          __db.setTransactionSuccessful();
+          return Unit.INSTANCE;
+        } finally {
+          __db.endTransaction();
+        }
+      }
+    }, $completion);
+  }
+
+  @Override
+  public Object updateTrackOrders(final List<PlaylistTrackCrossRef> crossRefs,
+      final Continuation<? super Unit> $completion) {
+    return CoroutinesRoom.execute(__db, true, new Callable<Unit>() {
+      @Override
+      @NonNull
+      public Unit call() throws Exception {
+        __db.beginTransaction();
+        try {
+          __updateAdapterOfPlaylistTrackCrossRef.handleMultiple(crossRefs);
           __db.setTransactionSuccessful();
           return Unit.INSTANCE;
         } finally {
@@ -206,36 +255,6 @@ public final class PlaylistDao_Impl implements PlaylistDao {
           }
         } finally {
           __preparedStmtOfRemoveTrackFromPlaylist.release(_stmt);
-        }
-      }
-    }, $completion);
-  }
-
-  @Override
-  public Object updateTrackOrder(final long playlistId, final String trackId, final int orderIndex,
-      final Continuation<? super Unit> $completion) {
-    return CoroutinesRoom.execute(__db, true, new Callable<Unit>() {
-      @Override
-      @NonNull
-      public Unit call() throws Exception {
-        final SupportSQLiteStatement _stmt = __preparedStmtOfUpdateTrackOrder.acquire();
-        int _argIndex = 1;
-        _stmt.bindLong(_argIndex, orderIndex);
-        _argIndex = 2;
-        _stmt.bindLong(_argIndex, playlistId);
-        _argIndex = 3;
-        _stmt.bindString(_argIndex, trackId);
-        try {
-          __db.beginTransaction();
-          try {
-            _stmt.executeUpdateDelete();
-            __db.setTransactionSuccessful();
-            return Unit.INSTANCE;
-          } finally {
-            __db.endTransaction();
-          }
-        } finally {
-          __preparedStmtOfUpdateTrackOrder.release(_stmt);
         }
       }
     }, $completion);
@@ -379,6 +398,39 @@ public final class PlaylistDao_Impl implements PlaylistDao {
   }
 
   @Override
+  public Object isTrackInPlaylist(final long playlistId, final String trackId,
+      final Continuation<? super Boolean> $completion) {
+    final String _sql = "SELECT EXISTS(SELECT 1 FROM playlist_tracks WHERE playlistId = ? AND trackId = ?)";
+    final RoomSQLiteQuery _statement = RoomSQLiteQuery.acquire(_sql, 2);
+    int _argIndex = 1;
+    _statement.bindLong(_argIndex, playlistId);
+    _argIndex = 2;
+    _statement.bindString(_argIndex, trackId);
+    final CancellationSignal _cancellationSignal = DBUtil.createCancellationSignal();
+    return CoroutinesRoom.execute(__db, false, _cancellationSignal, new Callable<Boolean>() {
+      @Override
+      @NonNull
+      public Boolean call() throws Exception {
+        final Cursor _cursor = DBUtil.query(__db, _statement, false, null);
+        try {
+          final Boolean _result;
+          if (_cursor.moveToFirst()) {
+            final int _tmp;
+            _tmp = _cursor.getInt(0);
+            _result = _tmp != 0;
+          } else {
+            _result = false;
+          }
+          return _result;
+        } finally {
+          _cursor.close();
+          _statement.release();
+        }
+      }
+    }, $completion);
+  }
+
+  @Override
   public Flow<List<TrackEntity>> getTracksForPlaylist(final long playlistId) {
     final String _sql = "\n"
             + "        SELECT DISTINCT t.* FROM tracks t\n"
@@ -474,12 +526,14 @@ public final class PlaylistDao_Impl implements PlaylistDao {
   }
 
   @Override
-  public Flow<Integer> getTrackCountForPlaylist(final long playlistId) {
+  public Object getTrackCountForPlaylist(final long playlistId,
+      final Continuation<? super Integer> $completion) {
     final String _sql = "SELECT COUNT(*) FROM playlist_tracks WHERE playlistId = ?";
     final RoomSQLiteQuery _statement = RoomSQLiteQuery.acquire(_sql, 1);
     int _argIndex = 1;
     _statement.bindLong(_argIndex, playlistId);
-    return CoroutinesRoom.createFlow(__db, false, new String[] {"playlist_tracks"}, new Callable<Integer>() {
+    final CancellationSignal _cancellationSignal = DBUtil.createCancellationSignal();
+    return CoroutinesRoom.execute(__db, false, _cancellationSignal, new Callable<Integer>() {
       @Override
       @NonNull
       public Integer call() throws Exception {
@@ -496,14 +550,10 @@ public final class PlaylistDao_Impl implements PlaylistDao {
           return _result;
         } finally {
           _cursor.close();
+          _statement.release();
         }
       }
-
-      @Override
-      protected void finalize() {
-        _statement.release();
-      }
-    });
+    }, $completion);
   }
 
   @Override
